@@ -24,7 +24,7 @@ class TestCallLog(FrappeTestCase):
 
 	def start(self, number="+27 82 555 0142", direction="Outgoing"):
 		frappe.set_user(CALLER)
-		return api.start_call(number, direction)
+		return api.start_call(number, direction)["name"]
 
 	def test_outgoing_call_writes_call_log(self):
 		if not is_erpnext_installed():

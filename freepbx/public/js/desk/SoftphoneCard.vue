@@ -2,9 +2,12 @@
 	<section v-if="state.phase !== 'idle'" class="freepbx-softphone" role="region" :aria-label="__('Softphone')">
 		<header class="freepbx-softphone__header">
 			<small>{{ label }}</small>
-			<strong>{{ state.number }}</strong>
+			<strong>{{ state.match?.title || state.number }}</strong>
 			<small class="freepbx-softphone__timer">{{ timer }}</small>
 		</header>
+		<p v-if="state.match" class="freepbx-softphone__match">
+			{{ __("Matched {0} on the last {1} digits of {2}.", [state.match.title, state.matchDigits, state.number]) }}
+		</p>
 		<div class="freepbx-softphone__body">
 			<button v-if="!ended" class="freepbx-softphone__hang-up" @click="phone.hangUp()">
 				{{ __("Hang up") }}
@@ -68,6 +71,11 @@ const timer = computed(() => {
 .freepbx-softphone__timer {
 	font-variant-numeric: tabular-nums;
 	min-height: 1.2em;
+}
+.freepbx-softphone__match {
+	margin: 14px 16px 0;
+	font-size: var(--text-sm);
+	color: var(--text-muted);
 }
 .freepbx-softphone__body {
 	display: flex;

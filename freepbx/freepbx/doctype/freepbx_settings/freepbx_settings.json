@@ -13,7 +13,8 @@
   "country_code",
   "column_break_dialing",
   "national_prefix",
-  "international_prefix"
+  "international_prefix",
+  "match_digits"
  ],
  "fields": [
   {
@@ -77,12 +78,20 @@
    "fieldname": "international_prefix",
    "fieldtype": "Data",
    "label": "International Prefix"
+  },
+  {
+   "default": "9",
+   "description": "How many trailing digits identify a number, so +27 82 555 0142 and 082 555 0142 match.",
+   "fieldname": "match_digits",
+   "fieldtype": "Int",
+   "label": "Match Digits",
+   "non_negative": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-10-26 09:00:00.000000",
+ "modified": "2026-11-28 15:10:00.000000",
  "modified_by": "Administrator",
  "module": "FreePBX",
  "name": "FreePBX Settings",

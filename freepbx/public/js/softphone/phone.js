@@ -16,6 +16,8 @@ export function createState() {
 		number: "",
 		direction: "",
 		connectedAt: null,
+		match: null, // { doctype, name, title } of the first person with this number
+		matchDigits: 9,
 		message: "",
 	};
 }
@@ -95,12 +97,18 @@ export class Softphone {
 
 	beginCall(session, number, direction) {
 		clearTimeout(this.closeTimer);
-		Object.assign(this.state, { phase: "active", status: "", number, direction, connectedAt: null });
+		Object.assign(this.state, { phase: "active", status: "", number, direction, connectedAt: null, match: null });
 		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
-		this.callName = this.api.startCall(number, direction).catch((error) => {
-			this.log(`Could not create the call log: ${error.message}`);
-			return null;
-		});
+		this.callName = this.api
+			.startCall(number, direction)
+			.then(({ name, match, match_digits }) => {
+				Object.assign(this.state, { match, matchDigits: match_digits });
+				return name;
+			})
+			.catch((error) => {
+				this.log(`Could not create the call log: ${error.message}`);
+				return null;
+			});
 		this.setStatus(direction === "Outgoing" ? "Queued" : "Ringing");
 		session.stateChange.addListener((sessionState) => this.onSessionState(session, sessionState));
 	}

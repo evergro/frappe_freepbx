@@ -1,7 +1,7 @@
 # Desk softphone
 
 Date: 2026-11-28
-Status: **In progress.** Phase 1 done.
+Status: **In progress.** Phases 1 and 2 done.
 
 ## Problem
 
@@ -28,6 +28,8 @@ The softphone exists only inside the CRM fork (`FreePBXCallUI.vue`). Staff worki
 | 7 | Call record | `freepbx.services.call_log` writes **Call Log** when ERPNext is installed, else **CRM Call Log**. The status only moves forward (the `STATUS_RANK` rule in today's `api.py`). Times come from the server clock. **Call Log** has no `Initiated` status, so an outgoing call starts as **Queued** there |
 | 8 | Matching | `freepbx.services.numbers.get_match_key(number)` keeps the last `match_digits` digits. `freepbx.services.parties.find_parties(number)` returns the Contact, Lead, Customer and Supplier with that key. The card shows the first match and **Matched … on the last 9 digits of …** |
 | 9 | Caller name | Use the PBX caller ID name prefix (for example `Sales:` from a ring group) and replace the number after it with the matched name |
+| 10 | Customer and Supplier | Their `mobile_no` is a **Read Only** field fetched from the primary contact, so ERPNext never adds its call icon (phase 0). `public/js/desk/mobile_call_button.js` (`doctype_js`) adds the same icon next to it and calls `frappe.phone_call.handler`. No custom field and no property setter (decided 2026-11-28, phase 2) |
+| 11 | Who loads the phone | `boot_session` sets `frappe.boot.freepbx_has_phone` (FreePBX enabled and an enabled agent). Only then does the loader set the handler, ask `get_sip_config` and load `phone.bundle.js`. Everyone else sends no request |
 
 ## Data
 
@@ -90,3 +92,4 @@ None. Answered on 2026-11-28: Only the tab that holds the phone rings (decision 
 - 2026-11-28: Open question answered: Only the tab that holds the phone rings (decision 6).
 - 2026-11-28: Phase 0 done. Differs from plan: Customer and Supplier have no phone field that gets ERPNext's call icon. Phase 2 decides how to call from them.
 - 2026-11-28: Phase 1 done. `freepbx/services/call_log.py` writes **Call Log** (or **CRM Call Log** without ERPNext). `start_call` and `update_call` in `freepbx/api/call_log.py`. The fork's `create_call_log` and `update_call_log` go through the same service and still write **CRM Call Log**. Softphone core in `public/js/softphone/` (`phone.js`, `status.js`, `numbers.js`, `tones.js` ported from the fork), the card in `public/js/desk/SoftphoneCard.vue`. 9 backend tests and 8 Vitest tests pass. Checked in the browser without the PBX: a user without an extension loads only the loader, and the card shows **On call**, the number, the timer and **Hang up** in light and dark. Differs from plan: (a) the bundle is split: `softphone.bundle.js` (under 1 KB, every Desk page) asks `get_sip_config` and only then loads `phone.bundle.js` (SIP.js and Vue, about 680 KB unminified), so decision 4's "one request" holds for size too; (b) **FreePBX Agent** gets read on **Call Log** in `after_migrate` (`data-model.md` listed it under 001, but it was not built there); (c) the one-tab lock (decision 6) moves to phase 3, where only one tab must ring; (d) after a call ends the card shows the result for 3 seconds and closes, because the after-call screen is spec 004. Not done by hand: a real call to 302 (needs your extension and a microphone; a fake extension against the real PBX could get this server banned).
+- 2026-11-28: Phase 2 done. `match_digits` on **FreePBX Settings** (default 9), `services/numbers.py`, `services/parties.py` (`find_parties` on Contact and Contact Phone, Lead, Customer, Supplier, plus the Customers and Suppliers linked to a matched Contact, compared with `regexp_replace` on digits only). `start_call` links every match on the **Call Log** and returns the first. The card shows the name and **Matched … on the last 9 digits of …**. 5 backend tests on matching, and the Playwright test `tests/e2e/click-to-call.spec.js` (the icon test passes here; the call test needs `FREEPBX_E2E_WSS`). Checked in the browser with a demo customer: the icon shows on Customer **Mobile No** and on Contact, a click passes the number, the **Call Log** links the Customer and its Contact, and it shows on the Customer timeline. Differs from plan: decisions 10 and 11 added; `start_call` now returns `{name, match, match_digits}`. Not done by hand: a real call to a test customer (needs the PBX).

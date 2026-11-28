@@ -6,3 +6,5 @@ tags
 node_modules
 __pycache__
 freepbx/public/dist
+test-results
+playwright-report

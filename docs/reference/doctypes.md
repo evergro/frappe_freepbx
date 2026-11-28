@@ -16,6 +16,7 @@ A single doctype with the connection to the PBX. **Desk** > **FreePBX Settings**
 | **Country Code** | `27` | Digits only |
 | **National Prefix** | `0` | `+27 82 …` is dialed as `082 …` |
 | **International Prefix** | `00` | Used for numbers outside the country |
+| **Match Digits** | `9` | How many trailing digits identify a number, so `+27 82 555 0142` and `082 555 0142` are the same person |
 
 ## FreePBX Telephony Agent
 

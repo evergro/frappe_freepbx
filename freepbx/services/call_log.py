@@ -55,6 +55,12 @@ def start_call(agent, number: str, direction: str, doctype: str | None = None):
 	return call
 
 
+def link_parties(call, parties: list[dict]):
+	"""Link the call to everyone with this number, so it shows on each timeline."""
+	for party in parties:
+		call.append("links", {"link_doctype": party["doctype"], "link_name": party["name"]})
+
+
 def get_owner_values(doctype: str, user: str, outgoing: bool) -> dict:
 	if doctype == "Call Log":
 		return {"status": "Queued" if outgoing else "Ringing", "employee_user_id": user}

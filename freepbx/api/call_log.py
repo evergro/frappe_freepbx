@@ -3,6 +3,8 @@ from frappe import _
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
 from freepbx.services import call_log
+from freepbx.services.numbers import get_match_digits
+from freepbx.services.parties import find_parties
 
 CRM_CALL_LOG = "CRM Call Log"
 
@@ -15,11 +17,14 @@ def _require_agent():
 
 
 @frappe.whitelist(methods=["POST"])
-def start_call(number: str, direction: str) -> str:
-	"""Create the call record for a call that is starting. Returns its name."""
+def start_call(number: str, direction: str) -> dict:
+	"""Create the call record for a call that is starting, linked to whoever has the number."""
 	call = call_log.start_call(_require_agent(), number, direction)
+	parties = find_parties(number)
+	if call.doctype == "Call Log":
+		call_log.link_parties(call, parties)
 	call.insert(ignore_permissions=True)
-	return call.name
+	return {"name": call.name, "match": parties[0] if parties else None, "match_digits": get_match_digits()}
 
 
 @frappe.whitelist(methods=["POST"])
