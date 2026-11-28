@@ -10,7 +10,7 @@ Calls made or taken on a desk phone or a softphone outside Frappe leave no trace
 ## Goal
 
 - Every call in FreePBX's CDR is in Frappe within 5 minutes, as a **Call Log** linked to the staff user who owns the extension and to the person on the other end.
-- A call made in the browser is not stored twice: the CDR fills in its recording and final duration.
+- A call made in the browser is not stored twice: the CDR fills in its recording link and final duration.
 - A call on an extension that no Frappe user owns is logged to the fallback user in **FreePBX Settings**.
 - The recording plays inside Frappe, in the Desk **Calls** tab and in CRM's call activity, for the users on the call and **FreePBX Manager** only.
 
@@ -25,11 +25,11 @@ Calls made or taken on a desk phone or a softphone outside Frappe leave no trace
 | 5 | Matching a browser call | By `linkedid` if the browser knows it (Phase 0), else by same extension, same match key, start within 60 seconds. A match is updated, never duplicated. No match: a new **Call Log** with `id = "cdr-" + linkedid` |
 | 6 | Status | `disposition`: `ANSWERED` → **Completed**, `NO ANSWER` → **No Answer**, `BUSY` → **Busy**, `FAILED` → **Failed**. `billsec` is the duration |
 | 7 | Unknown numbers | A call whose number matches nobody goes to spec 010 |
-| 8 | Recordings: where | The sync copies each recording from the PBX into a private Frappe **File** in the folder **Home/FreePBX Recordings**, attached to the **Call Log**. `recording_url` on **Call Log** and on the mirrored **CRM Call Log** is set to that file's `/private/files/…` URL. Reason: CRM plays a `/private/files/` URL straight from the site (`CRMCallLog.as_dict` sets `recording_url_path` to it), and ERPNext's **Call Log** form puts `recording_url` in an `<audio>` tag, so both play it with no change to CRM or ERPNext. A PBX URL would instead go through CRM's `get_recording_url` proxy, which refuses private-network hosts and only knows Twilio and Exotel logins |
-| 8a | Recordings: how fetched | SFTP with a read-only PBX user whose home is `/var/spool/asterisk/monitor`, key path in the site config `freepbx_recordings_key`. The file path comes from the CDR `calldate` and `recordingfile` (`YYYY/MM/DD/<recordingfile>`). Open question 2 in `README.md`, asked before any PBX change |
-| 8b | Recordings: who can play | Only the users on the call and **FreePBX Manager** (decided 2026-11-28). A `has_permission` hook on **File** refuses files in **Home/FreePBX Recordings** to anyone else. Hooks can only refuse, so **FreePBX Agent** also gets read on **Call Log** (spec 001), which Frappe needs before it allows an attached file |
-| 8c | Recordings: player | Desk **Calls** tab: **Listen** opens `<audio controls preload="none">` in the row, like CRM's call activity. CRM: its own **Listen** button and `AudioPlayer`, unchanged. Frappe serves private files with byte ranges, so the player shows the length and can seek |
-| 8d | Recordings: format | Kept as the PBX writes them (WAV by default, which every browser plays). Phase 0 checks the format and size per minute |
+| 8 | Recordings: where | Read from FreePBX every time they are played, never stored in Frappe (decided 2026-11-28). `freepbx.api.recording.get_recording(call_id)` checks who may listen, then streams the file from the PBX and passes the browser's `Range` header through, so the player shows the length and can seek. The PBX address and login never reach the browser |
+| 8a | Recordings: `recording_url` | **Call Log** stores `/api/method/freepbx.api.recording.get_recording?call_id=<id>`, which ERPNext's **Call Log** form already puts in an `<audio>` tag. The PBX file path (`YYYY/MM/DD/<recordingfile>` from the CDR) is kept on the server side only (where: see open question 2) |
+| 8b | Recordings in CRM | **CRM Call Log** stores the same URL. CRM turns any URL that is not a site file into its own proxy link `crm.integrations.api.get_recording_url?call_log_name=…`. This app overrides that method with `override_whitelisted_methods` (as it does today for `is_call_integration_enabled`): a **FreePBX** call is streamed by `get_recording`, any other medium goes to CRM's own function. CRM's **Listen** button and `AudioPlayer` then play it, with no CRM change |
+| 8c | Recordings: who can play | Only the users on the call and **FreePBX Manager** (decided 2026-11-28). Checked in `get_recording` |
+| 8d | Recordings: how fetched | Open question 1. Format kept as the PBX writes it (WAV by default) |
 | 9 | Errors | A failed sync logs one **Error Log** with the CDR row id and stops, so `last_cdr_sync` does not move past an unsynced row |
 
 ## Data
@@ -44,7 +44,8 @@ Adds the CDR and recording settings to **FreePBX Settings** (`data-model.md`). W
 - Read 20 recent CDR rows and record which columns hold the extension, the outside number, `linkedid` and `recordingfile`.
 - Check whether calls are recorded today, where files are kept, their format and size per minute.
 - Today's phone does not read the `linkedid` (checked 2026-11-28 in the fork's `FreePBXCallUI.vue`). Check whether FreePBX can add it as a SIP header with a dialplan change. Ask before making that change. Until then, decision 5 matches on time.
-- Confirm a private file attached to a **Call Log** plays in CRM's call activity for a **Sales User** who also has **FreePBX Agent**, and seeks in Chrome and Firefox (byte ranges, behind nginx in production).
+- Confirm CRM's `get_recording_url` can be overridden through `override_whitelisted_methods` while CRM's `as_dict` keeps building the link to it.
+- Find how the PBX can serve a recording file to Frappe (open question 1), and whether it supports reading a byte range.
 
 ### Phase 1: sync outside calls
 
@@ -60,8 +61,8 @@ Adds the CDR and recording settings to **FreePBX Settings** (`data-model.md`). W
 
 ### Phase 3: recordings
 
-- Build: decisions 8 to 8d: the SFTP fetch, the private **File**, `recording_url` on both logs, the **File** permission hook, **Listen** in the **Calls** tab.
-- Check automatically: tests that the file is created once when the sync runs twice, that `recording_url` is the same on **Call Log** and **CRM Call Log**, that a user who was not on the call cannot download it, and that a **FreePBX Manager** can.
+- Build: decisions 8 to 8d: `get_recording` with `Range` passthrough, the CRM `get_recording_url` override, `recording_url` on both logs, **Listen** in the **Calls** tab.
+- Check automatically: tests that `recording_url` is the same on **Call Log** and **CRM Call Log**, that a user who was not on the call gets `PermissionError` from both `get_recording` and CRM's `get_recording_url`, that a **FreePBX Manager** gets the audio, that a `Range: bytes=0-99` request answers 206 with 100 bytes, and that a Twilio call still goes to CRM's own function.
 - Check by hand: play the same recorded call in the Desk **Calls** tab, on the **Call Log** form and in CRM's call activity, and seek to the middle.
 
 ## Tests
@@ -76,9 +77,11 @@ Adds the CDR and recording settings to **FreePBX Settings** (`data-model.md`). W
 
 ## Open questions
 
-1. How long does Frappe keep its copy of a recording (open question 3 in `README.md`)? Default: no automatic delete until a retention period is set. Copies add about 1 MB per minute of WAV to the site's backups.
+1. How Frappe reads a recording file from the PBX. Asked in the 2026-11-28 review.
+2. Where the PBX file path is kept for each call. Asked in the 2026-11-28 review.
 
 ## Progress
 
 - 2026-11-28: Spec written.
 - 2026-11-28: Updated with your answers (Calls tab doctypes, Away follows DND both ways, recordings as private files, playable by users on the call and FreePBX Manager).
+- 2026-11-28: Recordings are streamed from FreePBX on every play, not copied into Frappe. CRM plays them through an override of its `get_recording_url`.

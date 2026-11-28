@@ -18,7 +18,7 @@ Calls show on the timeline mixed with every other change, so staff cannot quickl
 | # | Decision | Choice |
 | :--- | :--- | :--- |
 | 1 | Which doctypes | Everyone we call: Customer, Supplier, Lead, Contact (decided 2026-11-28). The fixture holds a list, so adding a doctype later is one row |
-| 2 | How the tab is added | Custom fields `custom_calls_tab` (Tab Break, label **Calls**) and `custom_calls_html` (HTML) as fixtures, because a v15 form has no API to add a tab from JS |
+| 2 | How the tab is added | Custom fields `custom_calls_tab` (Tab Break, label **Calls**) and `custom_calls_html` (HTML), because a v15 form has no API to add a tab from JS. They are created by `create_custom_fields` in `after_migrate` only when ERPNext is installed, not as fixtures, because a fixture on Customer would fail on a CRM-only site |
 | 3 | What a Customer shows | Calls linked to the Customer, plus calls linked to its Contacts. Same for Supplier. A Lead shows its own and its Contact's |
 | 4 | Data | One method, `freepbx.api.call_log.get_calls(doctype, name, limit=20, start=0)`. It checks `frappe.has_permission(doctype, "read", name)` first. It reads **Call Log** through the `Dynamic Link` table in one query, not one per row |
 | 5 | Drawing | A form script in `freepbx/public/js/desk/calls_tab.js` draws the list into `custom_calls_html` on `refresh`, with **Load more** for the next 20 |
@@ -38,13 +38,13 @@ Adds the two custom fields on four doctypes. Reads **Call Log**, **Dynamic Link*
 
 ### Phase 1: the tab on Customer
 
-- Build: the fixtures for **Customer** only, `get_calls`, the form script.
+- Build: the custom fields for **Customer** only, `get_calls`, the form script.
 - Check automatically: a backend test that `get_calls("Customer", ...)` returns the customer's call and its contact's call, and raises `PermissionError` for a user without read on that customer.
 - Check by hand: make a call from a test customer (spec 002), open **Customer** > **Calls**, see the row, refresh the page and stay on **Calls**.
 
 ### Phase 2: Supplier, Lead and Contact, and call back
 
-- Build: fixtures on the other three, the call back button using `freepbx.softphone.call(number)`.
+- Build: the custom fields on the other three, the call back button using `freepbx.softphone.call(number)`.
 - Check automatically: Playwright opens a Supplier, the **Calls** tab lists a seeded call, **Call back** opens the softphone card.
 - Check by hand: the same on a Lead and a Contact.
 
@@ -65,3 +65,4 @@ Adds the two custom fields on four doctypes. Reads **Call Log**, **Dynamic Link*
 
 - 2026-11-28: Spec written.
 - 2026-11-28: Updated with your answers (Calls tab doctypes, Away follows DND both ways, recordings as private files, playable by users on the call and FreePBX Manager).
+- 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).

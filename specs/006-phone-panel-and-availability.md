@@ -17,7 +17,7 @@ Staff cannot tell whether their phone is connected, cannot stop calls ringing wh
 
 | # | Decision | Choice |
 | :--- | :--- | :--- |
-| 1 | Away is DND | **Away** is FreePBX Do Not Disturb, both ways (decided 2026-11-28). Picking **Away** dials `dnd_on_code` (`*76`), picking **Available** dials `dnd_off_code` (`*77`), so a desk phone on the same extension stops ringing too |
+| 1 | Away is DND | **Away** is FreePBX Do Not Disturb, and the user turns it on and off from Frappe (decided 2026-11-28). Picking **Away** dials `dnd_on_code` (`*76`), picking **Available** dials `dnd_off_code` (`*77`), so a desk phone on the same extension stops ringing too |
 | 1a | DND set outside Frappe | When DND is turned on or off on a desk phone, Frappe follows. The browser subscribes to the extension's DND hint on the PBX (SIP SUBSCRIBE, FreePBX "DND hints"), so the dot changes within seconds. If Phase 0 finds the hint is not available, the CDR sync (009) reads `*76` and `*77` calls from that extension instead, within 5 minutes |
 | 2 | Where it is stored | `availability` on **FreePBX Telephony**, written only from the PBX's answer, so Frappe never says **Available** while the PBX has DND on. Transfer targets (005) and other tabs read it |
 | 3 | Icon | Added to the navbar by the Desk bundle, next to the notifications bell, using Frappe's icon set |
@@ -65,9 +65,9 @@ Writes `availability` on **FreePBX Telephony**. Adds `dnd_on_code` and `dnd_off_
 ## Open questions
 
 1. Should **Away** turn on by itself when the user is idle? Default: no.
-2. Your answer on 2026-11-28 said "toggling it off turns it to away". This spec reads that as: the state follows the PBX both ways, so turning DND off on a desk phone makes the user **Available** in Frappe. Confirm, or say what should happen instead.
 
 ## Progress
 
 - 2026-11-28: Spec written.
 - 2026-11-28: Updated with your answers (Calls tab doctypes, Away follows DND both ways, recordings as private files, playable by users on the call and FreePBX Manager).
+- 2026-11-28: Confirmed the user turns DND on and off from Frappe, and DND set on a desk phone also shows.

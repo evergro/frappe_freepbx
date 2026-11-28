@@ -30,7 +30,7 @@ The UI follows the mockup at `https://claude.ai/artifact/M17tA4RYM3DUfuubjXTTWr`
 | Repo | GitHub `evergro/frappe_freepbx` |
 | Frappe app / module | `freepbx` / `FreePBX`. The app keeps the name `freepbx` without the `evergro_` prefix |
 | PBX | `pbx.landscapers.evergro.co.za`, WebSocket `wss://<domain>:8089/ws`. Test extension 305 |
-| Frontend | Plain JS bundles in `freepbx/public/js/` built by `bench build --app freepbx` (spec 002). SIP.js does the WebRTC |
+| Frontend | JS bundles with small Vue 3 components in `freepbx/public/js/`, built by `bench build --app freepbx` (spec 002). SIP.js does the WebRTC |
 | API | `freepbx.api.*` (planned layout in `ARCHITECTURE.md`) |
 | Specs | `specs/`. Every doctype and custom field is listed in `specs/data-model.md` |
 | Docs | `docs/`, written by the rules in `DOCS.md` |
@@ -43,7 +43,7 @@ The UI follows the mockup at `https://claude.ai/artifact/M17tA4RYM3DUfuubjXTTWr`
 - ERPNext **Call Log** is the call record. **CRM Call Log** is a copy kept in step by the mirror (spec 007). The FreePBX call id (`linkedid`) is the key that joins a browser call, a CDR row and both logs, so a call is never stored twice.
 - **FreePBX Telephony** holds each user's extension and SIP password. Do not add fields to **CRM Telephony Agent** or **User**.
 - The SIP password is a Password field. It is sent only to its own user's browser, only by `get_sip_config`, and never logged.
-- A number is matched on its last 9 digits after removing everything but digits, so `+27 82 555 0142` and `082 555 0142` are the same person. One function does this (`freepbx.numbers`).
+- A number is matched on its last 9 digits after removing everything but digits, so `+27 82 555 0142` and `082 555 0142` are the same person. One function does this (`freepbx.services.numbers`).
 - The user comes from the session. A method that takes a call log name checks the user was on that call or has the **FreePBX Manager** role.
 - Use standard doctypes first: **Call Log**, **Telephony Call Type**, **ToDo**, **Lead**, **Contact**. A new doctype or custom field is allowed only when `specs/data-model.md` lists it with the reason no standard one works.
 - Never change the PBX, its firewall, trunks or dialplan without asking first. Reading CDR is fine once access is agreed (spec 009).

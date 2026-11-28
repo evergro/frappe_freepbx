@@ -21,7 +21,10 @@ ERPNext keeps calls in **Call Log** and CRM keeps them in **CRM Call Log**. A ca
 | 2 | Key | The standard `id` field, which names both doctypes. No custom field |
 | 3 | Trigger | `on_update` and `after_insert` doc events on both doctypes call `freepbx.services.mirror.copy_to_crm` or `copy_to_erpnext`. Same request and transaction, so a failed copy fails the save loudly instead of drifting |
 | 4 | Loops | The copy sets `frappe.flags.freepbx_mirroring`. The doc events return early when it is set |
-| 5 | Fields | `id`, `from`, `to`, `type`, `status`, `duration`, `start_time`, `end_time`, `recording_url`, `medium` map one to one. `summary` ↔ `note`. `employee_user_id` ↔ `caller` (outgoing) or `receiver` (incoming). `telephony_medium` is set to **FreePBX** for our calls and copied as is for others |
+| 5 | Fields | `id`, `type`, `duration`, `start_time`, `end_time`, `recording_url`, `medium` map one to one. `employee_user_id` ↔ `caller` (outgoing) or `receiver` (incoming). `telephony_medium` is set to **FreePBX** for our calls and copied as is for others |
+| 5a | Status | One to one, except **Queued** on Call Log ↔ **Initiated** on CRM Call Log, because Call Log has no `Initiated` |
+| 5b | Numbers | `from` and `to` are Phone fields on **CRM Call Log**, so a withheld number or a short code is cleaned the way today's `_clean_number` does before it is copied. **Call Log** keeps the number as FreePBX gave it |
+| 5c | Notes | `summary` on Call Log ↔ an **FCRM Note** linked from the CRM Call Log's `note`, the way CRM's `add_note_to_call_log` makes one. Open question in the 2026-11-28 review |
 | 6 | People | The person is found again on the other side by number (`find_parties`), not by name, because CRM Lead and ERPNext Lead are different records. **Contact** is shared by both apps, so a Contact link is copied directly. CRM side: `reference_doctype` is the CRM Lead or CRM Deal with that number |
 | 7 | Deletes | Deleting one side does not delete the other. A **FreePBX Manager** deletes both by hand. Reason: deleting customer data is never automatic (global rules) |
 | 8 | Backfill | Patch `copy_crm_call_logs_to_call_log` copies each **CRM Call Log** that has no **Call Log** with its `id`. It creates records and changes nothing, so it is safe to run twice |
@@ -34,7 +37,7 @@ Reads and writes **Call Log** and **CRM Call Log**. No new fields.
 
 ### Phase 0: check the site
 
-- Confirm the `links` field type on **CRM Call Log** and what CRM puts in it.
+- `links` on **CRM Call Log** is a Table of **Dynamic Link** (checked 2026-11-28). Confirm what CRM puts in it.
 - Count **CRM Call Log** records on `evergro.local` by `telephony_medium`, and check no `id` clashes with a **Call Log** `id`.
 - Confirm CRM's Call Log list and the Lead activity read `reference_doctype` and `reference_docname`, so a mirrored call shows on the CRM Lead.
 
@@ -72,3 +75,4 @@ Reads and writes **Call Log** and **CRM Call Log**. No new fields.
 ## Progress
 
 - 2026-11-28: Spec written.
+- 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).

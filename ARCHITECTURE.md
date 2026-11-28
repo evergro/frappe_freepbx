@@ -35,8 +35,8 @@ Browser (Desk /app or CRM /crm)
 Call Log (ERPNext) ──on_update──▶ CRM Call Log (mirror, when CRM is installed)   spec 007
                                                           ▲
 Scheduler (every 5 min) ── reads FreePBX CDR ─────────────┘                      spec 009
-   copies each recording (SFTP) into a private File; recording_url → /private/files/…
-   (ERPNext's Call Log form and CRM both play that URL as is)
+   recording_url → /api/method/freepbx.api.recording.get_recording?call_id=…
+   (streamed from the PBX on every play; CRM's get_recording_url is overridden to use it)
    matches extension → user, number → Contact / Lead / Customer / Supplier
    unknown number → ToDo for the user: Lead, Customer, Supplier or Disregard    spec 010
 ```
@@ -58,7 +58,7 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 | :--- | :--- | :--- | :--- |
 | Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: CRM override and agent validation |
 | API | `freepbx/api.py` | `get_sip_config`, `create_call_log`, `update_call_log` on **CRM Call Log** | Today. Split and moved to ERPNext **Call Log** in 001 and 002 |
-| API (planned) | `freepbx/api/softphone.py`, `call_log.py`, `classify.py` | Thin whitelisted methods | Planned 002, 004, 010 |
+| API (planned) | `freepbx/api/softphone.py`, `call_log.py`, `recording.py`, `classify.py` | Thin whitelisted methods | Planned 002, 004, 009, 010 |
 | Services | `freepbx/services/` | `numbers.py` (last 9 digits), `parties.py` (number to person), `call_log.py` (create, advance, link), `mirror.py`, `cdr.py`, `classify.py` | Planned 002 to 010 |
 | Install | `freepbx/install.py` | Today: CRM custom fields and select options. Planned: none of that, a patch moves agent data into **FreePBX Telephony** | 001 |
 | CRM page | `freepbx/www/crm.py` (planned) | Renders CRM's built HTML and adds our script | Planned 008 |
@@ -108,8 +108,8 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 - The user comes from the session. `get_sip_config` returns only the caller's own extension and password.
 - A call log can be changed only by the user who was on the call, or by a **FreePBX Manager**.
 - The SIP password is a Password field, read with `get_password` inside the server, never logged.
-- The CDR database password is a Password field and the recordings SSH key path is in the site config, never in the repo (009).
-- Recordings are private Frappe files. A `has_permission` hook on **File** lets only the users on the call and **FreePBX Manager** download them (009).
+- The CDR database password is a Password field, never in the repo (009).
+- Recordings stay on the PBX. `get_recording` streams them only to the users on the call and **FreePBX Manager**, and the PBX address never reaches the browser (009).
 - Browsers allow the microphone only on HTTPS or `localhost`. The WSS URL must start with `wss://`.
 
 ## File tree

@@ -22,7 +22,7 @@ Calls from new people match nobody, so they sit in the call history with only a 
 | 2 | Who is asked | The user on the first call. On an extension with no user: `fallback_user` in **FreePBX Settings** |
 | 3 | How they are asked | A standard **ToDo** assigned to that user, referencing the classification, so it shows in their Desk notifications and ToDo list |
 | 4 | When | At the end of a browser call (the after-call screen shows **Classify this number** right away) and from the CDR sync (spec 009) |
-| 5 | Lead | Creates an ERPNext **Lead** with the number as `mobile_no` and the user as `lead_owner`. On a CRM-only site, a **CRM Lead** |
+| 5 | Lead | Creates an ERPNext **Lead** with the number as `mobile_no` and the user as `lead_owner`. On a CRM-only site, a **CRM Lead**, and **Customer** and **Supplier** are not offered because those doctypes do not exist there |
 | 6 | Customer or Supplier | Pick an existing one (adds the number to its primary Contact) or create one with a new Contact holding the number |
 | 7 | Relinking | Classifying relinks every **Call Log** whose number has that match key, and the mirror (007) updates **CRM Call Log**. Only links are added. Nothing is deleted |
 | 8 | Disregard | Sets the status to **Disregarded** and closes the ToDo. Calls stay logged to the user with no person |
@@ -71,3 +71,4 @@ Adds **FreePBX Call Classification** and `fallback_user` on **FreePBX Settings**
 ## Progress
 
 - 2026-11-28: Spec written.
+- 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).

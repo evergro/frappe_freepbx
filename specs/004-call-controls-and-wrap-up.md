@@ -22,14 +22,14 @@ After spec 002 a user can talk and hang up, nothing more. They cannot mute, hold
 | 2 | Hold | SIP re-INVITE with `sendonly` (SIP.js `hold`). The PBX plays music on hold. The **Call Log** status stays **In Progress** |
 | 3 | Keypad | RFC 2833 DTMF through SIP.js `sessionDescriptionHandler.sendDtmf`. Phase 0 checks the extension's DTMF mode |
 | 4 | Notes | Typed notes are saved every few seconds while on the call, to `summary` on **Call Log**, so a closed tab does not lose them |
-| 5 | Outcome | `type_of_call` on **Call Log**, a link to the standard **Telephony Call Type**. Fixtures add **Quote requested**, **Schedule confirmed**, **Needs a call back**, **No action**. Staff can add more in Desk |
+| 5 | Outcome | `type_of_call` on **Call Log**, a link to the standard **Telephony Call Type**. `after_migrate` adds **Quote requested**, **Schedule confirmed**, **Needs a call back**, **No action** when ERPNext is installed. Staff can add more in Desk |
 | 6 | Add task | Creates a standard **ToDo** assigned to the user, referencing the matched person (or the **Call Log** when nobody matched) |
-| 7 | Wrap-up method | `freepbx.api.call_log.save_wrap_up(call_id, outcome, notes)` uses ERPNext's own `add_call_summary_and_call_type` rules and checks the user was on the call |
+| 7 | Wrap-up method | `freepbx.api.call_log.save_wrap_up(call_id, outcome, notes)` checks the user was on the call, then writes `summary` and `type_of_call` itself. ERPNext's `add_call_summary_and_call_type` is not reused because it saves the summary as a Comment, not in `summary` |
 | 8 | Skipping wrap-up | Closing the card without saving keeps the call, with no outcome. The phone panel (006) shows it as **No outcome** so it can be filled later |
 
 ## Data
 
-Writes `summary` and `type_of_call` on **Call Log**, creates **ToDo**. Adds **Telephony Call Type** fixtures.
+Writes `summary` and `type_of_call` on **Call Log**, creates **ToDo**. Adds four **Telephony Call Type** records in `after_migrate`.
 
 ## Phases
 
@@ -39,7 +39,7 @@ Writes `summary` and `type_of_call` on **Call Log**, creates **ToDo**. Adds **Te
 
 ### Phase 1: notes and the after-call screen
 
-- Build: the notes box, the `wrap` state, the outcome list, `save_wrap_up`, the fixtures.
+- Build: the notes box, the `wrap` state, the outcome list, `save_wrap_up`, the call types.
 - Check automatically: a backend test that `save_wrap_up` sets both fields and refuses a user who was not on the call.
 - Check by hand: call 302, type a note, hang up, pick **Schedule confirmed**, **Save and close**. The **Call Log** and the Customer's **Calls** tab show the outcome.
 
@@ -71,3 +71,4 @@ Writes `summary` and `type_of_call` on **Call Log**, creates **ToDo**. Adds **Te
 ## Progress
 
 - 2026-11-28: Spec written.
+- 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
