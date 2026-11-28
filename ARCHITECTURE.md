@@ -136,9 +136,12 @@ freepbx/
 ├── freepbx/
 │   ├── config/
 │   │   └── __init__.py
+│   ├── fixtures/
+│   │   └── role.json
 │   ├── freepbx/
 │   │   ├── doctype/
 │   │   │   ├── freepbx_settings/
+│   │   │   ├── freepbx_telephony_agent/
 │   │   │   └── __init__.py
 │   │   └── __init__.py
 │   ├── patches/
@@ -146,6 +149,9 @@ freepbx/
 │   ├── public/
 │   │   ├── css/
 │   │   └── js/
+│   ├── services/
+│   │   ├── __init__.py
+│   │   └── apps.py
 │   ├── templates/
 │   │   ├── includes/
 │   │   ├── pages/

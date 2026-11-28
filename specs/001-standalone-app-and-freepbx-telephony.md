@@ -30,7 +30,7 @@ The app has `required_apps = ["crm"]`, keeps each user's extension in custom fie
 
 Adds **FreePBX Telephony Agent**, roles `FreePBX Agent` and `FreePBX Manager`. Reads **CRM Telephony Agent** once in the patch. See `data-model.md`.
 
-Admins manage agents from the standard List view (`/app/freepbx-telephony-agent`) and Report view (`/app/freepbx-telephony-agent/view/report`). Frappe gives both to every non-single doctype, so no code is needed. The doctype marks `user`, `user_name`, `extension`, `enabled`, `call_receiving_device` and `availability` as `in_list_view`, and `extension`, `enabled` and `availability` as `in_standard_filter`.
+Admins manage agents from the standard List view (`/app/freepbx-telephony-agent`) and Report view (`/app/freepbx-telephony-agent/view/report`). Frappe gives both to every non-single doctype, so no code is needed. The List view shows the user name (title), enabled (as status), and `extension` and `availability` (`in_list_view`). The Report view shows every field. Filters are `extension`, `enabled` and `availability`.
 
 ## Phases
 
@@ -93,3 +93,4 @@ None. Answered on 2026-11-28: One extension per user, as **TP Telephony Agent** 
 - 2026-11-28: Doctype renamed to **FreePBX Telephony Agent** in every spec and doc. Test file and patch names follow. The spec file keeps its name so links still work. Admins use the standard List and Report views.
 - 2026-11-28: The "call type" note was an error and is dropped. Added decision 8: ERPNext-only does not install CRM and CRM-only does not install ERPNext. Phases now run back to back.
 - 2026-11-28: Phase 0 done, except the PBX extension list and the fresh-site run (both need access). Differs from plan: installing without CRM does not fail, Frappe installs CRM silently because of `required_apps`.
+- 2026-11-28: Phase 1 done. `required_apps = ["frappe"]`, `freepbx.services.apps`, `setup_crm` guarded by `is_crm_installed`, doctype **FreePBX Telephony Agent**, role fixtures, and permission hooks so a **FreePBX Agent** reads only their own record. 6 tests pass. Checked in Desk as a **FreePBX Manager** (not System Manager): saved an agent, List and Report views show it. Differs from plan: `api.py` already imported `crm` inside functions, so it did not change. Not done: the fresh ERPNext-only site check, which needs the MariaDB root password. The test on `required_apps` covers the cause.

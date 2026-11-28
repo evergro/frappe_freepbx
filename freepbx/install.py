@@ -2,6 +2,8 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
+from freepbx.services.apps import is_crm_installed
+
 MEDIUM = "FreePBX"
 
 AGENT_FIELDS = {
@@ -40,7 +42,7 @@ def after_migrate():
 
 def setup_crm():
 	"""Idempotent: safe to run on every migrate."""
-	if not frappe.db.exists("DocType", "CRM Telephony Agent"):
+	if not is_crm_installed():
 		return
 
 	create_custom_fields(AGENT_FIELDS, ignore_validate=True)
