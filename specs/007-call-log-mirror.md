@@ -1,0 +1,80 @@
+# Call Log mirror
+
+Date: 2026-11-28
+Status: **Draft.**
+
+## Problem
+
+ERPNext keeps calls in **Call Log** and CRM keeps them in **CRM Call Log**. A call made from Desk would be invisible in CRM, and a call logged in CRM (by our softphone today, or by hand) would be invisible on the Customer in Desk.
+
+## Goal
+
+- On a site with ERPNext and CRM, every call is in both doctypes with the same `id`, and an edit on one side shows on the other.
+- On a site with only one of them, nothing is mirrored and nothing breaks.
+- Calls already in **CRM Call Log** on `evergro.local` are copied into **Call Log** once.
+
+## Decisions
+
+| # | Decision | Choice |
+| :--- | :--- | :--- |
+| 1 | Which is the record | **Call Log** when ERPNext is installed. **CRM Call Log** is a mirror. The mirror runs both ways, so a call created in CRM is copied too (decided 2026-11-28) |
+| 2 | Key | The standard `id` field, which names both doctypes. No custom field |
+| 3 | Trigger | `on_update` and `after_insert` doc events on both doctypes call `freepbx.services.mirror.copy_to_crm` or `copy_to_erpnext`. Same request and transaction, so a failed copy fails the save loudly instead of drifting |
+| 4 | Loops | The copy sets `frappe.flags.freepbx_mirroring`. The doc events return early when it is set |
+| 5 | Fields | `id`, `type`, `duration`, `start_time`, `end_time`, `recording_url`, `medium` map one to one. `employee_user_id` ↔ `caller` (outgoing) or `receiver` (incoming). `telephony_medium` is set to **FreePBX** for our calls and copied as is for others |
+| 5a | Status | One to one, except **Queued** on Call Log ↔ **Initiated** on CRM Call Log, because Call Log has no `Initiated` |
+| 5b | Numbers | `from` and `to` are Phone fields on **CRM Call Log**, so a withheld number or a short code is cleaned the way today's `_clean_number` does before it is copied. **Call Log** keeps the number as FreePBX gave it |
+| 5c | Notes | `summary` on Call Log ↔ an **FCRM Note** linked from the CRM Call Log's `note`, the way CRM's `add_note_to_call_log` makes one, so notes show in CRM's call activity and the lead's Notes tab (decided 2026-11-28) |
+| 6 | People | The person is found again on the other side by number (`find_parties`), not by name, because CRM Lead and ERPNext Lead are different records. **Contact** is shared by both apps, so a Contact link is copied directly. CRM side: `reference_doctype` is the CRM Lead or CRM Deal with that number |
+| 7 | Deletes | Deleting one side does not delete the other. A **FreePBX Manager** deletes both by hand. Reason: deleting customer data is never automatic (global rules) |
+| 8 | Backfill | Patch `copy_crm_call_logs_to_call_log` copies each **CRM Call Log** that has no **Call Log** with its `id`. It creates records and changes nothing, so it is safe to run twice |
+
+## Data
+
+Reads and writes **Call Log** and **CRM Call Log**. No new fields.
+
+## Phases
+
+### Phase 0: check the site
+
+- `links` on **CRM Call Log** is a Table of **Dynamic Link** (checked 2026-11-28). Confirm what CRM puts in it.
+- Count **CRM Call Log** records on `evergro.local` by `telephony_medium`, and check no `id` clashes with a **Call Log** `id`.
+- Confirm CRM's Call Log list and the Lead activity read `reference_doctype` and `reference_docname`, so a mirrored call shows on the CRM Lead.
+
+### Phase 1: ERPNext to CRM
+
+- Build: `copy_to_crm` and its doc events, the field and people mapping.
+- Check automatically: a backend test inserts a **Call Log** and asserts a **CRM Call Log** with the same `id`, status and note. Updating the status updates the mirror. A test with CRM missing (patched `is_crm_installed`) asserts nothing is written.
+- Check by hand: call a CRM lead's number from Desk. The call shows on the lead in `/crm`.
+
+### Phase 2: CRM to ERPNext
+
+- Build: `copy_to_erpnext`, the loop guard.
+- Check automatically: a backend test inserts a **CRM Call Log** and asserts the **Call Log**, then updates the **Call Log** and asserts exactly one save on each side (no loop).
+- Check by hand: log a manual call in CRM. It shows in the Customer's **Calls** tab in Desk.
+
+### Phase 3: backfill
+
+- Build: the patch from decision 8.
+- Check automatically: run the patch twice on fixtures and assert one **Call Log** per **CRM Call Log**.
+- Check by hand: on `evergro.local`, run `bench migrate`, then compare the counts of both doctypes.
+
+## Tests
+
+- Unit: mapping, loop guard, missing app, backfill run twice.
+- Playwright: none. The UI is covered by 003 and 008.
+
+## Out of scope
+
+- Mirroring to any other app. Merging duplicate people.
+
+## Open questions
+
+None. Answered on 2026-11-28: A call linked to a CRM Deal also links the Customer that CRM's ERPNext sync set on the deal. Phase 0 finds the field that holds it.
+
+## Progress
+
+- 2026-11-28: Spec written.
+- 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
+- 2026-11-28: Notes mirror as an FCRM Note.
+- 2026-11-28: Open question answered: A call linked to a CRM Deal also links the Customer that CRM's ERPNext sync set on the deal. Phase 0 finds the field that holds it.
