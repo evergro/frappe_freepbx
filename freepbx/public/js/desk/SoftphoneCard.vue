@@ -80,8 +80,17 @@
 					:class="{ 'freepbx-phone__pressed': keypadOpen }"
 					:title="__('Keypad')"
 					:aria-pressed="keypadOpen"
-					@click="keypadOpen = !keypadOpen"
+					@click="toggleKeypad"
 					v-html="icons.keypad"
+				/>
+				<button
+					class="freepbx-phone__round"
+					:class="{ 'freepbx-phone__pressed': transfer.open }"
+					:title="__('Transfer')"
+					:aria-pressed="transfer.open"
+					:disabled="Boolean(state.transferring)"
+					@click="toggleTransfer"
+					v-html="icons.transfer"
 				/>
 				<button
 					class="freepbx-phone__round"
@@ -107,6 +116,23 @@
 			</template>
 			<button v-else-if="!ended" class="freepbx-phone__text-button freepbx-phone__red" @click="phone.hangUp()">
 				<span class="freepbx-phone__hang-up-icon" v-html="icons.phone" />{{ __("Cancel") }}
+			</button>
+		</div>
+		<div v-if="connected && transfer.open" class="freepbx-phone__transfer" role="group" :aria-label="__('Transfer')">
+			<div class="freepbx-phone__segment">
+				<button :aria-pressed="transfer.mode === 'blind'" @click="transfer.mode = 'blind'">{{ __("Blind") }}</button>
+				<button :aria-pressed="transfer.mode === 'attended'" disabled :title="__('Attended transfer is not available yet')">{{ __("Attended") }}</button>
+			</div>
+			<p class="freepbx-phone__hint">{{ __("Blind sends the caller straight over. You drop off.") }}</p>
+			<p v-if="transfer.loading" class="freepbx-phone__hint">{{ __("Loading...") }}</p>
+			<p v-else-if="!transfer.ringGroups.length && !transfer.colleagues.length" class="freepbx-phone__hint">
+				{{ __("Nobody to transfer to. Add ring groups in FreePBX Settings.") }}
+			</p>
+			<button v-for="group in transfer.ringGroups" :key="'group-' + group.number" class="freepbx-phone__target" @click="pickTarget(group.number, group.label)">
+				<span>{{ group.label }}</span><small>{{ __("Ring group") }}</small>
+			</button>
+			<button v-for="colleague in transfer.colleagues" :key="colleague.extension" class="freepbx-phone__target" @click="pickTarget(colleague.extension, colleague.name)">
+				<span>{{ colleague.name }}</span><small>{{ __("Ext {0} · {1}", [colleague.extension, __(colleague.status)]) }}</small>
 			</button>
 		</div>
 		<div v-if="connected && keypadOpen" class="freepbx-phone__keypad" role="group" :aria-label="__('Keypad')">
@@ -182,6 +208,33 @@ async function saveTask() {
 	}
 }
 
+const transfer = reactive({ open: false, mode: "blind", loading: false, ringGroups: [], colleagues: [] });
+
+function toggleKeypad() {
+	keypadOpen.value = !keypadOpen.value;
+	if (keypadOpen.value) transfer.open = false;
+}
+
+async function toggleTransfer() {
+	transfer.open = !transfer.open;
+	if (!transfer.open) return;
+	keypadOpen.value = false;
+	transfer.loading = true;
+	try {
+		const targets = await props.phone.api.getTransferTargets();
+		Object.assign(transfer, { ringGroups: targets.ring_groups, colleagues: targets.colleagues });
+	} catch {
+		transfer.open = false;
+	} finally {
+		transfer.loading = false;
+	}
+}
+
+function pickTarget(number, label) {
+	transfer.open = false;
+	props.phone.transfer(number, label);
+}
+
 const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 const pressedKey = ref(null);
 let pressedTimer = null;
@@ -225,6 +278,7 @@ const status = computed(() => {
 	if (ended.value) return __(ENDED_LABELS[value]);
 	if (ringing.value) return __("Incoming call...");
 	if (value === "Ringing") return __("Ringing...");
+	if (value === "In Progress" && props.state.transferring) return __("Transferring to {0}...", [props.state.transferring]);
 	if (value === "In Progress") return props.state.held ? __("On hold") : "";
 	return __("Calling...");
 });
@@ -236,10 +290,14 @@ const callLength = computed(() => {
 	return minutes ? __("{0} min {1} s", [minutes, seconds % 60]) : __("{0} s", [seconds]);
 });
 
-watch(connected, (isConnected) => isConnected || (keypadOpen.value = false));
+watch(connected, (isConnected) => {
+	if (isConnected) return;
+	keypadOpen.value = false;
+	transfer.open = false;
+});
 
 const timer = computed(() => {
-	if (!connected.value || !props.state.connectedAt || props.state.held) return "";
+	if (!connected.value || !props.state.connectedAt || props.state.held || props.state.transferring) return "";
 	const seconds = Math.max(0, Math.floor((now.value - props.state.connectedAt) / 1000));
 	return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 });
@@ -310,7 +368,7 @@ function startDrag(event) {
 .freepbx-phone--popup {
 	display: flex;
 	flex-direction: column;
-	width: 240px;
+	width: 280px;
 	padding: 16px;
 }
 .freepbx-phone__drag {
@@ -403,7 +461,7 @@ function startDrag(event) {
 .freepbx-phone__controls {
 	display: flex;
 	justify-content: center;
-	gap: 8px;
+	gap: 6px;
 	margin-top: 8px;
 }
 .freepbx-phone__round {
@@ -468,6 +526,58 @@ function startDrag(event) {
 }
 .freepbx-phone__pressed {
 	background: var(--gray-500);
+}
+.freepbx-phone__transfer {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-top: 12px;
+	max-height: 260px;
+	overflow-y: auto;
+}
+.freepbx-phone__segment {
+	display: flex;
+	overflow: hidden;
+	border: 1px solid var(--gray-700);
+	border-radius: var(--border-radius-md);
+}
+.freepbx-phone__segment button {
+	flex: 1;
+	padding: 4px;
+	border: 0;
+	background: var(--gray-800);
+	color: var(--gray-300);
+}
+.freepbx-phone__segment button[aria-pressed="true"] {
+	background: var(--gray-100);
+	color: var(--gray-900);
+}
+.freepbx-phone__segment button:disabled {
+	color: var(--gray-600);
+}
+.freepbx-phone__hint {
+	margin: 0;
+	color: var(--gray-400);
+	font-size: var(--text-xs);
+}
+.freepbx-phone__target {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	border: 1px solid var(--gray-700);
+	border-radius: var(--border-radius-md);
+	background: var(--gray-800);
+	color: var(--gray-100);
+	text-align: left;
+}
+.freepbx-phone__target small {
+	color: var(--gray-400);
+	white-space: nowrap;
+}
+.freepbx-phone__target:hover {
+	border-color: var(--gray-500);
 }
 .freepbx-phone__keypad {
 	display: grid;

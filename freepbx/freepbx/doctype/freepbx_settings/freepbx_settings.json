@@ -15,7 +15,9 @@
   "national_prefix",
   "international_prefix",
   "match_digits",
-  "confirm_before_calling"
+  "confirm_before_calling",
+  "section_transfer",
+  "transfer_targets"
  ],
  "fields": [
   {
@@ -94,12 +96,24 @@
    "fieldname": "confirm_before_calling",
    "fieldtype": "Check",
    "label": "Confirm Before Calling"
+  },
+  {
+   "fieldname": "section_transfer",
+   "fieldtype": "Section Break",
+   "label": "Transfer"
+  },
+  {
+   "description": "Ring groups and queues offered under Transfer on a call. Colleagues with an extension are listed on their own.",
+   "fieldname": "transfer_targets",
+   "fieldtype": "Table",
+   "label": "Transfer Targets",
+   "options": "FreePBX Transfer Target"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-28 17:00:00.000000",
+ "modified": "2026-11-28 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "FreePBX",
  "name": "FreePBX Settings",

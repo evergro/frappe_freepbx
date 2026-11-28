@@ -18,6 +18,16 @@ A single doctype with the connection to the PBX. **Desk** > **FreePBX Settings**
 | **International Prefix** | `00` | Used for numbers outside the country |
 | **Match Digits** | `9` | How many trailing digits identify a number, so `+27 82 555 0142` and `082 555 0142` are the same person |
 | **Confirm Before Calling** | On | Asks **Call …?** before a click on a phone number link or call icon in Desk starts a call |
+| **Transfer Targets** | Table of **FreePBX Transfer Target** | Ring groups and queues offered under **Transfer** on a call |
+
+### FreePBX Transfer Target
+
+A row in **Transfer Targets**.
+
+| Field | What it holds | Notes |
+| :--- | :--- | :--- |
+| **Label** | `Sales queue` | What staff see in the **Transfer** list |
+| **Number** | `600` | The ring group or queue number on FreePBX. Digits, `*` and `#` only |
 
 ## FreePBX Telephony Agent
 

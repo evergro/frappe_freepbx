@@ -16,6 +16,7 @@ The round buttons under the timer, from left to right:
 | Microphone | Mutes you, so the caller hears nothing. Click again to unmute. It turns red while you are muted |
 | Pause | Puts the caller on hold. They hear the PBX's music and you hear nothing. The top of the phone turns amber and shows **On hold**, and the button becomes a play button. Click it to go back to the caller |
 | Dots | Opens the keypad. Each key sends that digit, for example to pick an option in a menu (**Press 1 for sales**), and plays the key's tone so you hear it went through. While the keypad is open you can also type the digits, `*` and `#` on your computer's keyboard, unless you are typing in **Notes** or another box. Click the button again to close the keypad |
+| Phone with an arrow | Transfers the caller (see [Transfer a call](transfer-a-call.md)) |
 | Clipboard | Opens the form to add a task for yourself (see section 4) |
 | Red phone | Hangs up |
 
@@ -55,6 +56,7 @@ The task is a **ToDo** assigned to you. It shows in your **ToDo** list and on th
 
 ## 5. Related pages
 
+- [Transfer a call](transfer-a-call.md)
 - [After a call](after-a-call.md)
 - [Make a call](make-a-call.md)
 - [Take a call](take-a-call.md)

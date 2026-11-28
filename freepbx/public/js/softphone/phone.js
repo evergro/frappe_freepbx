@@ -26,6 +26,7 @@ export function createState() {
 		outcome: "", // a Telephony Call Type, picked after the call
 		muted: false, // the user muted the microphone
 		held: false, // the caller is on hold and hears the PBX's music
+		transferring: "", // the target a blind transfer is going to, while the PBX moves the caller
 		micBlocked: false, // the browser stopped the microphone; unmuting asks for it again
 		contact: null, // { doctype, name, title }: the person with this number
 		party: null, // { doctype, name, title }: the Customer, Supplier or Lead they belong to
@@ -153,7 +154,7 @@ export class Softphone {
 		this.flushNotes();
 		Object.assign(this.state, { phase, status: direction === "Outgoing" ? "Queued" : "Ringing" });
 		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, contact: null, party: null });
-		Object.assign(this.state, { muted: false, held: false, micBlocked: false, endedAt: null, notes: "", outcome: "" });
+		Object.assign(this.state, { muted: false, held: false, transferring: "", micBlocked: false, endedAt: null, notes: "", outcome: "" });
 		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
 		this.callName = this.api
 			.startCall(number, direction)
@@ -219,7 +220,7 @@ export class Softphone {
 		clearTimeout(this.audioCheckTimer);
 		this.setStatus(status);
 		this.session = null;
-		Object.assign(this.state, { endedAt: Date.now(), muted: false, held: false });
+		Object.assign(this.state, { endedAt: Date.now(), muted: false, held: false, transferring: "" });
 		if (this.remoteAudio) this.remoteAudio.srcObject = null;
 		if (this.answered) this.state.phase = "wrap";
 		else this.closeTimer = setTimeout(() => this.close(), CLOSE_AFTER_MS);
@@ -329,6 +330,44 @@ export class Softphone {
 		} finally {
 			this.holdPending = false;
 		}
+	}
+
+	// Blind transfer (spec 005 decision 1): a REFER sends the caller to the target and we drop
+	// off. The PBX reports the result in NOTIFYs; it normally ends our leg itself on success.
+	async transfer(number, label) {
+		const session = this.session;
+		const dial = toDialString(number, this.config);
+		if (session?.state !== SessionState.Established || this.state.transferring || !isDialable(dial)) return;
+		const target = label || number;
+		this.state.transferring = target;
+		try {
+			await new Promise((resolve, reject) => {
+				const onReject = (response) => reject(new Error(response.message.reasonPhrase));
+				const onNotify = (notification) => this.onTransferNotify(session, notification, target);
+				session.refer(UserAgent.makeURI(`sip:${dial}@${this.config.domain}`), { requestDelegate: { onAccept: resolve, onReject }, onNotify }).catch(reject);
+			});
+		} catch (error) {
+			if (session === this.session) this.state.transferring = "";
+			this.notify(`Could not transfer the call: ${error.message}`);
+		}
+	}
+
+	onTransferNotify(session, notification, target) {
+		notification.accept().catch(() => {});
+		const code = Number(/^SIP\/2\.0 (\d{3})/.exec(notification.request.body || "")?.[1]);
+		if (code >= 200 && code < 300) {
+			this.addTransferNote(target);
+			if (session.state === SessionState.Established) session.bye().catch(() => {});
+		} else if (code >= 300) {
+			if (session === this.session) this.state.transferring = "";
+			this.notify(`The transfer did not go through (${code}). The caller is still with you.`);
+		}
+	}
+
+	// The call history says where the call went (spec 005 goal), in the notes the user can still edit.
+	addTransferNote(target) {
+		const line = `Transferred to ${target}.`;
+		this.setNotes(this.state.notes ? `${this.state.notes}\n${line}` : line);
 	}
 
 	// While on hold we neither send nor play audio, as SIP.js's own SessionManager does.
