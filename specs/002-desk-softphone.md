@@ -41,6 +41,16 @@ Writes **Call Log**. Reads **FreePBX Telephony Agent**, **FreePBX Settings**, Co
 - Confirm ERPNext's phone field icon appears on **Customer** > **Mobile No** once `frappe.phone_call.handler` is set in the console.
 - Record which SIP.js version the fork uses, and whether it is bundled or loaded from a CDN.
 
+Results on 2026-11-28:
+
+| Check | Found |
+| :--- | :--- |
+| Incoming **Call Log** with `medium = 305` | No popup. The popup needs a **Communication Medium** named after `medium` with a timeslot (none exist) and an **Employee** whose `cell_number` contains the `to` number (none). In developer mode ERPNext adds a "Scheduled Employees" comment to every incoming **Call Log**. Production is not in developer mode |
+| ERPNext phone icon | `erpnext/public/js/telephony.js` adds it when a field is drawn, and only if `frappe.phone_call.handler` is already set, so our bundle sets it at page load. Only fields with the `Phone` option get it: **Lead** `mobile_no`, `phone`, `whatsapp_no`; **Contact** `phone`, `mobile_no` and each **Contact Phone** row. **Customer** and **Supplier** have no `Phone` field: their `mobile_no` is a **Read Only** field fetched from the primary contact, so no icon shows there |
+| SIP.js | Version `0.21.2`, bundled from npm by the fork's Vite build (`crm/frontend/package.json`), not a CDN |
+| Vue in Desk bundles | Frappe's esbuild resolves imports from every app's `node_modules`, so our bundle uses Frappe's Vue `3.3.9`. Only `sip.js` is a new dependency |
+| UI kit | frappe-ui needs Tailwind and its own build, which Desk bundles do not have. Decision 3 stands: a small Vue component on Desk's CSS variables |
+
 ### Phase 1: register and call an extension
 
 - Build: the softphone core, `softphone.bundle.js`, the card in its `active` state with a timer and **Hang up**, `get_sip_config` from the new path, `start_call` and `update_call` writing **Call Log**.
@@ -78,3 +88,4 @@ None. Answered on 2026-11-28: Only the tab that holds the phone rings (decision 
 - 2026-11-28: Spec written.
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
 - 2026-11-28: Open question answered: Only the tab that holds the phone rings (decision 6).
+- 2026-11-28: Phase 0 done. Differs from plan: Customer and Supplier have no phone field that gets ERPNext's call icon. Phase 2 decides how to call from them.
