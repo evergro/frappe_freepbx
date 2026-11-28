@@ -56,13 +56,23 @@ class TestFindParties(FrappeTestCase):
 		found = [(party["doctype"], party["name"]) for party in find_parties("0825559872")]
 		self.assertIn(("Lead", self.lead.name), found)
 
+	def test_lead_is_the_party_under_its_own_contact(self):
+		frappe.set_user("matcher@freepbx.test")
+		result = api.start_call("0825559872", "Outgoing")
+		self.assertEqual(result["party"]["name"], self.lead.name)
+		self.assertEqual(result["contact"]["title"], "Phone Match Lead")
+
 	def test_short_number_matches_nobody(self):
 		self.assertEqual(find_parties("302"), [])
 
 	def test_start_call_links_the_parties(self):
 		frappe.set_user("matcher@freepbx.test")
 		result = api.start_call("+27825559871", "Outgoing")
-		self.assertEqual(result["match"]["name"], self.customer.name)
+		self.assertEqual(
+			result["party"],
+			{"doctype": "Customer", "name": self.customer.name, "title": "Phone Match Customer"},
+		)
+		self.assertEqual(result["contact"]["name"], self.contact.name)
 		self.assertEqual(result["match_digits"], 9)
 		links = frappe.get_all("Dynamic Link", filters={"parent": result["name"]}, pluck="link_name")
 		self.assertIn(self.customer.name, links)

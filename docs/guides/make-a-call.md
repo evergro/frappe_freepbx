@@ -24,12 +24,12 @@ Call a number from ERPNext Desk (`/app`) in the browser. You need a **FreePBX Te
   <img src="../images/guides/tel-link-confirm-light.webp" alt="A Confirm dialog asking Call 0825559871? with Cancel and Call buttons">
 </picture>
 
-3. The phone opens at the bottom right with the person's name and number, and shows **Calling...**, then **Ringing...**, then a timer once the other side answers. Click **Cancel** to stop a call that has not been answered.
+3. The phone opens at the bottom right with the person's name, the Customer, Supplier or Lead they belong to (for example **Customer: CUST-00042**), and the number. It shows **Calling...**, then **Ringing...**, then a timer once the other side answers. Click **Cancel** to stop a call that has not been answered.
 4. During the call, the microphone button mutes and unmutes you, and the red button hangs up. Drag the phone by its top, or click the minimise icon to shrink it to a bar.
 
 <picture>
   <source srcset="../images/guides/softphone-matched-customer-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-matched-customer-light.webp" alt="The dark phone card showing Thabo Nkosi (demo), 082 555 9871, a timer at 00:43, a microphone button and a red hang up button">
+  <img src="../images/guides/softphone-matched-customer-light.webp" alt="The dark phone card showing the contact Maria Botha (test), Supplier: Lawn Pro Equipment (test) under it, 0715550187, a timer at 00:43, a microphone button and a red hang up button">
 </picture>
 
 If the microphone button turns red with **Your microphone stopped**, the browser or the computer stopped your microphone and the other side cannot hear you. Click the microphone button to turn it back on.

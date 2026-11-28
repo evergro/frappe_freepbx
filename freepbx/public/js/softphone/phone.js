@@ -22,8 +22,8 @@ export function createState() {
 		connectedAt: null,
 		muted: false, // the user muted the microphone
 		micBlocked: false, // the browser stopped the microphone; unmuting asks for it again
-		match: null, // { doctype, name, title } of the first person with this number
-		matchDigits: 9,
+		contact: null, // { doctype, name, title }: the person with this number
+		party: null, // { doctype, name, title }: the Customer, Supplier or Lead they belong to
 		message: "",
 	};
 }
@@ -142,13 +142,13 @@ export class Softphone {
 	beginCall(session, number, direction, phase) {
 		clearTimeout(this.closeTimer);
 		Object.assign(this.state, { phase, status: direction === "Outgoing" ? "Queued" : "Ringing" });
-		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, match: null });
+		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, contact: null, party: null });
 		Object.assign(this.state, { muted: false, micBlocked: false });
 		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
 		this.callName = this.api
 			.startCall(number, direction)
-			.then(({ name, match, match_digits }) => {
-				Object.assign(this.state, { match, matchDigits: match_digits });
+			.then(({ name, contact, party }) => {
+				Object.assign(this.state, { contact, party });
 				return name;
 			})
 			.catch((error) => {

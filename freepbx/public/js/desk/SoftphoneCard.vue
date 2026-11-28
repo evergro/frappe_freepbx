@@ -43,6 +43,7 @@
 			</div>
 			<div class="freepbx-phone__avatar" :class="{ 'freepbx-phone__avatar--ringing': ringing }" v-html="icons.user" />
 			<strong class="freepbx-phone__name">{{ caller }}</strong>
+			<small v-if="state.party" class="freepbx-phone__party">{{ __(state.party.doctype) }}: {{ state.party.name }}</small>
 			<small class="freepbx-phone__number">{{ state.number }}</small>
 			<span class="freepbx-phone__status" :class="{ 'freepbx-phone__ended': ended }">{{ timer || status }}</span>
 		</div>
@@ -101,7 +102,7 @@ const connected = computed(() => props.state.status === "In Progress");
 const micOff = computed(() => props.state.muted || props.state.micBlocked);
 const micTitle = computed(() => (micOff.value ? __("Unmute") : __("Mute")));
 const caller = computed(
-	() => getCallerLabel(props.state.callerName, props.state.number, props.state.match?.title) || __("Unknown"),
+	() => getCallerLabel(props.state.callerName, props.state.number, (props.state.contact || props.state.party)?.title) || __("Unknown"),
 );
 
 const status = computed(() => {
@@ -242,6 +243,11 @@ function startDrag(event) {
 	font-size: var(--text-2xl);
 	font-weight: 500;
 	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+.freepbx-phone__party {
+	color: var(--gray-300);
+	font-size: var(--text-sm);
 	overflow-wrap: anywhere;
 }
 .freepbx-phone__number {
