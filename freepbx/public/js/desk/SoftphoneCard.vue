@@ -58,6 +58,21 @@
 					<span class="freepbx-phone__hang-up-icon" v-html="icons.phone" />{{ __("Reject") }}
 				</button>
 			</template>
+			<div v-else-if="connected && state.consult" class="freepbx-phone__consult">
+				<p>
+					{{
+						state.consult.connected
+							? __("Speaking to {0}. {1} is on hold.", [state.consult.target, caller])
+							: __("Calling {0}... {1} is on hold.", [state.consult.target, caller])
+					}}
+				</p>
+				<div class="freepbx-phone__row">
+					<button class="freepbx-phone__text-button freepbx-phone__secondary" @click="phone.transfers.back()">{{ __("Back to caller") }}</button>
+					<button class="freepbx-phone__text-button freepbx-phone__green" :disabled="!state.consult.connected || Boolean(state.transferring)" @click="phone.transfers.complete()">
+						{{ __("Complete transfer") }}
+					</button>
+				</div>
+			</div>
 			<template v-else-if="connected">
 				<button
 					class="freepbx-phone__round"
@@ -121,9 +136,15 @@
 		<div v-if="connected && transfer.open" class="freepbx-phone__transfer" role="group" :aria-label="__('Transfer')">
 			<div class="freepbx-phone__segment">
 				<button :aria-pressed="transfer.mode === 'blind'" @click="transfer.mode = 'blind'">{{ __("Blind") }}</button>
-				<button :aria-pressed="transfer.mode === 'attended'" disabled :title="__('Attended transfer is not available yet')">{{ __("Attended") }}</button>
+				<button :aria-pressed="transfer.mode === 'attended'" @click="transfer.mode = 'attended'">{{ __("Attended") }}</button>
 			</div>
-			<p class="freepbx-phone__hint">{{ __("Blind sends the caller straight over. You drop off.") }}</p>
+			<p class="freepbx-phone__hint">
+				{{
+					transfer.mode === "blind"
+						? __("Blind sends the caller straight over. You drop off.")
+						: __("Attended lets you speak to them first. The caller waits on hold.")
+				}}
+			</p>
 			<p v-if="transfer.loading" class="freepbx-phone__hint">{{ __("Loading...") }}</p>
 			<p v-else-if="!transfer.ringGroups.length && !transfer.colleagues.length" class="freepbx-phone__hint">
 				{{ __("Nobody to transfer to. Add ring groups in FreePBX Settings.") }}
@@ -232,7 +253,8 @@ async function toggleTransfer() {
 
 function pickTarget(number, label) {
 	transfer.open = false;
-	props.phone.transfer(number, label);
+	if (transfer.mode === "blind") props.phone.transfers.blind(number, label);
+	else props.phone.transfers.consult(number, label);
 }
 
 const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
@@ -552,8 +574,26 @@ function startDrag(event) {
 	background: var(--gray-100);
 	color: var(--gray-900);
 }
-.freepbx-phone__segment button:disabled {
-	color: var(--gray-600);
+.freepbx-phone__consult {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	text-align: center;
+}
+.freepbx-phone__consult .freepbx-phone__row button {
+	flex: 1;
+	justify-content: center;
+	padding: 6px 8px;
+	white-space: nowrap;
+}
+.freepbx-phone__consult p {
+	margin: 0;
+	color: var(--gray-300);
+	font-size: var(--text-sm);
+}
+.freepbx-phone__text-button:disabled {
+	opacity: 0.5;
 }
 .freepbx-phone__hint {
 	margin: 0;

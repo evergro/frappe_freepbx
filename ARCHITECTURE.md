@@ -143,6 +143,8 @@ freepbx/
 │   │       ├── softphone-add-task-light.webp
 │   │       ├── softphone-after-call-dark.webp
 │   │       ├── softphone-after-call-light.webp
+│   │       ├── softphone-attended-transfer-dark.webp
+│   │       ├── softphone-attended-transfer-light.webp
 │   │       ├── softphone-incoming-dark.webp
 │   │       ├── softphone-incoming-light.webp
 │   │       ├── softphone-matched-customer-dark.webp
