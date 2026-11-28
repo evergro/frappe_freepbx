@@ -9,7 +9,7 @@ The goal of every spec is the one in `AGENTS.md`: staff call and answer anyone f
 | # | Spec | Screens | Needs | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | 001 | [Standalone app and FreePBX Telephony Agent](001-standalone-app-and-freepbx-telephony.md) | **FreePBX Telephony Agent** form | none | Done |
-| 002 | [Desk softphone](002-desk-softphone.md) | Softphone card: incoming, on a call | 001 | Draft |
+| 002 | [Desk softphone](002-desk-softphone.md) | Softphone card: incoming, on a call | 001 | Done |
 | 003 | [Calls tab](003-calls-tab.md) | **Calls** tab on Customer, Supplier, Lead, Contact | 002 | Draft |
 | 004 | [Call controls and wrap-up](004-call-controls-and-wrap-up.md) | Mute, hold, keypad, notes, add task, after the call | 002 | Draft |
 | 005 | [Transfer](005-transfer.md) | Blind and attended transfer | 004 | Draft |

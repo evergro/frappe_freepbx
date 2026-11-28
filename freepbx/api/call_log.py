@@ -1,23 +1,12 @@
-import re
-
 import frappe
 from frappe import _
-from frappe.utils import now_datetime, time_diff_in_seconds
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
+from freepbx.services import call_log
+from freepbx.services.numbers import get_match_digits
+from freepbx.services.parties import find_parties
 
-STATUS_RANK = {
-	"Initiated": 0,
-	"Queued": 0,
-	"Ringing": 1,
-	"In Progress": 2,
-	"Completed": 3,
-	"Failed": 3,
-	"Busy": 3,
-	"No Answer": 3,
-	"Canceled": 3,
-}
-TERMINAL = {"Completed", "Failed", "Busy", "No Answer", "Canceled"}
+CRM_CALL_LOG = "CRM Call Log"
 
 
 def _require_agent():
@@ -27,79 +16,41 @@ def _require_agent():
 	return agent
 
 
-def _clean_number(number: str) -> str:
-	"""CRM Call Log validates from/to as phone numbers, so keep only valid characters."""
-	cleaned = re.sub(r"[^0-9+*#()\-. ]", "", str(number or ""))[:20].strip()
-	return cleaned or "0"
+@frappe.whitelist(methods=["POST"])
+def start_call(number: str, direction: str) -> dict:
+	"""Create the call record for a call that is starting, linked to whoever has the number."""
+	call = call_log.start_call(_require_agent(), number, direction)
+	parties = find_parties(number)
+	if call.doctype == "Call Log":
+		call_log.link_parties(call, parties)
+	call.insert(ignore_permissions=True)
+	return {"name": call.name, "match": parties[0] if parties else None, "match_digits": get_match_digits()}
 
 
 @frappe.whitelist(methods=["POST"])
-def create_call_log(number: str, direction: str):
-	"""Create the CRM Call Log for a call that is starting. Returns its name."""
-	agent = _require_agent()
-	if direction not in ("Incoming", "Outgoing"):
-		frappe.throw(_("Invalid call direction"))
-
-	remote = _clean_number(number)
-	extension = agent.extension
-	outgoing = direction == "Outgoing"
-	user = frappe.session.user
-
-	call_log = frappe.get_doc(
-		{
-			"doctype": "CRM Call Log",
-			"id": frappe.generate_hash(length=12),
-			"type": direction,
-			"status": "Initiated" if outgoing else "Ringing",
-			"telephony_medium": "FreePBX",
-			"medium": extension,
-			"from": extension if outgoing else remote,
-			"to": remote if outgoing else extension,
-			"caller": user if outgoing else None,
-			"receiver": None if outgoing else user,
-			"start_time": now_datetime(),
-		}
-	)
-	_link_reference(call_log, remote)
-	call_log.insert(ignore_permissions=True)
-	return call_log.name
+def update_call(call_id: str, status: str) -> dict:
+	"""Move a call forward: Ringing, In Progress, then a final status."""
+	call = call_log.get_call_for_user(call_id, frappe.session.user)
+	return call_log.advance_call(call, status)
 
 
 @frappe.whitelist(methods=["POST"])
-def update_call_log(call_id: str, status: str):
-	"""Move a call log forward (Ringing -> In Progress -> final status).
-
-	Times and duration are taken from the server clock, not the browser's.
-	"""
-	if status not in STATUS_RANK:
-		frappe.throw(_("Invalid call status"))
-
-	call_log = frappe.get_doc("CRM Call Log", call_id)
-	user = frappe.session.user
-	if call_log.telephony_medium != "FreePBX" or user not in (call_log.caller, call_log.receiver):
-		frappe.throw(_("Not permitted"), frappe.PermissionError)
-
-	# Never move a call backwards (a late "Ringing" must not undo "In Progress").
-	if STATUS_RANK[status] <= STATUS_RANK.get(call_log.status, 0) and status != call_log.status:
-		return {"name": call_log.name, "status": call_log.status}
-	if call_log.status in TERMINAL:
-		return {"name": call_log.name, "status": call_log.status}
-
-	now = now_datetime()
-	call_log.status = status
-
-	if status == "In Progress":
-		call_log.start_time = now  # answer time
-	elif status in TERMINAL:
-		call_log.end_time = now
-		if status == "Completed" and call_log.start_time:
-			call_log.duration = max(0, int(time_diff_in_seconds(now, call_log.start_time)))
-
-	call_log.save(ignore_permissions=True)
-	return {"name": call_log.name, "status": call_log.status}
+def create_call_log(number: str, direction: str) -> str:
+	"""The CRM fork's method: always a CRM Call Log, linked to its CRM lead or deal."""
+	call = call_log.start_call(_require_agent(), number, direction, doctype=CRM_CALL_LOG)
+	_link_reference(call, call.to if direction == "Outgoing" else call.get("from"))
+	call.insert(ignore_permissions=True)
+	return call.name
 
 
-def _link_reference(call_log, number: str):
+@frappe.whitelist(methods=["POST"])
+def update_call_log(call_id: str, status: str) -> dict:
+	"""The CRM fork's method for a CRM Call Log."""
+	call = call_log.get_call_for_user(call_id, frappe.session.user, doctype=CRM_CALL_LOG)
+	return call_log.advance_call(call, status)
+
+
+def _link_reference(call, number: str):
 	"""Link the call to the matching Contact, Lead or Deal, like the Twilio integration does."""
 	from crm.integrations.api import get_contact_by_phone_number
 
@@ -117,4 +68,4 @@ def _link_reference(call_log, number: str):
 		doctype, docname = "CRM Lead", contact.get("lead")
 	elif contact.get("deal"):
 		doctype, docname = "CRM Deal", contact.get("deal")
-	call_log.link_with_reference_doc(doctype, docname)
+	call.link_with_reference_doc(doctype, docname)

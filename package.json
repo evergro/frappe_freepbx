@@ -1,0 +1,15 @@
+{
+	"name": "freepbx",
+	"private": true,
+	"scripts": {
+		"test": "vitest run",
+		"e2e": "playwright test"
+	},
+	"dependencies": {
+		"sip.js": "0.21.2"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.65.1",
+		"vitest": "^3.2.4"
+	}
+}

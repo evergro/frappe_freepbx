@@ -1,0 +1,302 @@
+// The browser phone: one SIP.js user agent registered to FreePBX over WSS.
+// It knows nothing about Desk or CRM. The UI passes in `state` (made reactive by the caller)
+// and `api` (server calls), so the same core runs on /app and, later, on /crm.
+import { Inviter, Registerer, RegistererState, SessionState, UserAgent } from "sip.js";
+import { getAudioProblems, getAudioReport } from "./audio_check";
+import { advanceStatus, getOutcome, isFinal } from "./status";
+import { isDialable, toDialString } from "./numbers";
+import { startRingback, startRingtone, stopTones, unlockAudio } from "./tones";
+
+const CLOSE_AFTER_MS = 3000;
+const AUDIO_CHECK_AFTER_MS = 5000;
+
+export function createState() {
+	return {
+		registered: false,
+		phase: "idle", // idle | incoming | active (wrap comes in spec 004)
+		otherTab: false, // another tab holds the phone (decision 6)
+		status: "", // record status: Queued, Ringing, In Progress, Completed …
+		number: "",
+		callerName: "", // caller ID name from the PBX, for example "Sales: 0825550142"
+		direction: "",
+		connectedAt: null,
+		muted: false, // the user muted the microphone
+		micBlocked: false, // the browser stopped the microphone; unmuting asks for it again
+		match: null, // { doctype, name, title } of the first person with this number
+		matchDigits: 9,
+		message: "",
+	};
+}
+
+export class Softphone {
+	constructor({ api, state, notify = () => {} }) {
+		this.api = api;
+		this.state = state;
+		this.notify = notify;
+		this.session = null;
+		this.callName = Promise.resolve(null);
+	}
+
+	async start() {
+		this.config = await this.api.getConfig();
+		if (!this.config?.configured) return false;
+
+		this.stopping = false;
+		unlockAudio();
+		this.remoteAudio = new Audio();
+		this.remoteAudio.autoplay = true;
+		this.userAgent = new UserAgent(this.getUserAgentOptions());
+		await this.userAgent.start();
+		this.registerer = new Registerer(this.userAgent, { expires: 120 });
+		this.registerer.stateChange.addListener((registererState) => {
+			this.state.registered = registererState === RegistererState.Registered;
+			this.log(this.state.registered ? "Ready to make and receive calls!" : "Not registered");
+		});
+		await this.registerer.register();
+		return true;
+	}
+
+	getUserAgentOptions() {
+		const config = this.config;
+		return {
+			uri: UserAgent.makeURI(`sip:${config.extension}@${config.domain}`),
+			displayName: config.display_name || config.extension,
+			authorizationUsername: config.extension,
+			authorizationPassword: config.password,
+			transportOptions: { server: config.wss_url },
+			sessionDescriptionHandlerFactoryOptions: {
+				peerConnectionConfiguration: { iceServers: config.stun ? [{ urls: config.stun }] : [] },
+				iceGatheringTimeout: 1000,
+			},
+			logLevel: "warn",
+			delegate: {
+				onInvite: (invitation) => this.onInvite(invitation),
+				onConnect: () => this.registerer?.register().catch(() => {}),
+				onDisconnect: (error) => error && this.scheduleReconnect(),
+			},
+		};
+	}
+
+	async stop() {
+		this.stopping = true;
+		clearTimeout(this.reconnectTimer);
+		await this.registerer?.unregister().catch(() => {});
+		await this.userAgent?.stop().catch(() => {});
+		Object.assign(this, { userAgent: null, registerer: null });
+		this.state.registered = false;
+	}
+
+	scheduleReconnect(attempt = 0) {
+		if (this.stopping) return;
+		const delay = Math.min(30000, 2000 * 2 ** attempt);
+		clearTimeout(this.reconnectTimer);
+		this.reconnectTimer = setTimeout(() => {
+			this.userAgent.reconnect().catch(() => this.scheduleReconnect(attempt + 1));
+		}, delay);
+	}
+
+	async call(number) {
+		unlockAudio();
+		const dial = toDialString(number, this.config);
+		if (this.state.otherTab) return this.notify("The phone is open in another tab.");
+		if (!this.state.registered) return this.notify("The phone is not connected yet.");
+		if (this.session) return this.notify("You are already on a call.");
+		if (!isDialable(dial)) return this.notify(`This number cannot be dialed: ${number}`);
+
+		const target = UserAgent.makeURI(`sip:${dial}@${this.config.domain}`);
+		const inviter = new Inviter(this.userAgent, target, { ...this.getSessionOptions(), earlyMedia: true });
+		this.beginCall(inviter, number, "Outgoing", "active");
+		try {
+			await inviter.invite({ requestDelegate: this.getInviteDelegate(inviter) });
+		} catch (error) {
+			this.notify(`Could not start the call: ${error.message}`);
+			if (this.session === inviter) this.finishCall("Failed");
+		}
+	}
+
+	onInvite(invitation) {
+		if (this.session) {
+			invitation.reject({ statusCode: 486 }).catch(() => {});
+			return;
+		}
+		const number = invitation.remoteIdentity?.uri?.user || "";
+		this.beginCall(invitation, number, "Incoming", "incoming");
+		this.state.callerName = invitation.remoteIdentity?.displayName || "";
+		startRingtone();
+	}
+
+	async answer() {
+		if (!this.session || this.state.phase !== "incoming") return;
+		stopTones();
+		try {
+			await this.session.accept(this.getSessionOptions());
+		} catch (error) {
+			this.notify(`Could not answer the call: ${error.message}`);
+		}
+	}
+
+	decline() {
+		if (this.state.phase === "incoming") this.hangUp();
+	}
+
+	beginCall(session, number, direction, phase) {
+		clearTimeout(this.closeTimer);
+		Object.assign(this.state, { phase, status: direction === "Outgoing" ? "Queued" : "Ringing" });
+		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, match: null });
+		Object.assign(this.state, { muted: false, micBlocked: false });
+		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
+		this.callName = this.api
+			.startCall(number, direction)
+			.then(({ name, match, match_digits }) => {
+				Object.assign(this.state, { match, matchDigits: match_digits });
+				return name;
+			})
+			.catch((error) => {
+				this.log(`Could not create the call log: ${error.message}`);
+				return null;
+			});
+		session.stateChange.addListener((sessionState) => this.onSessionState(session, sessionState));
+	}
+
+	getInviteDelegate(inviter) {
+		return {
+			onProgress: (response) => {
+				const code = response.message.statusCode;
+				if (code !== 180 && code !== 183) return;
+				this.setStatus("Ringing");
+				if (code === 183 && response.message.body) {
+					stopTones();
+					this.attachRemoteAudio(inviter);
+				} else if (!this.ringback) {
+					this.ringback = true;
+					startRingback();
+				}
+			},
+			onReject: (response) => {
+				this.failureCode = response.message.statusCode;
+			},
+		};
+	}
+
+	onSessionState(session, sessionState) {
+		if (session !== this.session) return;
+		if (sessionState === SessionState.Established) {
+			stopTones();
+			this.answered = true;
+			Object.assign(this.state, { phase: "active", connectedAt: Date.now() });
+			this.attachRemoteAudio(session);
+			this.watchMicrophone(this.getAudioSender()?.track);
+			this.audioCheckTimer = setTimeout(() => this.checkAudio(), AUDIO_CHECK_AFTER_MS);
+			this.setStatus("In Progress");
+		} else if (sessionState === SessionState.Terminated) {
+			const { answered, endedByUs, failureCode } = this;
+			this.finishCall(getOutcome({ answered, endedByUs, failureCode, direction: this.state.direction }));
+		}
+	}
+
+	hangUp() {
+		const session = this.session;
+		if (!session) return;
+		stopTones();
+		this.endedByUs = true;
+		if (session.state === SessionState.Established) session.bye().catch(() => {});
+		else if (session instanceof Inviter) session.cancel().catch(() => {});
+		else session.reject({ statusCode: 603 }).catch(() => {});
+	}
+
+	finishCall(status) {
+		stopTones();
+		clearTimeout(this.audioCheckTimer);
+		this.setStatus(status);
+		this.session = null;
+		if (this.remoteAudio) this.remoteAudio.srcObject = null;
+		this.closeTimer = setTimeout(() => this.close(), CLOSE_AFTER_MS);
+	}
+
+	close() {
+		if (this.session) return;
+		clearTimeout(this.closeTimer);
+		Object.assign(this.state, createState(), { registered: this.state.registered, otherTab: this.state.otherTab });
+	}
+
+	// Updates are chained so they reach the server in order.
+	setStatus(status) {
+		const next = advanceStatus(this.state.status, status);
+		if (next === this.state.status) return;
+		this.state.status = next;
+		this.callName = this.callName.then(async (name) => {
+			if (name) await this.api.updateCall(name, next).catch((error) => this.log(error.message));
+			return name;
+		});
+		if (isFinal(next)) this.log(`Call ended: ${next}`);
+	}
+
+	getAudioSender() {
+		const peerConnection = this.session?.sessionDescriptionHandler?.peerConnection;
+		return peerConnection?.getSenders().find((sender) => sender.track?.kind === "audio");
+	}
+
+	// The browser can mute or end the microphone on its own (a device change, the computer
+	// muting input). Show it, so the user can unmute and get a fresh microphone.
+	watchMicrophone(track) {
+		if (!track) return;
+		const update = () => (this.state.micBlocked = track.muted || track.readyState === "ended");
+		track.addEventListener("mute", update);
+		track.addEventListener("unmute", update);
+		track.addEventListener("ended", update);
+		update();
+	}
+
+	async toggleMute() {
+		const sender = this.getAudioSender();
+		if (!sender) return;
+		if (this.state.micBlocked) return this.restoreMicrophone(sender);
+		this.state.muted = !this.state.muted;
+		sender.track.enabled = !this.state.muted;
+	}
+
+	async restoreMicrophone(sender) {
+		try {
+			const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+			const track = stream.getAudioTracks()[0];
+			const oldTrack = sender.track;
+			await sender.replaceTrack(track);
+			oldTrack?.stop();
+			this.state.muted = false;
+			this.watchMicrophone(track);
+		} catch (error) {
+			this.notify(`Could not turn the microphone back on: ${error.message}`);
+		}
+	}
+
+	// Logs what the browser sends and receives, and warns when the other side cannot hear us.
+	async checkAudio() {
+		const report = await getAudioReport(this.session);
+		if (!report) return null;
+		console.log("FreePBX: audio check", JSON.stringify(report));
+		const problems = getAudioProblems(report);
+		if (problems.length && !this.state.micBlocked) {
+			console.warn("FreePBX: the other side may not hear you:", problems.join(" "));
+			this.notify(`The other side may not hear you. ${problems[0]}`);
+		}
+		return { report, problems };
+	}
+
+	attachRemoteAudio(session) {
+		const peerConnection = session.sessionDescriptionHandler?.peerConnection;
+		if (!peerConnection || !this.remoteAudio) return;
+		const stream = new MediaStream();
+		peerConnection.getReceivers().forEach((receiver) => receiver.track && stream.addTrack(receiver.track));
+		this.remoteAudio.srcObject = stream;
+		this.remoteAudio.play().catch(() => {});
+	}
+
+	getSessionOptions() {
+		return { sessionDescriptionHandlerOptions: { constraints: { audio: true, video: false } } };
+	}
+
+	log(message) {
+		this.state.message = message;
+		console.log(`FreePBX: ${message}`);
+	}
+}

@@ -10,6 +10,15 @@ required_apps = ["frappe"]
 
 # Adds the "FreePBX" calling medium to CRM and the agent fields it needs.
 # Both run again on every `bench migrate`, so a CRM upgrade cannot undo them.
+app_include_js = "softphone.bundle.js"
+
+boot_session = "freepbx.boot.boot_session"
+
+doctype_js = {
+	"Customer": "public/js/desk/mobile_call_button.js",
+	"Supplier": "public/js/desk/mobile_call_button.js",
+}
+
 after_install = "freepbx.install.after_install"
 after_migrate = "freepbx.install.after_migrate"
 

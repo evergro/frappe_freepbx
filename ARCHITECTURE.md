@@ -45,10 +45,10 @@ Scheduler (every 5 min) ── reads FreePBX CDR ──────────�
 
 | Layer | Where | What it does | Status |
 | :--- | :--- | :--- | :--- |
-| Softphone core | `freepbx/public/js/softphone/` | SIP.js user agent, call state machine, ringtones, number cleaning for dialing | Planned 002. Ported from the fork's `FreePBXCallUI.vue` and `freepbxTones.js` |
-| Desk UI | `freepbx/public/js/desk/` | Softphone card, navbar phone panel, click to call, **Calls** tab | Planned 002 to 006 |
+| Softphone core | `freepbx/public/js/softphone/` | `phone.js` (SIP.js user agent, register, call, hang up, write the call record in order), `status.js` (status order, SIP result to status), `numbers.js` (dial string), `caller.js` (caller line from the PBX name and the match), `tab_lock.js` (one tab holds the phone), `tones.js` (ringback, ringtone). No Desk or CRM code | Today (002) |
+| Desk UI | `freepbx/public/js/desk/` | `SoftphoneCard.vue`: the card at the bottom right. `mobile_call_button.js`: the call icon on Customer and Supplier **Mobile No** (`doctype_js`). Click to call elsewhere is ERPNext's own icon, through `frappe.phone_call.handler`. Later: navbar phone panel, **Calls** tab | Today (card), planned 002 to 006 |
 | CRM bridge | `freepbx/public/js/crm/` | Mounts the same softphone on `/crm` and points CRM's **Call** buttons at it | Planned 008 |
-| Bundles | `softphone.bundle.js` (Desk, through `app_include_js`), `crm_softphone.bundle.js` (CRM page) | | Planned 002, 008 |
+| Bundles | `softphone.bundle.js` (every Desk page, through `app_include_js`, under 1 KB) asks `get_sip_config` once and, only for a user with an extension, loads `phone.bundle.js` (SIP.js, Vue, the card) with `frappe.require`. `crm_softphone.bundle.js` (CRM page) | Today (Desk). Planned 008 (CRM) |
 
 The softphone core has no Desk or CRM code in it, so one place fixes a call bug in both UIs. Colours come from Frappe's CSS variables (`--primary`, `--red-500` …), never hard-coded, until `evergro_core` has brand tokens.
 
@@ -56,10 +56,10 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 
 | Part | Where | What it does | Status |
 | :--- | :--- | :--- | :--- |
-| Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: CRM override, role fixtures, permission hooks for **FreePBX Telephony Agent** |
+| Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: CRM override, role fixtures, permission hooks, `app_include_js`, `doctype_js` for Customer and Supplier, `boot_session` (`freepbx/boot.py` sets `freepbx_has_phone`) |
 | API | `freepbx/api/softphone.py` (`get_sip_config`), `freepbx/api/call_log.py` (`create_call_log`, `update_call_log` on **CRM Call Log**). `freepbx/api/__init__.py` keeps the old paths for the CRM fork | Today (001). Call logs move to ERPNext **Call Log** in 002. Old paths removed in 011 |
 | API (planned) | `freepbx/api/recording.py`, `classify.py` | Thin whitelisted methods | Planned 009, 010 |
-| Services | `freepbx/services/` | `numbers.py` (last 9 digits), `parties.py` (number to person), `call_log.py` (create, advance, link), `mirror.py`, `cdr.py`, `classify.py` | Planned 002 to 010 |
+| Services | `freepbx/services/` | Today: `apps.py` (is ERPNext or CRM installed), `call_log.py` (create, link, check who may change it, advance), `numbers.py` (last `match_digits` digits), `parties.py` (`find_parties`: number to Contact, Lead, Customer, Supplier). Planned: `mirror.py`, `cdr.py`, `classify.py` | Today (001, 002), planned 002 to 010 |
 | Install | `freepbx/install.py` | Adds the **FreePBX** select option to two CRM fields, only when CRM is installed | Today. Removed in 008 |
 | CRM page | `freepbx/www/crm.py` (planned) | Renders CRM's built HTML and adds our script | Planned 008 |
 
@@ -123,9 +123,23 @@ freepbx/
 │   │   ├── first-contribution.md
 │   │   └── run-locally.md
 │   ├── guides/
-│   │   └── set-up-an-extension.md
+│   │   ├── make-a-call.md
+│   │   ├── set-up-an-extension.md
+│   │   └── take-a-call.md
 │   ├── images/
 │   │   └── guides/
+│   │       ├── customer-call-icon-dark.webp
+│   │       ├── customer-call-icon-light.webp
+│   │       ├── softphone-incoming-dark.webp
+│   │       ├── softphone-incoming-light.webp
+│   │       ├── softphone-matched-customer-dark.webp
+│   │       ├── softphone-matched-customer-light.webp
+│   │       ├── softphone-on-call-dark.webp
+│   │       ├── softphone-on-call-light.webp
+│   │       ├── softphone-other-tab-dark.webp
+│   │       ├── softphone-other-tab-light.webp
+│   │       ├── tel-link-confirm-dark.webp
+│   │       ├── tel-link-confirm-light.webp
 │   │       ├── telephony-agent-form-dark.webp
 │   │       └── telephony-agent-form-light.webp
 │   ├── introduction/
@@ -154,14 +168,22 @@ freepbx/
 │   │   ├── v0_2/
 │   │   │   ├── __init__.py
 │   │   │   ├── move_agents_to_freepbx_telephony_agent.py
-│   │   │   └── remove_crm_agent_fields.py
+│   │   │   ├── remove_crm_agent_fields.py
+│   │   │   └── set_confirm_before_calling.py
 │   │   └── __init__.py
 │   ├── public/
 │   │   ├── css/
 │   │   └── js/
+│   │       ├── desk/
+│   │       ├── softphone/
+│   │       ├── phone.bundle.js
+│   │       └── softphone.bundle.js
 │   ├── services/
 │   │   ├── __init__.py
-│   │   └── apps.py
+│   │   ├── apps.py
+│   │   ├── call_log.py
+│   │   ├── numbers.py
+│   │   └── parties.py
 │   ├── templates/
 │   │   ├── includes/
 │   │   ├── pages/
@@ -169,11 +191,14 @@ freepbx/
 │   │   └── __init__.py
 │   ├── tests/
 │   │   ├── __init__.py
+│   │   ├── test_call_log.py
 │   │   ├── test_move_agents.py
+│   │   ├── test_parties.py
 │   │   ├── test_remove_crm_agent_fields.py
 │   │   └── test_softphone.py
 │   ├── www/
 │   ├── __init__.py
+│   ├── boot.py
 │   ├── hooks.py
 │   ├── install.py
 │   ├── modules.txt
@@ -196,6 +221,15 @@ freepbx/
 │   ├── _template.md
 │   ├── data-model.md
 │   └── README.md
+├── test-results/
+│   └── .last-run.json
+├── tests/
+│   └── e2e/
+│       ├── click-to-call.spec.js
+│       ├── far_end.js
+│       ├── helpers.js
+│       ├── incoming-call.spec.js
+│       └── README.md
 ├── .editorconfig
 ├── .eslintrc
 ├── .gitignore
@@ -205,7 +239,11 @@ freepbx/
 ├── CLAUDE.md
 ├── DOCS.md
 ├── license.txt
+├── package.json
+├── playwright.config.js
 ├── pyproject.toml
-└── README.md
+├── README.md
+├── vitest.config.js
+└── yarn.lock
 ```
 <!-- tree:end -->
