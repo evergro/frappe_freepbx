@@ -24,7 +24,7 @@ ERPNext keeps calls in **Call Log** and CRM keeps them in **CRM Call Log**. A ca
 | 5 | Fields | `id`, `type`, `duration`, `start_time`, `end_time`, `recording_url`, `medium` map one to one. `employee_user_id` ↔ `caller` (outgoing) or `receiver` (incoming). `telephony_medium` is set to **FreePBX** for our calls and copied as is for others |
 | 5a | Status | One to one, except **Queued** on Call Log ↔ **Initiated** on CRM Call Log, because Call Log has no `Initiated` |
 | 5b | Numbers | `from` and `to` are Phone fields on **CRM Call Log**, so a withheld number or a short code is cleaned the way today's `_clean_number` does before it is copied. **Call Log** keeps the number as FreePBX gave it |
-| 5c | Notes | `summary` on Call Log ↔ an **FCRM Note** linked from the CRM Call Log's `note`, the way CRM's `add_note_to_call_log` makes one. Open question in the 2026-11-28 review |
+| 5c | Notes | `summary` on Call Log ↔ an **FCRM Note** linked from the CRM Call Log's `note`, the way CRM's `add_note_to_call_log` makes one, so notes show in CRM's call activity and the lead's Notes tab (decided 2026-11-28) |
 | 6 | People | The person is found again on the other side by number (`find_parties`), not by name, because CRM Lead and ERPNext Lead are different records. **Contact** is shared by both apps, so a Contact link is copied directly. CRM side: `reference_doctype` is the CRM Lead or CRM Deal with that number |
 | 7 | Deletes | Deleting one side does not delete the other. A **FreePBX Manager** deletes both by hand. Reason: deleting customer data is never automatic (global rules) |
 | 8 | Backfill | Patch `copy_crm_call_logs_to_call_log` copies each **CRM Call Log** that has no **Call Log** with its `id`. It creates records and changes nothing, so it is safe to run twice |
@@ -76,3 +76,4 @@ Reads and writes **Call Log** and **CRM Call Log**. No new fields.
 
 - 2026-11-28: Spec written.
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
+- 2026-11-28: Notes mirror as an FCRM Note.

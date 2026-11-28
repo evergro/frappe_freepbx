@@ -23,13 +23,13 @@ After spec 002 a user can talk and hang up, nothing more. They cannot mute, hold
 | 3 | Keypad | RFC 2833 DTMF through SIP.js `sessionDescriptionHandler.sendDtmf`. Phase 0 checks the extension's DTMF mode |
 | 4 | Notes | Typed notes are saved every few seconds while on the call, to `summary` on **Call Log**, so a closed tab does not lose them |
 | 5 | Outcome | `type_of_call` on **Call Log**, a link to the standard **Telephony Call Type**. `after_migrate` adds **Quote requested**, **Schedule confirmed**, **Needs a call back**, **No action** when ERPNext is installed. Staff can add more in Desk |
-| 6 | Add task | Creates a standard **ToDo** assigned to the user, referencing the matched person (or the **Call Log** when nobody matched) |
+| 6 | Add task | Follows the screen the user is on (decided 2026-11-28). In Desk: a **ToDo** assigned to the user, referencing the matched person (or the **Call Log** when nobody matched). On `/crm`: a **CRM Task** assigned to the user, linked to the matched CRM Lead or CRM Deal when there is one. On a CRM-only site it is always a **CRM Task**. One method, `freepbx.api.call_log.add_task(call_id, title, due_date)`, picks the doctype |
 | 7 | Wrap-up method | `freepbx.api.call_log.save_wrap_up(call_id, outcome, notes)` checks the user was on the call, then writes `summary` and `type_of_call` itself. ERPNext's `add_call_summary_and_call_type` is not reused because it saves the summary as a Comment, not in `summary` |
 | 8 | Skipping wrap-up | Closing the card without saving keeps the call, with no outcome. The phone panel (006) shows it as **No outcome** so it can be filled later |
 
 ## Data
 
-Writes `summary` and `type_of_call` on **Call Log**, creates **ToDo**. Adds four **Telephony Call Type** records in `after_migrate`.
+Writes `summary` and `type_of_call` on **Call Log**, creates **ToDo** or **CRM Task**. Adds four **Telephony Call Type** records in `after_migrate`.
 
 ## Phases
 
@@ -72,3 +72,4 @@ Writes `summary` and `type_of_call` on **Call Log**, creates **ToDo**. Adds four
 
 - 2026-11-28: Spec written.
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
+- 2026-11-28: **Add task** makes a CRM Task on `/crm` and a ToDo in Desk.

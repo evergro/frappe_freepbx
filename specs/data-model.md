@@ -30,7 +30,9 @@ Everything the app stores or reads. Standard doctypes come first. Every new doct
 | `CRM Call Log` (CRM) | The mirror of Call Log, or the record when ERPNext is not installed | Create and update through `freepbx.services.mirror` |
 | `Contact`, `Lead`, `Customer`, `Supplier` | The person on the other end, found by phone number | Read. Create only from **Classify this number** (010) |
 | `CRM Lead`, `CRM Deal` | The person on the other end in CRM | Read |
-| `ToDo` | Asks a user to classify an unknown number (010) and backs **Add task** (004) | Create |
+| `ToDo` | Asks a user to classify an unknown number (010) and backs **Add task** in Desk (004) | Create |
+| `CRM Task` (CRM) | Backs **Add task** on `/crm` (004) | Create |
+| `FCRM Note` (CRM) | The mirror of a call's notes, linked from **CRM Call Log** `note` (007) | Create and update |
 | `User` | The staff member on a call | Read |
 | `Employee` | Not used. ERPNext's `call_received_by` stays empty because staff are matched by extension, not Employee number | None |
 
@@ -58,7 +60,8 @@ Everything the app stores or reads. Standard doctypes come first. Every new doct
 | `cdr_host`, `cdr_port`, `cdr_database`, `cdr_user` | Data, Int, Data, Data | Read-only access to `asteriskcdrdb` (open question 1 in `README.md`) | 009 |
 | `cdr_password` | Password | Stored encrypted, never logged | 009 |
 | `last_cdr_sync` | Datetime, read only | The sync reads from here with a 10 minute overlap | 009 |
-| Recording access fields | | Depend on how the PBX serves files (spec 009 open question 1). Any secret is a Password field or site config, never a plain field | 009 |
+| `recording_base_url` | Data | The PBX's HTTPS recordings folder, for example `https://<pbx>/freepbx-recordings/` | 009 |
+| `recording_user`, `recording_password` | Data, Password | The Apache login for that folder. The password is stored encrypted | 009 |
 | `transfer_targets` | Table **FreePBX Transfer Target** (`label`, `number`) | Ring groups offered in **Transfer**, for example **Sales queue**. Config, so not hard-coded | 005 |
 | `dnd_on_code`, `dnd_off_code` | Data | Defaults `*76`, `*77`. Dialed when a user picks **Away** or **Available** | 006 |
 
@@ -96,7 +99,7 @@ Call Logs for the number link to the classification through their `links` table 
 | `Customer`, `Supplier`, `Lead`, `Contact` | `custom_calls_tab` | Tab Break, label **Calls** | Frappe v15 forms have no API to add a tab from JS. A Tab Break is the standard way. Created in `after_migrate` with `create_custom_fields` only when ERPNext is installed, because Customer, Supplier and Lead do not exist without it | 003 |
 | `Customer`, `Supplier`, `Lead`, `Contact` | `custom_calls_html` | HTML | Holds the call list the form script draws | 003 |
 
-No custom field on **Call Log** or **CRM Call Log**: the mirror and the CDR sync key on the standard `id`.
+No custom field on **Call Log** or **CRM Call Log**: the mirror and the CDR sync key on the standard `id`, and the recording file path is kept inside `recording_url` (spec 009 decision 8a).
 
 ## Removed
 

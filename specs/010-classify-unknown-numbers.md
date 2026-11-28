@@ -25,6 +25,7 @@ Calls from new people match nobody, so they sit in the call history with only a 
 | 5 | Lead | Creates an ERPNext **Lead** with the number as `mobile_no` and the user as `lead_owner`. On a CRM-only site, a **CRM Lead**, and **Customer** and **Supplier** are not offered because those doctypes do not exist there |
 | 6 | Customer or Supplier | Pick an existing one (adds the number to its primary Contact) or create one with a new Contact holding the number |
 | 7 | Relinking | Classifying relinks every **Call Log** whose number has that match key, and the mirror (007) updates **CRM Call Log**. Only links are added. Nothing is deleted |
+| 7a | No real number | A withheld caller is never classified, and feature-code calls are not logged (spec 009 decision 8e) |
 | 8 | Disregard | Sets the status to **Disregarded** and closes the ToDo. Calls stay logged to the user with no person |
 
 ## Data

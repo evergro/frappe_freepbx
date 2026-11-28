@@ -56,9 +56,14 @@ Real calls need the PBX. A test that needs it is marked and skipped when `FREEPB
 | Away | Is FreePBX Do Not Disturb. The user turns it on and off in Frappe (the phone panel dials the DND codes), and DND set on a desk phone also shows in Frappe (spec 006) |
 | Recordings | Read from FreePBX on every play, never stored twice. `freepbx.api.recording.get_recording` streams them. ERPNext's **Call Log** form plays its URL directly, and CRM plays it through an override of CRM's `get_recording_url`. Only the users on the call and **FreePBX Manager** can play them (spec 009) |
 | Everything lives here | Every part of the CRM phone (popup, ringtones, caller lookup, notes, tasks, recording player link) is rebuilt inside this app. Nothing calls a method that only the fork has, and CRM's own methods are used only where upstream CRM ships them (specs 002, 004, 008) |
+| CDR and recordings access | A read-only MySQL user on `asteriskcdrdb`, and an HTTPS folder on the PBX's Apache, each allowed only from the Frappe server (spec 009) |
+| Recording file path | Kept inside `recording_url` and read only from the saved record (spec 009) |
+| Add task and notes in CRM | **Add task** makes a **CRM Task** on `/crm` and a **ToDo** in Desk. Notes mirror to CRM as an **FCRM Note** (specs 004, 007) |
+| No real number | Withheld callers are logged but never classified. Feature-code calls are not logged (specs 009, 010) |
+| Away after logout | Stays on. A new Frappe login makes the user **Available** (spec 006) |
+| Who sees calls | Everyone who can open the record sees its calls on the **Calls** tab. Recordings stay limited (specs 003, 009) |
 | Browser call id | Today's phone never learns the Asterisk `linkedid` (checked in the fork's `FreePBXCallUI.vue`). The CDR sync matches a browser call by extension, number and start time within 60 seconds (spec 009) |
 
 ## Open questions across all specs
 
-1. How does Frappe read the CDR: a read-only MySQL user on `asteriskcdrdb`, the FreePBX GraphQL API, or Asterisk pushing each CDR to Frappe (spec 009)? Default: read-only MySQL user, reachable only from the Frappe server. Needs a firewall change, so it is asked first.
-2. How does Frappe read a recording file from the PBX (spec 009)? Asked in the 2026-11-28 review.
+None open across specs. PBX changes in spec 009 (MySQL grant, firewall rule, Apache folder) are drafted in its Phase 0 and applied only after you approve them.
