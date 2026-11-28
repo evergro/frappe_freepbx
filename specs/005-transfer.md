@@ -57,8 +57,9 @@ Adds a child table **FreePBX Transfer Target** (`label`, `number`) on **FreePBX 
 
 ## Open questions
 
-1. Should ring groups be read from FreePBX instead of typed into settings? Default: typed in, because reading needs PBX API access (open question 1 in `README.md`).
+None. Answered on 2026-11-28: Ring groups are typed into **FreePBX Settings**, not read from FreePBX.
 
 ## Progress
 
 - 2026-11-28: Spec written.
+- 2026-11-28: Open question answered: Ring groups are typed into **FreePBX Settings**, not read from FreePBX.

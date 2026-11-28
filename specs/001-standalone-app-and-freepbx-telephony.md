@@ -66,8 +66,9 @@ Adds **FreePBX Telephony**, roles `FreePBX Agent` and `FreePBX Manager`. Reads *
 
 ## Open questions
 
-1. Should one user be allowed several extensions (an office line and a mobile softphone)? Default: no, one per user, as **TP Telephony Agent** does.
+None. Answered on 2026-11-28: One extension per user, as **TP Telephony Agent** does.
 
 ## Progress
 
 - 2026-11-28: Spec written.
+- 2026-11-28: Open question answered: One extension per user, as **TP Telephony Agent** does.

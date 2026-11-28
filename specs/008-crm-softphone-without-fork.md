@@ -61,8 +61,9 @@ No new data. Removes the `FreePBX` option on **CRM Telephony Agent** `default_me
 
 ## Open questions
 
-1. Should we also offer CRM a small upstream PR that adds a proper "external call provider" hook, so decision 4 is not needed in time? Default: yes after 011, as a separate task.
+None. Answered on 2026-11-28: After spec 011, offer Frappe a small PR for an "external call provider" hook in CRM, as a separate task.
 
 ## Progress
 
 - 2026-11-28: Spec written.
+- 2026-11-28: Open question answered: After spec 011, offer Frappe a small PR for an "external call provider" hook in CRM, as a separate task.

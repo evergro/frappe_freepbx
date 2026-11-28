@@ -66,10 +66,11 @@ Writes `summary` and `type_of_call` on **Call Log**, creates **ToDo** or **CRM T
 
 ## Open questions
 
-1. Is the outcome required before **Save and close**? Default: no, but it shows as **No outcome** in the phone panel.
+None. Answered on 2026-11-28: The outcome is not required. A call without one shows as **No outcome** in the phone panel.
 
 ## Progress
 
 - 2026-11-28: Spec written.
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
 - 2026-11-28: **Add task** makes a CRM Task on `/crm` and a ToDo in Desk.
+- 2026-11-28: Open question answered: The outcome is not required. A call without one shows as **No outcome** in the phone panel.

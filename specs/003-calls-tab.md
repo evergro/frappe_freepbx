@@ -60,7 +60,7 @@ Adds the two custom fields on four doctypes. Reads **Call Log**, **Dynamic Link*
 
 ## Open questions
 
-1. Should Sales Order or Project get a **Calls** tab later? Default: no, link through the Customer.
+None. Answered on 2026-11-28: No **Calls** tab on Sales Order or Project. Their calls are reached through the Customer.
 
 ## Progress
 
@@ -68,3 +68,4 @@ Adds the two custom fields on four doctypes. Reads **Call Log**, **Dynamic Link*
 - 2026-11-28: Updated with your answers (Calls tab doctypes, Away follows DND both ways, recordings as private files, playable by users on the call and FreePBX Manager).
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
 - 2026-11-28: Everyone who can open the record sees its calls.
+- 2026-11-28: Open question answered: No **Calls** tab on Sales Order or Project. Their calls are reached through the Customer.

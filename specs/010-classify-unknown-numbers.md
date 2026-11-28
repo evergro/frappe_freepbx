@@ -67,9 +67,10 @@ Adds **FreePBX Call Classification** and `fallback_user` on **FreePBX Settings**
 
 ## Open questions
 
-1. Should a Customer created here also get a portal login? Default: no, that stays a separate step in the portal app.
+None. Answered on 2026-11-28: A Customer created here gets no portal login. That stays a separate step in the portal app.
 
 ## Progress
 
 - 2026-11-28: Spec written.
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
+- 2026-11-28: Open question answered: A Customer created here gets no portal login. That stays a separate step in the portal app.

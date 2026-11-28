@@ -70,10 +70,11 @@ Reads and writes **Call Log** and **CRM Call Log**. No new fields.
 
 ## Open questions
 
-1. If a call is linked to a CRM Deal, should the Desk side link the Customer the deal was converted to? Default: yes when CRM's ERPNext sync has set the Customer on the deal, found in Phase 0.
+None. Answered on 2026-11-28: A call linked to a CRM Deal also links the Customer that CRM's ERPNext sync set on the deal. Phase 0 finds the field that holds it.
 
 ## Progress
 
 - 2026-11-28: Spec written.
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
 - 2026-11-28: Notes mirror as an FCRM Note.
+- 2026-11-28: Open question answered: A call linked to a CRM Deal also links the Customer that CRM's ERPNext sync set on the deal. Phase 0 finds the field that holds it.

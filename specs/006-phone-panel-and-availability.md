@@ -19,7 +19,7 @@ Staff cannot tell whether their phone is connected, cannot stop calls ringing wh
 | :--- | :--- | :--- |
 | 1 | Away is DND | **Away** is FreePBX Do Not Disturb, and the user turns it on and off from Frappe (decided 2026-11-28). Picking **Away** dials `dnd_on_code` (`*76`), picking **Available** dials `dnd_off_code` (`*77`), so a desk phone on the same extension stops ringing too |
 | 1a | DND set outside Frappe | When DND is turned on or off on a desk phone, Frappe follows. The browser subscribes to the extension's DND hint on the PBX (SIP SUBSCRIBE, FreePBX "DND hints"), so the dot changes within seconds. If Phase 0 finds the hint is not available, the CDR sync (009) reads `*76` and `*77` calls from that extension instead, within 5 minutes |
-| 1b | Closing and logging in | **Away** stays on when the tab or browser is closed, because DND lives on the PBX. A new Frappe login sets the user back to **Available** (decided 2026-11-28): an `on_login` hook sets `availability = Available` and marks it as needing the PBX, and the softphone dials `dnd_off_code` the first time it registers after that login |
+| 1b | Closing and logging in | **Away** stays on when the tab or browser is closed, because DND lives on the PBX. A new Frappe login, and the first time the softphone connects each day, set the user back to **Available** (decided 2026-11-28), so someone who stays logged in all week does not stay **Away**. An `on_login` hook clears `availability_reset_on` on **FreePBX Telephony**. `get_sip_config` answers `reset_availability: true` when `availability_reset_on` is not today, and sets it to today. The softphone then dials `dnd_off_code` once it registers |
 | 2 | Where it is stored | `availability` on **FreePBX Telephony**, written only from the PBX's answer, so Frappe never says **Available** while the PBX has DND on. Transfer targets (005) and other tabs read it |
 | 3 | Icon | Added to the navbar by the Desk bundle, next to the notifications bell, using Frappe's icon set |
 | 4 | Recent calls | `freepbx.api.call_log.get_my_recent_calls(limit=5)` for the session user only |
@@ -27,7 +27,7 @@ Staff cannot tell whether their phone is connected, cannot stop calls ringing wh
 
 ## Data
 
-Writes `availability` on **FreePBX Telephony**. Adds `dnd_on_code` and `dnd_off_code` (Data, defaults `*76`, `*77`) to **FreePBX Settings**. Listed in `data-model.md`.
+Writes `availability` and `availability_reset_on` on **FreePBX Telephony**. Adds `dnd_on_code` and `dnd_off_code` (Data, defaults `*76`, `*77`) to **FreePBX Settings**. Listed in `data-model.md`.
 
 ## Phases
 
@@ -65,7 +65,7 @@ Writes `availability` on **FreePBX Telephony**. Adds `dnd_on_code` and `dnd_off_
 
 ## Open questions
 
-1. Should **Away** turn on by itself when the user is idle? Default: no.
+None. Answered on 2026-11-28: **Away** never turns on by itself when the user is idle.
 
 ## Progress
 
@@ -73,3 +73,5 @@ Writes `availability` on **FreePBX Telephony**. Adds `dnd_on_code` and `dnd_off_
 - 2026-11-28: Updated with your answers (Calls tab doctypes, Away follows DND both ways, recordings as private files, playable by users on the call and FreePBX Manager).
 - 2026-11-28: Confirmed the user turns DND on and off from Frappe, and DND set on a desk phone also shows.
 - 2026-11-28: Away stays on when the browser closes; a new login makes the user Available again.
+- 2026-11-28: Open question answered: **Away** never turns on by itself when the user is idle.
+- 2026-11-28: Away also resets to Available on the first softphone connection each day.

@@ -78,6 +78,7 @@ Named by `user`. Replaces the custom fields on **CRM Telephony Agent**.
 | `extension_password` | Password | The extension's SIP secret from FreePBX |
 | `call_receiving_device` | Select `Computer`, `Phone` | Copied from TP Telephony Agent. **Computer**: the browser registers. **Phone**: only the desk phone rings, and calls are still logged by the CDR sync |
 | `availability` | Select `Available`, `Away` | Default `Available`. Set from the phone panel (006) |
+| `availability_reset_on` | Date, read only | The day **Away** was last reset to **Available**. Cleared on login, so the next connection resets it (006) |
 
 ### FreePBX Call Classification
 

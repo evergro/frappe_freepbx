@@ -71,9 +71,10 @@ Writes **Call Log**. Reads **FreePBX Telephony**, **FreePBX Settings**, Contact,
 
 ## Open questions
 
-1. Should incoming calls ring in every open Desk tab or only the registered one? Default: only the registered tab, decision 6.
+None. Answered on 2026-11-28: Only the tab that holds the phone rings (decision 6).
 
 ## Progress
 
 - 2026-11-28: Spec written.
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
+- 2026-11-28: Open question answered: Only the tab that holds the phone rings (decision 6).

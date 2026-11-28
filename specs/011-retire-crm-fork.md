@@ -54,7 +54,7 @@ None changed. **CRM Call Log** records made by the fork stay, and are already in
 
 ## Open questions
 
-1. Does anything else on `evergro.local` depend on the fork's other changes (for example the **CRM Telephony Agent** layout)? Default: no. Phase 0 checks the fork's diff file by file.
+None. Phase 0 checks the fork's diff file by file for anything else on `evergro.local` that depends on it, and records it here.
 
 ## Progress
 
