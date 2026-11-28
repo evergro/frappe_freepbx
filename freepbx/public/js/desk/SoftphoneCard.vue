@@ -44,9 +44,6 @@
 			<div class="freepbx-phone__avatar" :class="{ 'freepbx-phone__avatar--ringing': ringing }" v-html="icons.user" />
 			<strong class="freepbx-phone__name">{{ caller }}</strong>
 			<small class="freepbx-phone__number">{{ state.number }}</small>
-			<small v-if="state.match" class="freepbx-phone__match">
-				{{ __("Matched on the last {0} digits", [state.matchDigits]) }}
-			</small>
 			<span class="freepbx-phone__status" :class="{ 'freepbx-phone__ended': ended }">{{ timer || status }}</span>
 		</div>
 
@@ -247,13 +244,9 @@ function startDrag(event) {
 	line-height: 1.2;
 	overflow-wrap: anywhere;
 }
-.freepbx-phone__number,
-.freepbx-phone__match {
+.freepbx-phone__number {
 	color: var(--gray-500);
 	font-size: var(--text-sm);
-}
-.freepbx-phone__match {
-	font-size: var(--text-xs);
 }
 .freepbx-phone__status {
 	margin: 4px 0;
