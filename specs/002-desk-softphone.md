@@ -1,7 +1,7 @@
 # Desk softphone
 
 Date: 2026-11-28
-Status: **In progress.** Phases 1 to 3 built, plus the fixes in decisions 12 to 14. Waiting for a real call to confirm the microphone fix.
+Status: **Done** (2026-11-28).
 
 ## Problem
 
@@ -100,3 +100,4 @@ None. Answered on 2026-11-28: Only the tab that holds the phone rings (decision 
 - Still to check by hand, with the PBX: (1) from `/app`, `freepbx.softphone.call("302")` rings 302 and the **Call Log** ends **Completed** with a duration; (2) the call icon on a test customer's **Mobile No** rings their phone, and the **Call Log** links the Customer and Contact; (3) a call to 305 from a desk phone rings the card, shows the caller and gives two-way audio after **Answer**. Or run `yarn e2e` with the variables in `tests/e2e/README.md`.
 - 2026-11-28: Reported on a real call: the other side cannot hear us, we hear them and the ringing. Our call code matches the fork's line for line, so the cause is not yet known. Added `softphone/audio_check.js`: 5 seconds after a call connects it logs `FreePBX: audio check` (microphone track, media direction, both SDP directions, packets sent and received, ICE candidate pair) and warns with the reason when audio is not going out. Also `freepbx.softphone.checkAudio()`. Next: read that report from a real call, then fix the root cause. Still to do from the same request: `tel:` links call through the softphone (optionally after a confirm), and the card styled like the CRM fork's phone.
 - 2026-11-28: The user found the cause of the one-way audio: the microphone was muted when the call started and could not be unmuted. Our code never mutes it and SIP.js never calls `enableSenderTracks`, so the browser muted the capture track, and the card had no mute button. Fixed by decision 14 (mute button, red when the browser stopped the microphone, a click asks for it again). Also decision 12 (`tel:` links, with a confirm) and decision 13 (the CRM look). 24 Vitest tests, including the microphone with a fake sender. Checked in the browser: a `tel:` link opens **Call …?** and does not leave the page; the card in each state and the minimised bar. Differs from plan: the `set_confirm_before_calling` patch reads `Singles` directly, because `get_single_value` gives 0 for a missing Check.
+- 2026-11-28: Checked by the user on a real call: calling, hearing both ways, `tel:` links and the CRM look work. Done.
