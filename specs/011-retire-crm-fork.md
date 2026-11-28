@@ -50,7 +50,7 @@ None changed. **CRM Call Log** records made by the fork stay, and are already in
 
 ## Out of scope
 
-- Upstream PR to CRM (open question 1 of spec 008).
+- Upstream PR to CRM (a separate task after this spec, decided in spec 008).
 
 ## Open questions
 
