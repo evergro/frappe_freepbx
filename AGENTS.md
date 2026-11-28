@@ -37,7 +37,9 @@ The UI follows the mockup at `https://claude.ai/artifact/M17tA4RYM3DUfuubjXTTWr`
 
 ## Rules for this app
 
-- Do exactly the phase you were asked for, then stop. Do not create screens, routes, APIs or doctypes that the current phase does not name.
+- The site is `evergro.local`. Run every bench command with `--site evergro.local`.
+- Work through a spec's phases back to back: finish a phase, run its checks, commit, then start the next. Stop only when a phase needs access, a decision or a check you cannot do yourself. This overrides the global "one phase at a time" rule for this app. Do not create screens, routes, APIs or doctypes that the spec does not name.
+- Another agent may work on other apps in the same bench (for example the portal), so the dev server can start and stop on its own. Do not touch its apps.
 - Never require CRM. `required_apps` is `["frappe"]` only. Every CRM import sits behind `"crm" in frappe.get_installed_apps()` and every ERPNext import behind the same check for `"erpnext"`.
 - Never change files in `apps/crm` or `apps/erpnext`. If CRM needs a change to work with us, that is a spec here, solved from this app.
 - ERPNext **Call Log** is the call record. **CRM Call Log** is a copy kept in step by the mirror (spec 007). The FreePBX call id (`linkedid`) is the key that joins a browser call, a CDR row and both logs, so a call is never stored twice.

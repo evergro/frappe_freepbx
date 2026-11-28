@@ -24,6 +24,7 @@ The app has `required_apps = ["crm"]`, keeps each user's extension in custom fie
 | 5 | Old custom fields | Deleted by a second patch only after the first has copied them. The CRM select options (`FreePBX` on `telephony_medium`) stay until spec 008 |
 | 6 | Roles | Fixtures `FreePBX Agent` and `FreePBX Manager`. Saving an enabled **FreePBX Telephony Agent** adds `FreePBX Agent` to the user |
 | 7 | API split | `freepbx/api.py` becomes `freepbx/api/softphone.py` (`get_sip_config`) and `freepbx/api/call_log.py`. The old dotted paths stay as thin wrappers until spec 011 removes the fork that calls them |
+| 8 | Optional apps stay optional | Installing `freepbx` on an ERPNext-only site does not install CRM, and on a CRM-only site does not install ERPNext. Nothing in `hooks.py`, fixtures or `after_migrate` names a CRM or ERPNext doctype unless the app is installed |
 
 ## Data
 
@@ -83,13 +84,12 @@ Results on 2026-11-28:
 
 ## Open questions
 
-1. "Call type" on the agent: does it mean `call_receiving_device` (`Computer` or `Phone`, already in decision 2), or **Telephony Call Type** (the outcome after a call, created in `after_migrate` by spec 004, not by this spec)? Phase 1 assumes the first and adds nothing for the second.
-
-Answered on 2026-11-28: One extension per user, as **TP Telephony Agent** does.
+None. Answered on 2026-11-28: One extension per user, as **TP Telephony Agent** does.
 
 ## Progress
 
 - 2026-11-28: Spec written.
 - 2026-11-28: Open question answered: One extension per user, as **TP Telephony Agent** does.
 - 2026-11-28: Doctype renamed to **FreePBX Telephony Agent** in every spec and doc. Test file and patch names follow. The spec file keeps its name so links still work. Admins use the standard List and Report views.
+- 2026-11-28: The "call type" note was an error and is dropped. Added decision 8: ERPNext-only does not install CRM and CRM-only does not install ERPNext. Phases now run back to back.
 - 2026-11-28: Phase 0 done, except the PBX extension list and the fresh-site run (both need access). Differs from plan: installing without CRM does not fail, Frappe installs CRM silently because of `required_apps`.
