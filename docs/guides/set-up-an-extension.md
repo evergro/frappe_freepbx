@@ -30,7 +30,7 @@ If the WebSocket URL does not start with `wss://`, saving fails with **The WebSo
 
 An extension that is not 2 to 8 digits fails with **The FreePBX extension must be 2-8 digits**. An extension already given to someone else fails with **Extension 305 is already assigned to …**.
 
-> **Note:** **Planned (spec 001):** the extension moves to its own **FreePBX Telephony** record, so it works without CRM. A patch moves existing extensions over.
+> **Note:** **Planned (spec 001):** the extension moves to its own **FreePBX Telephony Agent** record, so it works without CRM. A patch moves existing extensions over.
 
 ## 4. What happens next
 

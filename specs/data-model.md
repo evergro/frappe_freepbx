@@ -41,7 +41,7 @@ Everything the app stores or reads. Standard doctypes come first. Every new doct
 | Doctype | Kind | Why no standard doctype works | Spec |
 | :--- | :--- | :--- | :--- |
 | `FreePBX Settings` | Single (exists today) | PBX connection and dialing rules have no standard home | Today, 009, 010 |
-| `FreePBX Telephony` | Normal, one per user | **CRM Telephony Agent** exists only with CRM, and ERPNext has no per-user telephony record. Shape copied from `frappe/telephony`'s **TP Telephony Agent** | 001 |
+| `FreePBX Telephony Agent` | Normal, one per user | **CRM Telephony Agent** exists only with CRM, and ERPNext has no per-user telephony record. Shape copied from `frappe/telephony`'s **TP Telephony Agent** | 001 |
 | `FreePBX Transfer Target` | Child of FreePBX Settings | A list of ring groups needs rows. Nothing standard holds PBX numbers | 005 |
 | `FreePBX Call Classification` | Normal, one per unknown number | A ToDo cannot remember that a number was disregarded, so later calls from it would ask again | 010 |
 
@@ -65,7 +65,7 @@ Everything the app stores or reads. Standard doctypes come first. Every new doct
 | `transfer_targets` | Table **FreePBX Transfer Target** (`label`, `number`) | Ring groups offered in **Transfer**, for example **Sales queue**. Config, so not hard-coded | 005 |
 | `dnd_on_code`, `dnd_off_code` | Data | Defaults `*76`, `*77`. Dialed when a user picks **Away** or **Available** | 006 |
 
-### FreePBX Telephony
+### FreePBX Telephony Agent
 
 Named by `user`. Replaces the custom fields on **CRM Telephony Agent**.
 
@@ -106,14 +106,14 @@ No custom field on **Call Log** or **CRM Call Log**: the mirror and the CDR sync
 
 | Doctype | Field or setting | Removed in | Data moves to |
 | :--- | :--- | :--- | :--- |
-| `CRM Telephony Agent` | `freepbx_section`, `freepbx_extension`, `freepbx_password` | 001 (after the patch copies them) | **FreePBX Telephony** |
+| `CRM Telephony Agent` | `freepbx_section`, `freepbx_extension`, `freepbx_password` | 001 (after the patch copies them) | **FreePBX Telephony Agent** |
 | `CRM Telephony Agent` | Option `FreePBX` on `default_medium` | 008 | Not needed: our softphone handles CRM's **Call** buttons |
 
 ## Roles
 
 | Role | Who | Can |
 | :--- | :--- | :--- |
-| `FreePBX Agent` | Staff with an extension | Read their own **FreePBX Telephony**, read **Call Log** (a permission row added in `after_migrate` when ERPNext is installed), use the softphone API |
+| `FreePBX Agent` | Staff with an extension | Read their own **FreePBX Telephony Agent**, read **Call Log** (a permission row added in `after_migrate` when ERPNext is installed), use the softphone API |
 | `FreePBX Manager` | Admin | Everything on this app's doctypes, see and play every call, classify any number |
 
 ## The call id

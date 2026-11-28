@@ -20,7 +20,7 @@ When a caller needs someone else, staff tell them to phone back on another numbe
 | :--- | :--- | :--- |
 | 1 | Blind | SIP REFER to the target (SIP.js `session.refer(target)`) |
 | 2 | Attended | Hold the caller, start a second session to the colleague, then REFER the caller with `Replaces` to the second session (SIP.js `session.refer(otherSession)`) |
-| 3 | Targets | `freepbx.api.softphone.get_transfer_targets()` returns enabled **FreePBX Telephony** users (name, extension, availability) and the ring groups listed in a **FreePBX Settings** table `transfer_targets` (label, number). Ring groups are not read from the PBX |
+| 3 | Targets | `freepbx.api.softphone.get_transfer_targets()` returns enabled **FreePBX Telephony Agent** users (name, extension, availability) and the ring groups listed in a **FreePBX Settings** table `transfer_targets` (label, number). Ring groups are not read from the PBX |
 | 4 | Free or busy | **Away** from spec 006, and **On a call** when that user has a **Call Log** in **In Progress**. Nothing is read from the PBX |
 | 5 | Call record | The first **Call Log** ends with status **Completed** for the transferring user. The colleague's leg is a new **Call Log** (from the CDR sync, spec 009, or their own browser if they answered there). Both link to the same person |
 

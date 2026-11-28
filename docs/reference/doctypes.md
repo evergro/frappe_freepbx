@@ -19,7 +19,7 @@ A single doctype with the connection to the PBX. **Desk** > **FreePBX Settings**
 
 ## CRM Telephony Agent (custom fields)
 
-Added by `freepbx/install.py` on install and every migrate, only when CRM is installed. **Planned (spec 001):** moved to **FreePBX Telephony** and removed.
+Added by `freepbx/install.py` on install and every migrate, only when CRM is installed. **Planned (spec 001):** moved to **FreePBX Telephony Agent** and removed.
 
 | Field | What it holds | Notes |
 | :--- | :--- | :--- |

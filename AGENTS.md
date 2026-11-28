@@ -41,7 +41,7 @@ The UI follows the mockup at `https://claude.ai/artifact/M17tA4RYM3DUfuubjXTTWr`
 - Never require CRM. `required_apps` is `["frappe"]` only. Every CRM import sits behind `"crm" in frappe.get_installed_apps()` and every ERPNext import behind the same check for `"erpnext"`.
 - Never change files in `apps/crm` or `apps/erpnext`. If CRM needs a change to work with us, that is a spec here, solved from this app.
 - ERPNext **Call Log** is the call record. **CRM Call Log** is a copy kept in step by the mirror (spec 007). The FreePBX call id (`linkedid`) is the key that joins a browser call, a CDR row and both logs, so a call is never stored twice.
-- **FreePBX Telephony** holds each user's extension and SIP password. Do not add fields to **CRM Telephony Agent** or **User**.
+- **FreePBX Telephony Agent** holds each user's extension and SIP password. Do not add fields to **CRM Telephony Agent** or **User**.
 - The SIP password is a Password field. It is sent only to its own user's browser, only by `get_sip_config`, and never logged.
 - A number is matched on its last 9 digits after removing everything but digits, so `+27 82 555 0142` and `082 555 0142` are the same person. One function does this (`freepbx.services.numbers`).
 - The user comes from the session. A method that takes a call log name checks the user was on that call or has the **FreePBX Manager** role.
@@ -54,7 +54,7 @@ The UI follows the mockup at `https://claude.ai/artifact/M17tA4RYM3DUfuubjXTTWr`
 
 - `erpnext`: owns **Call Log**, **Telephony Call Type**, **Lead**, **Customer**, **Supplier** and the call timeline. Optional.
 - `crm`: owns **CRM Call Log**, **CRM Lead**, **CRM Deal** and the `/crm` page. Optional. Today it runs our fork, spec 011 moves it back to upstream.
-- `telephony` (`frappe/telephony`, Twilio and Exotel): not used. **FreePBX Telephony** copies the shape of its **TP Telephony Agent**, nothing more.
+- `telephony` (`frappe/telephony`, Twilio and Exotel): not used. **FreePBX Telephony Agent** copies the shape of its **TP Telephony Agent**, nothing more.
 - `frappe_whatsapp`: WhatsApp chats. Its tab sits next to our **Calls** tab, but this app does not build it.
 - `evergro_core` (planned): brand tokens. Until it exists the softphone uses Frappe's own CSS variables.
 

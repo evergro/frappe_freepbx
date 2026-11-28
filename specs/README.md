@@ -8,7 +8,7 @@ The goal of every spec is the one in `AGENTS.md`: staff call and answer anyone f
 
 | # | Spec | Screens | Needs | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| 001 | [Standalone app and FreePBX Telephony](001-standalone-app-and-freepbx-telephony.md) | **FreePBX Telephony** form | none | Draft |
+| 001 | [Standalone app and FreePBX Telephony Agent](001-standalone-app-and-freepbx-telephony.md) | **FreePBX Telephony Agent** form | none | Draft |
 | 002 | [Desk softphone](002-desk-softphone.md) | Softphone card: incoming, on a call | 001 | Draft |
 | 003 | [Calls tab](003-calls-tab.md) | **Calls** tab on Customer, Supplier, Lead, Contact | 002 | Draft |
 | 004 | [Call controls and wrap-up](004-call-controls-and-wrap-up.md) | Mute, hold, keypad, notes, add task, after the call | 002 | Draft |
@@ -48,7 +48,7 @@ Real calls need the PBX. A test that needs it is marked and skipped when `FREEPB
 | Call record | ERPNext **Call Log**. **CRM Call Log** is kept in step both ways: a call written on one side is copied to the other (spec 007). Without ERPNext, **CRM Call Log** is the record |
 | Calls outside Frappe | A scheduler pulls FreePBX's CDR, so desk phone and softphone calls are logged too, linked to the user who owns the extension and to the person on the other end (spec 009) |
 | Unknown numbers | The call is logged to the user, who is asked to classify the number as Lead, Customer, Supplier or Disregard. A call on an extension with no Frappe user goes to the fallback user in **FreePBX Settings** (Administrator by default) (spec 010) |
-| Agent details | New doctype **FreePBX Telephony**, one per user, shaped like `frappe/telephony`'s **TP Telephony Agent**. It replaces the FreePBX fields on **CRM Telephony Agent** |
+| Agent details | New doctype **FreePBX Telephony Agent**, one per user, shaped like `frappe/telephony`'s **TP Telephony Agent**. It replaces the FreePBX fields on **CRM Telephony Agent** |
 | `frappe/telephony` app | Not used and not required |
 | UI | The mockup at `https://claude.ai/artifact/M17tA4RYM3DUfuubjXTTWr` |
 | Number matching | Last 9 digits, digits only |

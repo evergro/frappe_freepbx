@@ -24,7 +24,7 @@ The FreePBX softphone in CRM is about 1,500 lines changed inside our fork of `fr
 | 4 | CRM's Call buttons | `freepbx.overrides.is_call_integration_enabled` reports an enabled integration so CRM shows its buttons. The bridge then replaces CRM's `makeCall` in the global store at runtime, found through the mounted Vue app (`#app.__vue_app__`). Phase 0 finds the exact hook point on the CRM version we run |
 | 5 | If the hook point is gone | The bridge logs one clear console error (**FreePBX: CRM call buttons not found, CRM version x**) and the softphone still works from its own dial pad. The Playwright test fails |
 | 6 | Call record | Same as Desk: **Call Log**, mirrored to **CRM Call Log** (spec 007). On a CRM-only site, **CRM Call Log** directly |
-| 7 | Settings UI | Settings stay in Desk (**FreePBX Settings**, **FreePBX Telephony**). The fork's `FreePBXSettings.vue` is not ported |
+| 7 | Settings UI | Settings stay in Desk (**FreePBX Settings**, **FreePBX Telephony Agent**). The fork's `FreePBXSettings.vue` is not ported |
 
 ## Data
 

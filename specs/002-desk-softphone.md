@@ -9,7 +9,7 @@ The softphone exists only inside the CRM fork (`FreePBXCallUI.vue`). Staff worki
 
 ## Goal
 
-- A user with a **FreePBX Telephony** record opens `/app`, and the browser registers their extension.
+- A user with a **FreePBX Telephony Agent** record opens `/app`, and the browser registers their extension.
 - They click the call icon next to any phone number in Desk and the call starts in a softphone card at the bottom right.
 - An incoming call shows the card with the caller's name, for example **Sales: Thabo Nkosi**, and **Decline** and **Answer**.
 - Every call writes an ERPNext **Call Log** linked to the person, with the user in `employee_user_id`.
@@ -31,7 +31,7 @@ The softphone exists only inside the CRM fork (`FreePBXCallUI.vue`). Staff worki
 
 ## Data
 
-Writes **Call Log**. Reads **FreePBX Telephony**, **FreePBX Settings**, Contact, Lead, Customer, Supplier. Adds `match_digits` to **FreePBX Settings**.
+Writes **Call Log**. Reads **FreePBX Telephony Agent**, **FreePBX Settings**, Contact, Lead, Customer, Supplier. Adds `match_digits` to **FreePBX Settings**.
 
 ## Phases
 

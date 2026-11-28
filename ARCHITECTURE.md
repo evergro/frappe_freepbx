@@ -60,7 +60,7 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 | API | `freepbx/api.py` | `get_sip_config`, `create_call_log`, `update_call_log` on **CRM Call Log** | Today. Split and moved to ERPNext **Call Log** in 001 and 002 |
 | API (planned) | `freepbx/api/softphone.py`, `call_log.py`, `recording.py`, `classify.py` | Thin whitelisted methods | Planned 002, 004, 009, 010 |
 | Services | `freepbx/services/` | `numbers.py` (last 9 digits), `parties.py` (number to person), `call_log.py` (create, advance, link), `mirror.py`, `cdr.py`, `classify.py` | Planned 002 to 010 |
-| Install | `freepbx/install.py` | Today: CRM custom fields and select options. Planned: none of that, a patch moves agent data into **FreePBX Telephony** | 001 |
+| Install | `freepbx/install.py` | Today: CRM custom fields and select options. Planned: none of that, a patch moves agent data into **FreePBX Telephony Agent** | 001 |
 | CRM page | `freepbx/www/crm.py` (planned) | Renders CRM's built HTML and adds our script | Planned 008 |
 
 ## DocTypes
@@ -70,7 +70,7 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 | DocType | Kind | Status |
 | :--- | :--- | :--- |
 | `FreePBX Settings` | Single: domain, WSS URL, STUN, dialing rules | Today. Grows in 009 and 010 |
-| `FreePBX Telephony` | One per user: extension, password, availability | Planned 001 |
+| `FreePBX Telephony Agent` | One per user: extension, password, availability | Planned 001 |
 | `FreePBX Call Classification` | One per unknown number the user must classify | Planned 010 |
 
 Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
