@@ -5,25 +5,25 @@ The whitelisted methods the app has today. All need a logged-in user, and all wo
 
 ### get_sip_config
 
-`freepbx.api.get_sip_config()`
+`freepbx.api.softphone.get_sip_config()`
 
-Returns the SIP details of the logged-in user's own extension. POST. **Planned (spec 001):** moves to `freepbx.api.softphone.get_sip_config`.
+Returns the SIP details of the logged-in user's own **FreePBX Telephony Agent**. POST. The old path `freepbx.api.get_sip_config` still works for the CRM fork until spec 011.
 
 | Argument | Type | Notes |
 | :--- | :--- | :--- |
 | none | | The user comes from the session |
 
-Response: `{"configured": false}` when FreePBX is off or the user has no extension and password. Otherwise `configured`, `domain`, `wss_url`, `stun`, `extension`, `password`, `display_name`, `country_code`, `national_prefix`, `international_prefix`.
+Response: `{"configured": false}` when FreePBX is off, or the user has no enabled agent with a password. Otherwise `configured`, `domain`, `wss_url`, `stun`, `extension`, `password`, `display_name`, `country_code`, `national_prefix`, `international_prefix`.
 
 ```js
-const config = await frappe.xcall("freepbx.api.get_sip_config");
+const config = await frappe.xcall("freepbx.api.softphone.get_sip_config");
 ```
 
 ### create_call_log
 
-`freepbx.api.create_call_log(number, direction)`
+`freepbx.api.call_log.create_call_log(number, direction)`, also at the old path `freepbx.api.create_call_log`
 
-Creates the **CRM Call Log** for a call that is starting and links it to the matching Contact, CRM Lead or CRM Deal. POST. Fails with **No FreePBX extension is set for your user.** when the user has no extension.
+Creates the **CRM Call Log** for a call that is starting and links it to the matching Contact, CRM Lead or CRM Deal. POST. Fails with **No FreePBX extension is set for your user.** when the user has no enabled agent.
 
 | Argument | Type | Notes |
 | :--- | :--- | :--- |
@@ -34,7 +34,7 @@ Response: the call log name.
 
 ### update_call_log
 
-`freepbx.api.update_call_log(call_id, status)`
+`freepbx.api.call_log.update_call_log(call_id, status)`, also at the old path `freepbx.api.update_call_log`
 
 Moves a call forward: **Ringing**, **In Progress**, then a final status. A status never moves back, and a final status never changes. POST. Only the caller or receiver of that call may update it.
 

@@ -1,0 +1,133 @@
+{
+ "actions": [],
+ "autoname": "field:user",
+ "creation": "2026-11-28 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "user_name",
+  "column_break_user",
+  "extension",
+  "extension_password",
+  "section_calling",
+  "enabled",
+  "availability",
+  "column_break_calling",
+  "call_receiving_device"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fetch_from": "user.full_name",
+   "fieldname": "user_name",
+   "fieldtype": "Data",
+   "label": "User Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_user",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The FreePBX extension this user's browser registers as, for example 305.",
+   "fieldname": "extension",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Extension",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "description": "The extension's SIP secret from FreePBX. Stored encrypted.",
+   "fieldname": "extension_password",
+   "fieldtype": "Password",
+   "label": "Extension Password"
+  },
+  {
+   "fieldname": "section_calling",
+   "fieldtype": "Section Break",
+   "label": "Calling"
+  },
+  {
+   "default": "1",
+   "description": "Off means the browser does not register this extension.",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Enabled"
+  },
+  {
+   "default": "Available",
+   "fieldname": "availability",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Availability",
+   "options": "Available\nAway"
+  },
+  {
+   "fieldname": "column_break_calling",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Computer",
+   "description": "Computer: the browser registers and rings. Phone: only the desk phone rings.",
+   "fieldname": "call_receiving_device",
+   "fieldtype": "Select",
+   "label": "Call Receiving Device",
+   "options": "Computer\nPhone"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-28 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FreePBX",
+ "name": "FreePBX Telephony Agent",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "FreePBX Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "FreePBX Agent"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "user_name",
+ "track_changes": 1
+}

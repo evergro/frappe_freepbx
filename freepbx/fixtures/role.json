@@ -1,0 +1,16 @@
+[
+ {
+  "desk_access": 1,
+  "doctype": "Role",
+  "is_custom": 0,
+  "name": "FreePBX Agent",
+  "role_name": "FreePBX Agent"
+ },
+ {
+  "desk_access": 1,
+  "doctype": "Role",
+  "is_custom": 0,
+  "name": "FreePBX Manager",
+  "role_name": "FreePBX Manager"
+ }
+]

@@ -128,20 +128,13 @@ For example:
 
 The PBX administrator does not need to configure individual agents with different PBX server addresses.
 
-### 3.2 CRM Telephony Agent fields
+### 3.2 FreePBX Telephony Agent
 
-The application extends the existing **CRM Telephony Agent** DocType with additional fields:
+Each staff member who makes calls has one **FreePBX Telephony Agent** record, named by their user. It holds the extension, the extension's SIP password (stored encrypted), **Enabled**, **Availability** and **Call Receiving Device**. It works without CRM.
 
-- FreePBX Extension.
-- FreePBX Extension Password.
+The extension must be 2 to 8 digits and is unique. Saving an enabled agent gives the user the **FreePBX Agent** role. Only **System Manager** and **FreePBX Manager** can see every agent. A **FreePBX Agent** can read only their own record.
 
-Each CRM agent can therefore use their own Asterisk extension.
-
-These fields are added through the Frappe PBX application rather than requiring manual modifications to the CRM core DocTypes.
-
-The extension password is used by the backend to supply the SIP configuration to the authenticated agent.
-
-Treat these credentials as sensitive. Only authorised agents and administrators should have access to them.
+The SIP password is sent only to its own user's browser, by `get_sip_config`.
 
 ### 3.3 Calling medium and call-log integration
 
@@ -463,24 +456,20 @@ The exact conversion depends on the outbound route and the number format expecte
 
 Save the settings.
 
-## Step 2: Configure CRM Telephony Agent
+## Step 2: Configure FreePBX Telephony Agent
 
-Navigate to:
-
-**CRM → Settings → Telephony**
-
-Alternatively, open the CRM Telephony Agent DocType from Desk.
+In Desk, open **FreePBX Telephony Agent** (`/app/freepbx-telephony-agent`) and click **Add FreePBX Telephony Agent**. You need **System Manager** or **FreePBX Manager**.
 
 For each agent, configure:
 
 | Field | Example |
 |---|---|
-| Agent | John Smith |
-| FreePBX Extension | 305 |
-| FreePBX Extension Password | The extension's SIP secret |
-| Default Medium | FreePBX |
+| User | John Smith |
+| Extension | 305 |
+| Extension Password | The extension's SIP secret |
+| Enabled | Ticked |
 
-The extension and password must match the corresponding WebRTC-enabled PJSIP extension in FreePBX.
+The extension and password must match the corresponding WebRTC-enabled PJSIP extension in FreePBX. The FreePBX fields that the CRM fork still shows under **CRM → Settings → Telephony** are no longer read.
 
 Each agent should have their own extension and credentials.
 

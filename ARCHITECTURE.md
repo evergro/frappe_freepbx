@@ -6,13 +6,13 @@ How the FreePBX app is built. Each section says what exists **today** and what a
 
 The app puts a WebRTC softphone in the browser of every staff user who has an extension. The browser registers with FreePBX over a secure WebSocket (SIP.js), so audio goes straight between the browser and the PBX. Frappe only hands out each user's SIP details, writes the call record, links it to the right person, and later reconciles it against FreePBX's own call records (CDR).
 
-**Today:** the app needs CRM (`required_apps = ["crm"]`). It adds FreePBX fields to **CRM Telephony Agent**, writes **CRM Call Log**, and the softphone itself lives in our CRM fork (`evergro/crm`, branch `freepbx`, about 1,500 lines: `FreePBXCallUI.vue`, `freepbxTones.js`, a settings page and edits to `CallUI.vue`). Nothing works in ERPNext Desk. **Planned:** everything lives in this app and works with ERPNext, CRM or both (specs 001 to 011).
+**Today:** the app needs only Frappe (`required_apps = ["frappe"]`). Each user's extension lives on **FreePBX Telephony Agent**. Calls are still written to **CRM Call Log**, and the softphone itself lives in our CRM fork (`evergro/crm`, branch `freepbx`, about 1,500 lines: `FreePBXCallUI.vue`, `freepbxTones.js`, a settings page and edits to `CallUI.vue`). Nothing works in ERPNext Desk. **Planned:** everything lives in this app and works with ERPNext, CRM or both (specs 001 to 011).
 
 ## Boundaries
 
 | Question | Answer |
 | :--- | :--- |
-| Can it be installed alone? | Today: no, it needs CRM. Planned (001): yes, it needs only Frappe. ERPNext and CRM are each optional |
+| Can it be installed alone? | Yes, it needs only Frappe (001). ERPNext and CRM are each optional, and installing this app never installs either |
 | Needs | Frappe v15. A FreePBX with WebRTC extensions |
 | Frappe versions | v15 only for now |
 | Touches Desk (`/app`) | Planned: navbar phone icon, softphone card, click to call, **Calls** tab (002 to 006) |
@@ -56,11 +56,11 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 
 | Part | Where | What it does | Status |
 | :--- | :--- | :--- | :--- |
-| Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: CRM override and agent validation |
-| API | `freepbx/api.py` | `get_sip_config`, `create_call_log`, `update_call_log` on **CRM Call Log** | Today. Split and moved to ERPNext **Call Log** in 001 and 002 |
-| API (planned) | `freepbx/api/softphone.py`, `call_log.py`, `recording.py`, `classify.py` | Thin whitelisted methods | Planned 002, 004, 009, 010 |
+| Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: CRM override, role fixtures, permission hooks for **FreePBX Telephony Agent** |
+| API | `freepbx/api/softphone.py` (`get_sip_config`), `freepbx/api/call_log.py` (`create_call_log`, `update_call_log` on **CRM Call Log**). `freepbx/api/__init__.py` keeps the old paths for the CRM fork | Today (001). Call logs move to ERPNext **Call Log** in 002. Old paths removed in 011 |
+| API (planned) | `freepbx/api/recording.py`, `classify.py` | Thin whitelisted methods | Planned 009, 010 |
 | Services | `freepbx/services/` | `numbers.py` (last 9 digits), `parties.py` (number to person), `call_log.py` (create, advance, link), `mirror.py`, `cdr.py`, `classify.py` | Planned 002 to 010 |
-| Install | `freepbx/install.py` | Today: CRM custom fields and select options. Planned: none of that, a patch moves agent data into **FreePBX Telephony** | 001 |
+| Install | `freepbx/install.py` | Adds the **FreePBX** select option to two CRM fields, only when CRM is installed | Today. Removed in 008 |
 | CRM page | `freepbx/www/crm.py` (planned) | Renders CRM's built HTML and adds our script | Planned 008 |
 
 ## DocTypes
@@ -70,7 +70,7 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 | DocType | Kind | Status |
 | :--- | :--- | :--- |
 | `FreePBX Settings` | Single: domain, WSS URL, STUN, dialing rules | Today. Grows in 009 and 010 |
-| `FreePBX Telephony` | One per user: extension, password, availability | Planned 001 |
+| `FreePBX Telephony Agent` | One per user: extension, password, availability | Today (001) |
 | `FreePBX Call Classification` | One per unknown number the user must classify | Planned 010 |
 
 Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
@@ -89,7 +89,6 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 
 | DocType | Change | Why | Status |
 | :--- | :--- | :--- | :--- |
-| `CRM Telephony Agent` | Custom fields `freepbx_extension`, `freepbx_password` | Agent SIP details | Today. Removed in 001 |
 | `CRM Telephony Agent` | `default_medium` gets option `FreePBX` | CRM's own call dialog | Today. Removed in 008 |
 | `CRM Call Log` | `telephony_medium` gets option `FreePBX` | Mark our calls | Today. Kept |
 
@@ -97,11 +96,11 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 
 ### Whitelisted methods
 
-**Today (`freepbx.api`):** `get_sip_config`, `create_call_log`, `update_call_log`. `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag. **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
+**Today:** `freepbx.api.softphone.get_sip_config`, `freepbx.api.call_log.create_call_log` and `update_call_log`, also at their old `freepbx.api.*` paths. `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag. **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
 
 ### Scheduled jobs and doc events
 
-**Today:** `validate` on **CRM Telephony Agent** checks the extension. **Planned:** `on_update` on **Call Log** and **CRM Call Log** (mirror, 007), a CDR pull every 5 minutes (009).
+**Today:** none. The **FreePBX Telephony Agent** controller checks the extension. **Planned:** `on_update` on **Call Log** and **CRM Call Log** (mirror, 007), a CDR pull every 5 minutes (009).
 
 ## Security
 
@@ -126,6 +125,9 @@ freepbx/
 │   ├── guides/
 │   │   └── set-up-an-extension.md
 │   ├── images/
+│   │   └── guides/
+│   │       ├── telephony-agent-form-dark.webp
+│   │       └── telephony-agent-form-light.webp
 │   ├── introduction/
 │   │   ├── how-it-works.md
 │   │   └── what-is-the-app.md
@@ -134,27 +136,44 @@ freepbx/
 │   │   └── doctypes.md
 │   └── index.md
 ├── freepbx/
+│   ├── api/
+│   │   ├── __init__.py
+│   │   ├── call_log.py
+│   │   └── softphone.py
 │   ├── config/
 │   │   └── __init__.py
+│   ├── fixtures/
+│   │   └── role.json
 │   ├── freepbx/
 │   │   ├── doctype/
 │   │   │   ├── freepbx_settings/
+│   │   │   ├── freepbx_telephony_agent/
 │   │   │   └── __init__.py
 │   │   └── __init__.py
 │   ├── patches/
+│   │   ├── v0_2/
+│   │   │   ├── __init__.py
+│   │   │   ├── move_agents_to_freepbx_telephony_agent.py
+│   │   │   └── remove_crm_agent_fields.py
 │   │   └── __init__.py
 │   ├── public/
 │   │   ├── css/
 │   │   └── js/
+│   ├── services/
+│   │   ├── __init__.py
+│   │   └── apps.py
 │   ├── templates/
 │   │   ├── includes/
 │   │   ├── pages/
 │   │   │   └── __init__.py
 │   │   └── __init__.py
+│   ├── tests/
+│   │   ├── __init__.py
+│   │   ├── test_move_agents.py
+│   │   ├── test_remove_crm_agent_fields.py
+│   │   └── test_softphone.py
 │   ├── www/
 │   ├── __init__.py
-│   ├── api.py
-│   ├── events.py
 │   ├── hooks.py
 │   ├── install.py
 │   ├── modules.txt

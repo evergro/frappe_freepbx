@@ -17,16 +17,36 @@ A single doctype with the connection to the PBX. **Desk** > **FreePBX Settings**
 | **National Prefix** | `0` | `+27 82 …` is dialed as `082 …` |
 | **International Prefix** | `00` | Used for numbers outside the country |
 
-## CRM Telephony Agent (custom fields)
+## FreePBX Telephony Agent
 
-Added by `freepbx/install.py` on install and every migrate, only when CRM is installed. **Planned (spec 001):** moved to **FreePBX Telephony** and removed.
+One record per staff user who can make calls. **Desk** > search **FreePBX Telephony Agent** (`/app/freepbx-telephony-agent`). The List view shows each agent's extension and availability. The Report view (`/app/freepbx-telephony-agent/view/report`) shows every field. The record is named by the user.
 
 | Field | What it holds | Notes |
 | :--- | :--- | :--- |
-| **FreePBX Extension** (`freepbx_extension`) | The extension the browser registers as | 2 to 8 digits, unique |
-| **FreePBX Extension Password** (`freepbx_password`) | The extension's SIP secret | Password field, stored encrypted |
+| **User** (`user`) | The staff member | Required, one record per user |
+| **User Name** (`user_name`) | The user's full name | Fetched from the user, read only |
+| **Extension** (`extension`) | The extension the browser registers as, for example `305` | 2 to 8 digits, unique |
+| **Extension Password** (`extension_password`) | The extension's SIP secret | Password field, stored encrypted |
+| **Enabled** (`enabled`) | Whether the browser registers | On by default. Saving an enabled agent gives the user the **FreePBX Agent** role |
+| **Availability** (`availability`) | **Available** or **Away** | Default **Available** |
+| **Call Receiving Device** (`call_receiving_device`) | **Computer** or **Phone** | **Computer**: the browser rings. **Phone**: only the desk phone rings |
+
+Users with **System Manager** or **FreePBX Manager** see and change every agent. A user with only **FreePBX Agent** can read their own record and no one else's.
+
+## Roles
+
+| Role | For |
+| :--- | :--- |
+| **FreePBX Agent** | Staff with an extension. Added to the user when an enabled agent is saved |
+| **FreePBX Manager** | Admins of this app. Full access to **FreePBX Telephony Agent** |
+
+## CRM Telephony Agent
+
+This app no longer adds fields to **CRM Telephony Agent**. A patch copied each extension and password to **FreePBX Telephony Agent**, then removed the custom fields and the old stored passwords. Our CRM fork still defines **FreePBX Extension** and **FreePBX Extension Password** on this doctype itself, so they still show in CRM's telephony settings until spec 011. Nothing reads them: set extensions on **FreePBX Telephony Agent**.
 
 ## Property setters
+
+Added by `freepbx/install.py` on every migrate, only when CRM is installed.
 
 | Doctype | Field | Change |
 | :--- | :--- | :--- |

@@ -53,7 +53,7 @@ Adds **FreePBX Call Classification** and `fallback_user` on **FreePBX Settings**
 ### Phase 3: outside calls and the fallback user
 
 - Build: classification from the CDR sync, and the fallback user for extensions with no Frappe user.
-- Check automatically: a test with a CDR row on an extension with no **FreePBX Telephony**: the call is logged and Administrator gets the ToDo.
+- Check automatically: a test with a CDR row on an extension with no **FreePBX Telephony Agent**: the call is logged and Administrator gets the ToDo.
 - Check by hand: call a new number from a desk phone that is not in Frappe, and see the task for Administrator after the next sync.
 
 ## Tests

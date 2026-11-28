@@ -20,7 +20,7 @@ The FreePBX app turns the browser into a phone on our FreePBX system, so staff c
 
 | Planned | Spec |
 | :--- | :--- |
-| Install without CRM, and a **FreePBX Telephony** record per user | [001](../../specs/001-standalone-app-and-freepbx-telephony.md) |
+| Install without CRM, and a **FreePBX Telephony Agent** record per user | [001](../../specs/001-standalone-app-and-freepbx-telephony.md) |
 | A softphone in ERPNext Desk with click to call on phone numbers | [002](../../specs/002-desk-softphone.md) |
 | A **Calls** tab on Customer, Supplier, Lead and Contact | [003](../../specs/003-calls-tab.md) |
 | Hold, keypad, outcome after the call, add task | [004](../../specs/004-call-controls-and-wrap-up.md) |

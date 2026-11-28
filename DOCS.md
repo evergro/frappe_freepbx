@@ -17,7 +17,7 @@ The Frappe and ERPNext docs work because every page has one job and readers alwa
 | Short opening | The page starts with one or two sentences that say what the thing is and why it matters. No history, no "In this page we will" |
 | Where to find it | A screen page says how to reach it, as a path of the names the UI shows: **Customer** > **Calls**, or the phone icon in the navbar, and its URL |
 | Numbered sections | Long guide pages number their main headings: `## 1. Before you start`, `## 2. Make the call`, `## 3. What happens next`, `## 4. Related pages` |
-| Before you start | When a task needs something to exist first (an extension on **FreePBX Telephony**, the microphone allowed, HTTPS), the guide lists it first |
+| Before you start | When a task needs something to exist first (an extension on **FreePBX Telephony Agent**, the microphone allowed, HTTPS), the guide lists it first |
 | Steps, then a picture | Steps are a numbered list, one action each. A screenshot follows the steps it shows, never before |
 | Tables for fields | Settings and doctype fields are a table: field, what it holds, notes |
 | Callouts | A side note that saves the reader from a mistake is a quote block that starts with **Note:** or **Warning:**. At most two on a page |
@@ -107,7 +107,7 @@ What the reader sees, and what the system does.
 
 `freepbx.api.softphone.get_sip_config()`
 
-Returns the SIP details of the logged-in user's own extension, or `{"configured": false}`. POST. Users with a **FreePBX Telephony** record only.
+Returns the SIP details of the logged-in user's own extension, or `{"configured": false}`. POST. Users with a **FreePBX Telephony Agent** record only.
 
 | Argument | Type | Notes |
 | :--- | :--- | :--- |
