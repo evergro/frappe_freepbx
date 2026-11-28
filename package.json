@@ -1,0 +1,13 @@
+{
+	"name": "freepbx",
+	"private": true,
+	"scripts": {
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"sip.js": "0.21.2"
+	},
+	"devDependencies": {
+		"vitest": "^3.2.4"
+	}
+}

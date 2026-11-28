@@ -1,7 +1,7 @@
 # Desk softphone
 
 Date: 2026-11-28
-Status: **Draft.**
+Status: **In progress.** Phase 1 done.
 
 ## Problem
 
@@ -89,3 +89,4 @@ None. Answered on 2026-11-28: Only the tab that holds the phone rings (decision 
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
 - 2026-11-28: Open question answered: Only the tab that holds the phone rings (decision 6).
 - 2026-11-28: Phase 0 done. Differs from plan: Customer and Supplier have no phone field that gets ERPNext's call icon. Phase 2 decides how to call from them.
+- 2026-11-28: Phase 1 done. `freepbx/services/call_log.py` writes **Call Log** (or **CRM Call Log** without ERPNext). `start_call` and `update_call` in `freepbx/api/call_log.py`. The fork's `create_call_log` and `update_call_log` go through the same service and still write **CRM Call Log**. Softphone core in `public/js/softphone/` (`phone.js`, `status.js`, `numbers.js`, `tones.js` ported from the fork), the card in `public/js/desk/SoftphoneCard.vue`. 9 backend tests and 8 Vitest tests pass. Checked in the browser without the PBX: a user without an extension loads only the loader, and the card shows **On call**, the number, the timer and **Hang up** in light and dark. Differs from plan: (a) the bundle is split: `softphone.bundle.js` (under 1 KB, every Desk page) asks `get_sip_config` and only then loads `phone.bundle.js` (SIP.js and Vue, about 680 KB unminified), so decision 4's "one request" holds for size too; (b) **FreePBX Agent** gets read on **Call Log** in `after_migrate` (`data-model.md` listed it under 001, but it was not built there); (c) the one-tab lock (decision 6) moves to phase 3, where only one tab must ring; (d) after a call ends the card shows the result for 3 seconds and closes, because the after-call screen is spec 004. Not done by hand: a real call to 302 (needs your extension and a microphone; a fake extension against the real PBX could get this server banned).

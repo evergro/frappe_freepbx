@@ -19,11 +19,37 @@ Response: `{"configured": false}` when FreePBX is off, or the user has no enable
 const config = await frappe.xcall("freepbx.api.softphone.get_sip_config");
 ```
 
+### start_call
+
+`freepbx.api.call_log.start_call(number, direction)`
+
+Creates the call record for a call that is starting: an ERPNext **Call Log** when ERPNext is installed, else a **CRM Call Log**. The `id` is `fpbx-` and 12 random characters. An outgoing **Call Log** starts as **Queued**, an incoming one as **Ringing**, and `employee_user_id` is the session user. POST. Fails with **No FreePBX extension is set for your user.** when the user has no enabled agent.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `number` | string | The other person's number. Cleaned to digits and `+*#()-. `, at most 20 characters |
+| `direction` | `"Incoming"` or `"Outgoing"` | Anything else fails with **Invalid call direction** |
+
+Response: the call record name.
+
+### update_call
+
+`freepbx.api.call_log.update_call(call_id, status)`
+
+Moves a call forward: **Ringing**, **In Progress**, then a final status. A status never moves back, and a final status never changes. **In Progress** resets the start time, so the duration is talk time. Times come from the server clock. POST. Only the user on the call or a **FreePBX Manager** may update it, others get `PermissionError`.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `call_id` | string | The name returned by `start_call` |
+| `status` | string | `Queued`, `Ringing`, `In Progress`, `Completed`, `Failed`, `Busy`, `No Answer`, `Canceled` |
+
+Response: `{"name": ..., "status": ...}` with the status the call has after the update.
+
 ### create_call_log
 
 `freepbx.api.call_log.create_call_log(number, direction)`, also at the old path `freepbx.api.create_call_log`
 
-Creates the **CRM Call Log** for a call that is starting and links it to the matching Contact, CRM Lead or CRM Deal. POST. Fails with **No FreePBX extension is set for your user.** when the user has no enabled agent.
+Used by the CRM fork until spec 011. Always creates a **CRM Call Log** and links it to the matching Contact, CRM Lead or CRM Deal. POST. Fails with **No FreePBX extension is set for your user.** when the user has no enabled agent.
 
 | Argument | Type | Notes |
 | :--- | :--- | :--- |
@@ -36,7 +62,7 @@ Response: the call log name.
 
 `freepbx.api.call_log.update_call_log(call_id, status)`, also at the old path `freepbx.api.update_call_log`
 
-Moves a call forward: **Ringing**, **In Progress**, then a final status. A status never moves back, and a final status never changes. POST. Only the caller or receiver of that call may update it.
+Used by the CRM fork until spec 011. Same rules as `update_call`, for a **CRM Call Log**. Only the caller, the receiver or a **FreePBX Manager** may update it.
 
 | Argument | Type | Notes |
 | :--- | :--- | :--- |
