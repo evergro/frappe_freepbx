@@ -19,11 +19,6 @@ override_whitelisted_methods = {
 	"crm.integrations.api.is_call_integration_enabled": "freepbx.overrides.is_call_integration_enabled",
 }
 
-doc_events = {
-	"CRM Telephony Agent": {
-		"validate": "freepbx.events.validate_agent",
-	},
-}
 
 fixtures = [
 	{"dt": "Role", "filters": [["name", "in", ["FreePBX Agent", "FreePBX Manager"]]]},

@@ -40,16 +40,13 @@ Users with **System Manager** or **FreePBX Manager** see and change every agent.
 | **FreePBX Agent** | Staff with an extension. Added to the user when an enabled agent is saved |
 | **FreePBX Manager** | Admins of this app. Full access to **FreePBX Telephony Agent** |
 
-## CRM Telephony Agent (custom fields)
+## CRM Telephony Agent
 
-Added by `freepbx/install.py` on install and every migrate, only when CRM is installed. **Planned (spec 001):** moved to **FreePBX Telephony Agent** and removed.
-
-| Field | What it holds | Notes |
-| :--- | :--- | :--- |
-| **FreePBX Extension** (`freepbx_extension`) | The extension the browser registers as | 2 to 8 digits, unique |
-| **FreePBX Extension Password** (`freepbx_password`) | The extension's SIP secret | Password field, stored encrypted |
+This app no longer adds fields to **CRM Telephony Agent**. A patch copied each extension and password to **FreePBX Telephony Agent**, then removed the custom fields and the old stored passwords. Our CRM fork still defines **FreePBX Extension** and **FreePBX Extension Password** on this doctype itself, so they still show in CRM's telephony settings until spec 011. Nothing reads them: set extensions on **FreePBX Telephony Agent**.
 
 ## Property setters
+
+Added by `freepbx/install.py` on every migrate, only when CRM is installed.
 
 | Doctype | Field | Change |
 | :--- | :--- | :--- |

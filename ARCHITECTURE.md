@@ -56,11 +56,11 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 
 | Part | Where | What it does | Status |
 | :--- | :--- | :--- | :--- |
-| Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: CRM override and agent validation |
+| Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: CRM override, role fixtures, permission hooks for **FreePBX Telephony Agent** |
 | API | `freepbx/api/softphone.py` (`get_sip_config`), `freepbx/api/call_log.py` (`create_call_log`, `update_call_log` on **CRM Call Log**). `freepbx/api/__init__.py` keeps the old paths for the CRM fork | Today (001). Call logs move to ERPNext **Call Log** in 002. Old paths removed in 011 |
 | API (planned) | `freepbx/api/recording.py`, `classify.py` | Thin whitelisted methods | Planned 009, 010 |
 | Services | `freepbx/services/` | `numbers.py` (last 9 digits), `parties.py` (number to person), `call_log.py` (create, advance, link), `mirror.py`, `cdr.py`, `classify.py` | Planned 002 to 010 |
-| Install | `freepbx/install.py` | Today: CRM custom fields and select options. Planned: none of that, a patch moves agent data into **FreePBX Telephony Agent** | 001 |
+| Install | `freepbx/install.py` | Adds the **FreePBX** select option to two CRM fields, only when CRM is installed | Today. Removed in 008 |
 | CRM page | `freepbx/www/crm.py` (planned) | Renders CRM's built HTML and adds our script | Planned 008 |
 
 ## DocTypes
@@ -89,7 +89,6 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 
 | DocType | Change | Why | Status |
 | :--- | :--- | :--- | :--- |
-| `CRM Telephony Agent` | Custom fields `freepbx_extension`, `freepbx_password` | Agent SIP details | Today. Removed in 001 |
 | `CRM Telephony Agent` | `default_medium` gets option `FreePBX` | CRM's own call dialog | Today. Removed in 008 |
 | `CRM Call Log` | `telephony_medium` gets option `FreePBX` | Mark our calls | Today. Kept |
 
@@ -101,7 +100,7 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 
 ### Scheduled jobs and doc events
 
-**Today:** `validate` on **CRM Telephony Agent** checks the extension. **Planned:** `on_update` on **Call Log** and **CRM Call Log** (mirror, 007), a CDR pull every 5 minutes (009).
+**Today:** none. The **FreePBX Telephony Agent** controller checks the extension. **Planned:** `on_update` on **Call Log** and **CRM Call Log** (mirror, 007), a CDR pull every 5 minutes (009).
 
 ## Security
 
@@ -154,7 +153,8 @@ freepbx/
 │   ├── patches/
 │   │   ├── v0_2/
 │   │   │   ├── __init__.py
-│   │   │   └── move_agents_to_freepbx_telephony_agent.py
+│   │   │   ├── move_agents_to_freepbx_telephony_agent.py
+│   │   │   └── remove_crm_agent_fields.py
 │   │   └── __init__.py
 │   ├── public/
 │   │   ├── css/
@@ -170,10 +170,10 @@ freepbx/
 │   ├── tests/
 │   │   ├── __init__.py
 │   │   ├── test_move_agents.py
+│   │   ├── test_remove_crm_agent_fields.py
 │   │   └── test_softphone.py
 │   ├── www/
 │   ├── __init__.py
-│   ├── events.py
 │   ├── hooks.py
 │   ├── install.py
 │   ├── modules.txt

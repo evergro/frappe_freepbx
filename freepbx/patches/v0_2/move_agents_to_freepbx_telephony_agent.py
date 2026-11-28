@@ -28,7 +28,7 @@ def insert_missing_roles():
 
 
 def has_old_fields() -> bool:
-	return frappe.db.table_exists(OLD_DOCTYPE) and frappe.db.has_column(OLD_DOCTYPE, "freepbx_extension")
+	return frappe.db.table_exists(OLD_DOCTYPE) and frappe.get_meta(OLD_DOCTYPE).has_field("freepbx_extension")
 
 
 def move_agent(user: str, extension: str, password: str | None):
