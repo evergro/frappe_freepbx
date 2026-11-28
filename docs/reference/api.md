@@ -45,6 +45,20 @@ Moves a call forward: **Ringing**, **In Progress**, then a final status. A statu
 
 Response: `{"name": ..., "status": ...}` with the status the call has after the update.
 
+### get_calls
+
+`freepbx.api.call_log.get_calls(doctype, name, limit=20, start=0)`
+
+The calls for the **Calls** tab: every **Call Log** linked to the record, plus those linked to its Contacts for a Customer, Supplier or Lead, newest first. GET. Fails with `PermissionError` when the user cannot read the record, and refuses doctypes other than Customer, Supplier, Lead and Contact.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `doctype` | string | `Customer`, `Supplier`, `Lead` or `Contact` |
+| `name` | string | The record |
+| `limit`, `start` | int | Paging. `limit` is at most 100 |
+
+Response: a list of `{name, type, status, duration, start_time, from, to, employee_user_id, user_name, type_of_call}`.
+
 ### create_call_log
 
 `freepbx.api.call_log.create_call_log(number, direction)`, also at the old path `freepbx.api.create_call_log`

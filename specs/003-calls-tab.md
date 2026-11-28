@@ -1,7 +1,7 @@
 # Calls tab
 
 Date: 2026-11-28
-Status: **In progress.**
+Status: **Done** (2026-11-28), apart from the hand checks that need the PBX, listed in Progress.
 
 ## Problem
 
@@ -79,3 +79,5 @@ None. Answered on 2026-11-28: No **Calls** tab on Sales Order or Project. Their 
 - 2026-11-28: Open question answered: No **Calls** tab on Sales Order or Project. Their calls are reached through the Customer.
 
 - 2026-11-28: Phase 0 done. Differs from plan: Frappe does not keep the tab in the URL, so decision 7 now uses our own `#calls` hash.
+- 2026-11-28: Phases 1 and 2 done together, since phase 2 only repeats phase 1 on three more doctypes. `services/calls_tab.py` (custom fields from `after_migrate`, `get_calls` with a permission check and paging, one query through **Dynamic Link**), `public/js/desk/calls_tab.js` (rows, **Load more**, **Call back** through `frappe.phone_call.handler`, so it asks **Call …?** like every other call), the `#calls` hash. 5 backend tests; Playwright `tests/e2e/calls-tab.spec.js` lists a seeded call and keeps the tab on refresh (passes here), and **Call back** opens the phone (needs `FREEPBX_E2E_WSS`). Checked in the browser on a demo supplier: the rows, the refresh, **Call back** asks **Call 0715550187?**, and Lead and Contact have the tab. Differs from plan: the tab is hidden on a new record (`depends_on`); a Call back row shows only for users with an extension; dates use the user's date format instead of the mockup's **Today 09:14**.
+- Still to check by hand, with the PBX: **Call back** on a row rings the number.

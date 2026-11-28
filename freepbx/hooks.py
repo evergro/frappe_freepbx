@@ -15,8 +15,10 @@ app_include_js = "softphone.bundle.js"
 boot_session = "freepbx.boot.boot_session"
 
 doctype_js = {
-	"Customer": "public/js/desk/mobile_call_button.js",
-	"Supplier": "public/js/desk/mobile_call_button.js",
+	"Customer": ["public/js/desk/mobile_call_button.js", "public/js/desk/calls_tab.js"],
+	"Supplier": ["public/js/desk/mobile_call_button.js", "public/js/desk/calls_tab.js"],
+	"Lead": "public/js/desk/calls_tab.js",
+	"Contact": "public/js/desk/calls_tab.js",
 }
 
 after_install = "freepbx.install.after_install"
