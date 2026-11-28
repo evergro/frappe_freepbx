@@ -16,7 +16,7 @@ Answer a call to your extension in ERPNext Desk (`/app`). You need a **FreePBX T
 
 <picture>
   <source srcset="../images/guides/softphone-incoming-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-incoming-light.webp" alt="The dark phone card with a pulsing avatar, Sales: Thabo Nkosi (demo), 0825559871, Matched on the last 9 digits, Incoming call..., and Accept and Reject buttons">
+  <img src="../images/guides/softphone-incoming-light.webp" alt="The dark phone card with a pulsing avatar, Sales: Thabo Nkosi (demo), 0825559871, Incoming call..., and Accept and Reject buttons">
 </picture>
 
 The caller line keeps the name the PBX sends before a colon, such as **Sales:** for a ring group, and puts the matched person's name after it. When nobody in Frappe has the number, it shows the number.

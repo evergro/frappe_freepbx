@@ -16,11 +16,16 @@ def after_migrate():
 
 
 def setup_erpnext():
-	"""Agents read the Call Logs the softphone writes. Idempotent."""
+	"""The Calls tab, and read on Call Log for agents. Idempotent."""
 	if not is_erpnext_installed():
 		return
 
+	from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 	from frappe.permissions import add_permission
+
+	from freepbx.services.calls_tab import get_calls_tab_fields
+
+	create_custom_fields(get_calls_tab_fields(), ignore_validate=True)
 
 	if not frappe.db.exists(
 		"Custom DocPerm", {"parent": "Call Log", "role": "FreePBX Agent", "permlevel": 0}

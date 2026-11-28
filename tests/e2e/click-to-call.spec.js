@@ -26,7 +26,6 @@ test.describe("click to call a customer", () => {
 
 		const card = page.getByRole("region", { name: "Softphone" });
 		await expect(card.locator("strong")).toHaveText(customer);
-		await expect(card).toContainText("Matched on the last 9 digits");
 		await card.getByRole("button", { name: "Hang up" }).click();
 	});
 });

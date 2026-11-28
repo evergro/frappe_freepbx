@@ -46,6 +46,15 @@ Users with **System Manager** or **FreePBX Manager** see and change every agent.
 
 This app no longer adds fields to **CRM Telephony Agent**. A patch copied each extension and password to **FreePBX Telephony Agent**, then removed the custom fields and the old stored passwords. Our CRM fork still defines **FreePBX Extension** and **FreePBX Extension Password** on this doctype itself, so they still show in CRM's telephony settings until spec 011. Nothing reads them: set extensions on **FreePBX Telephony Agent**.
 
+## Calls tab (custom fields)
+
+Added by `freepbx/install.py` on every migrate, only when ERPNext is installed, on **Customer**, **Supplier**, **Lead** and **Contact**.
+
+| Field | What it is |
+| :--- | :--- |
+| `custom_calls_tab` | Tab Break **Calls**, the last tab. Hidden until the record is saved |
+| `custom_calls_html` | HTML field the form script `public/js/desk/calls_tab.js` draws the calls into |
+
 ## Property setters
 
 Added by `freepbx/install.py` on every migrate, only when CRM is installed.

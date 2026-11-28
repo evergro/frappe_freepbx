@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
-from freepbx.services import call_log
+from freepbx.services import call_log, calls_tab
 from freepbx.services.numbers import get_match_digits
 from freepbx.services.parties import find_parties
 
@@ -69,3 +69,9 @@ def _link_reference(call, number: str):
 	elif contact.get("deal"):
 		doctype, docname = "CRM Deal", contact.get("deal")
 	call.link_with_reference_doc(doctype, docname)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_calls(doctype: str, name: str, limit: int = 20, start: int = 0) -> list[dict]:
+	"""Calls for the Calls tab. Everyone who can read the record sees its calls."""
+	return calls_tab.get_calls(doctype, name, limit, start)
