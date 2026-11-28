@@ -22,6 +22,20 @@ A call never passes through the Frappe server. The browser talks to FreePBX dire
 
 **Today** the call log is a **CRM Call Log** and the UI is in our CRM fork. **Planned:** an ERPNext **Call Log** kept in step with **CRM Call Log** (spec 007), and a scheduled job that also logs calls made on desk phones (spec 009).
 
+## What happens in CRM today
+
+The phone is `FreePBXCallUI.vue` in our CRM fork (`evergro/crm`, branch `freepbx`). CRM's own `CallUI.vue` is edited to mount it next to Twilio and Exotel and to offer **FreePBX** as a calling medium.
+
+| Step | What the code does |
+| :--- | :--- |
+| CRM loads | `setup()` calls `freepbx.api.get_sip_config`, creates a SIP.js `UserAgent` for `sip:<extension>@<domain>` and a `Registerer` that renews every 120 seconds, and reconnects when the WebSocket drops |
+| Outgoing | CRM's **Call** button reaches `makeOutgoingCall(number)`. The number is turned into a dial string with the dialing rules, and an `Inviter` sends the call. `freepbx.api.create_call_log` writes a **CRM Call Log** with a random id |
+| Incoming | The `UserAgent`'s `onInvite` shows the popup with **Accept** and **Reject**, plays a ringtone (`freepbxTones.js`), and looks up the caller with CRM's `get_contact_by_phone_number` |
+| During the call | Timer, mute, a note and a task, saved with CRM's own `add_note_to_call_log` and `add_task_to_call_log` |
+| End | `outcome()` turns the SIP result into a status: answered is **Completed**, hung up by us is **Canceled**, SIP 486 or 600 is **Busy**, 408, 480 or 487 is **No Answer**, anything else **Failed**. `freepbx.api.update_call_log` saves it |
+
+The phone never reads the Asterisk `linkedid`, there is no hold, keypad or transfer, and nothing runs in ERPNext Desk.
+
 > **Note:** Browsers allow the microphone only on HTTPS or on `localhost`. On another plain HTTP address the browser never asks for the microphone, and calls fail.
 
 ## Related pages

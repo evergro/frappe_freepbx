@@ -26,6 +26,7 @@ Everything the app stores or reads. Standard doctypes come first. Every new doct
 | `Contact`, `Lead`, `Customer`, `Supplier` | The person on the other end, found by phone number | Read. Create only from **Classify this number** (010) |
 | `CRM Lead`, `CRM Deal` | The person on the other end in CRM | Read |
 | `ToDo` | Asks a user to classify an unknown number (010) and backs **Add task** (004) | Create |
+| `File` | A call recording: private, folder **Home/FreePBX Recordings**, attached to the **Call Log**. Its `/private/files/` URL is the `recording_url` on both logs, which CRM and ERPNext both play directly (009) | Create. A `has_permission` hook limits download to the users on the call and **FreePBX Manager** |
 | `User` | The staff member on a call | Read |
 | `Employee` | Not used. ERPNext's `call_received_by` stays empty because staff are matched by extension, not Employee number | None |
 
@@ -53,7 +54,8 @@ Everything the app stores or reads. Standard doctypes come first. Every new doct
 | `cdr_host`, `cdr_port`, `cdr_database`, `cdr_user` | Data, Int, Data, Data | Read-only access to `asteriskcdrdb` (open question 1 in `README.md`) | 009 |
 | `cdr_password` | Password | Stored encrypted, never logged | 009 |
 | `last_cdr_sync` | Datetime, read only | The sync reads from here with a 10 minute overlap | 009 |
-| `recording_base_url` | Data | Where recordings are fetched from (Phase 0 of 009 decides) | 009 |
+| `recording_sync_enabled` | Check | Copy recordings into Frappe | 009 |
+| `recording_host`, `recording_user` | Data | SFTP to the PBX's recordings folder. The private key path is the site config `freepbx_recordings_key`, never a field | 009 |
 | `transfer_targets` | Table **FreePBX Transfer Target** (`label`, `number`) | Ring groups offered in **Transfer**, for example **Sales queue**. Config, so not hard-coded | 005 |
 | `dnd_on_code`, `dnd_off_code` | Data | Defaults `*76`, `*77`. Dialed when a user picks **Away** or **Available** | 006 |
 

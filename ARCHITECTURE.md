@@ -35,6 +35,8 @@ Browser (Desk /app or CRM /crm)
 Call Log (ERPNext) ──on_update──▶ CRM Call Log (mirror, when CRM is installed)   spec 007
                                                           ▲
 Scheduler (every 5 min) ── reads FreePBX CDR ─────────────┘                      spec 009
+   copies each recording (SFTP) into a private File; recording_url → /private/files/…
+   (ERPNext's Call Log form and CRM both play that URL as is)
    matches extension → user, number → Contact / Lead / Customer / Supplier
    unknown number → ToDo for the user: Lead, Customer, Supplier or Disregard    spec 010
 ```
@@ -106,7 +108,8 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 - The user comes from the session. `get_sip_config` returns only the caller's own extension and password.
 - A call log can be changed only by the user who was on the call, or by a **FreePBX Manager**.
 - The SIP password is a Password field, read with `get_password` inside the server, never logged.
-- The CDR database password lives in the site config, never in the repo (009).
+- The CDR database password is a Password field and the recordings SSH key path is in the site config, never in the repo (009).
+- Recordings are private Frappe files. A `has_permission` hook on **File** lets only the users on the call and **FreePBX Manager** download them (009).
 - Browsers allow the microphone only on HTTPS or `localhost`. The WSS URL must start with `wss://`.
 
 ## File tree

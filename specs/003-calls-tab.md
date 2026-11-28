@@ -11,13 +11,13 @@ Calls show on the timeline mixed with every other change, so staff cannot quickl
 
 - **Customer**, **Supplier**, **Lead** and **Contact** have a **Calls** tab in Desk.
 - The tab lists every call linked to the record, newest first: direction, duration or **Missed**, the staff member, the date and time, and the outcome.
-- Each row has a call back button. A row with a recording has a player (spec 009 fills it).
+- Each row has a call back button. A row with a recording has **Listen**, which opens an audio player in the row, the way CRM's call activity does (spec 009 fills it).
 
 ## Decisions
 
 | # | Decision | Choice |
 | :--- | :--- | :--- |
-| 1 | Which doctypes | Customer, Supplier, Lead, Contact (Supplier is open question 3 in `README.md`, default yes) |
+| 1 | Which doctypes | Everyone we call: Customer, Supplier, Lead, Contact (decided 2026-11-28). The fixture holds a list, so adding a doctype later is one row |
 | 2 | How the tab is added | Custom fields `custom_calls_tab` (Tab Break, label **Calls**) and `custom_calls_html` (HTML) as fixtures, because a v15 form has no API to add a tab from JS |
 | 3 | What a Customer shows | Calls linked to the Customer, plus calls linked to its Contacts. Same for Supplier. A Lead shows its own and its Contact's |
 | 4 | Data | One method, `freepbx.api.call_log.get_calls(doctype, name, limit=20, start=0)`. It checks `frappe.has_permission(doctype, "read", name)` first. It reads **Call Log** through the `Dynamic Link` table in one query, not one per row |
@@ -64,3 +64,4 @@ Adds the two custom fields on four doctypes. Reads **Call Log**, **Dynamic Link*
 ## Progress
 
 - 2026-11-28: Spec written.
+- 2026-11-28: Updated with your answers (Calls tab doctypes, Away follows DND both ways, recordings as private files, playable by users on the call and FreePBX Manager).

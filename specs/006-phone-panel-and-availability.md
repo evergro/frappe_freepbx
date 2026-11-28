@@ -17,8 +17,9 @@ Staff cannot tell whether their phone is connected, cannot stop calls ringing wh
 
 | # | Decision | Choice |
 | :--- | :--- | :--- |
-| 1 | Away | Dial the FreePBX DND feature code from the browser (`*76` on, `*77` off, read from settings so they can change), so a desk phone on the same extension stops too. Open question 4 in `README.md` |
-| 2 | Where it is stored | `availability` on **FreePBX Telephony**, so transfer targets (005) and other tabs see it |
+| 1 | Away is DND | **Away** is FreePBX Do Not Disturb, both ways (decided 2026-11-28). Picking **Away** dials `dnd_on_code` (`*76`), picking **Available** dials `dnd_off_code` (`*77`), so a desk phone on the same extension stops ringing too |
+| 1a | DND set outside Frappe | When DND is turned on or off on a desk phone, Frappe follows. The browser subscribes to the extension's DND hint on the PBX (SIP SUBSCRIBE, FreePBX "DND hints"), so the dot changes within seconds. If Phase 0 finds the hint is not available, the CDR sync (009) reads `*76` and `*77` calls from that extension instead, within 5 minutes |
+| 2 | Where it is stored | `availability` on **FreePBX Telephony**, written only from the PBX's answer, so Frappe never says **Available** while the PBX has DND on. Transfer targets (005) and other tabs read it |
 | 3 | Icon | Added to the navbar by the Desk bundle, next to the notifications bell, using Frappe's icon set |
 | 4 | Recent calls | `freepbx.api.call_log.get_my_recent_calls(limit=5)` for the session user only |
 | 5 | Dial pad | Any number typed is cleaned by the dialing rules in **FreePBX Settings** before it is dialed |
@@ -32,6 +33,7 @@ Writes `availability` on **FreePBX Telephony**. Adds `dnd_on_code` and `dnd_off_
 ### Phase 0: check the PBX
 
 - Confirm the DND feature codes on our FreePBX and that they work from a WebRTC extension, read only.
+- Check whether "DND hints" are on (`core show hints` lists `*76305`) and what state a SIP.js subscription to it reports with DND on and off.
 
 ### Phase 1: the icon and the panel
 
@@ -45,6 +47,12 @@ Writes `availability` on **FreePBX Telephony**. Adds `dnd_on_code` and `dnd_off_
 - Check automatically: a backend test that `set_availability` changes only the session user's record.
 - Check by hand: set **Away**, call 305 from a desk phone, it does not ring the browser or the desk phone. Set **Available**, it rings.
 
+### Phase 3: follow DND set on a desk phone
+
+- Build: the DND hint subscription from decision 1a, or the CDR fallback.
+- Check automatically: Vitest that a hint state change sets **Away** and **Available**. With the fallback, a backend test that a `*76` CDR row sets **Away**.
+- Check by hand: dial `*76` on the desk phone of extension 305. The browser dot turns amber. Dial `*77`, it turns green.
+
 ## Tests
 
 - Unit: `get_my_recent_calls`, `set_availability`.
@@ -57,7 +65,9 @@ Writes `availability` on **FreePBX Telephony**. Adds `dnd_on_code` and `dnd_off_
 ## Open questions
 
 1. Should **Away** turn on by itself when the user is idle? Default: no.
+2. Your answer on 2026-11-28 said "toggling it off turns it to away". This spec reads that as: the state follows the PBX both ways, so turning DND off on a desk phone makes the user **Available** in Frappe. Confirm, or say what should happen instead.
 
 ## Progress
 
 - 2026-11-28: Spec written.
+- 2026-11-28: Updated with your answers (Calls tab doctypes, Away follows DND both ways, recordings as private files, playable by users on the call and FreePBX Manager).

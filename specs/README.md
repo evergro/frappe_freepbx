@@ -52,11 +52,13 @@ Real calls need the PBX. A test that needs it is marked and skipped when `FREEPB
 | `frappe/telephony` app | Not used and not required |
 | UI | The mockup at `https://claude.ai/artifact/M17tA4RYM3DUfuubjXTTWr` |
 | Number matching | Last 9 digits, digits only |
+| **Calls** tab | Everyone we call: Customer, Supplier, Lead and Contact. Another doctype is one more fixture row (spec 003) |
+| Away | Follows FreePBX Do Not Disturb both ways: the phone panel dials the DND codes, and DND set on a desk phone shows as **Away** in Frappe (spec 006) |
+| Recordings | Copied from the PBX into a private Frappe file, and `recording_url` on both logs points to it. ERPNext's **Call Log** form and CRM both play a `/private/files/` URL directly, so no CRM change is needed. Only the users on the call and **FreePBX Manager** can play it (spec 009) |
+| Browser call id | Today's phone never learns the Asterisk `linkedid` (checked in the fork's `FreePBXCallUI.vue`). The CDR sync matches a browser call by extension, number and start time within 60 seconds (spec 009) |
 
 ## Open questions across all specs
 
 1. How does Frappe read the CDR: a read-only MySQL user on `asteriskcdrdb`, the FreePBX GraphQL API, or Asterisk pushing each CDR to Frappe (spec 009)? Default: read-only MySQL user, reachable only from the Frappe server. Needs a firewall change, so it is asked first.
-2. Does the browser learn the Asterisk `linkedid` of a call (spec 009)? Default: no. The CDR sync then matches a browser call by extension, number and start time within 60 seconds.
-3. Should Supplier get the **Calls** tab too (spec 003)? Default: yes, because the brief is to call suppliers without making them leads.
-4. Away: unregister the browser, or set Do Not Disturb on the PBX (spec 006)? Default: set the FreePBX DND feature code (`*76`) from the browser, so desk phones on the same extension also stop ringing.
-5. Recordings: are calls recorded on the PBX today, and may staff play them (spec 009, POPIA)? Default: play only for users on the call and **FreePBX Manager**.
+2. How does Frappe fetch the recording files (spec 009)? Default: SFTP with a read-only user whose home is the recordings folder (`/var/spool/asterisk/monitor`), key in the site config. Needs a PBX change, so it is asked first.
+3. Should Frappe delete its copy of a recording after some days (spec 009, POPIA)? Default: no automatic delete until you set a retention period.
