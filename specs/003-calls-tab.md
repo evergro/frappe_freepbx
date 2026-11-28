@@ -1,7 +1,7 @@
 # Calls tab
 
 Date: 2026-11-28
-Status: **Draft.**
+Status: **In progress.**
 
 ## Problem
 
@@ -24,7 +24,7 @@ Calls show on the timeline mixed with every other change, so staff cannot quickl
 | 4 | Data | One method, `freepbx.api.call_log.get_calls(doctype, name, limit=20, start=0)`. It checks `frappe.has_permission(doctype, "read", name)` first. It reads **Call Log** through the `Dynamic Link` table in one query, not one per row |
 | 5 | Drawing | A form script in `freepbx/public/js/desk/calls_tab.js` draws the list into `custom_calls_html` on `refresh`, with **Load more** for the next 20 |
 | 6 | Look | The mockup's rows: an arrow icon (green incoming, brand outgoing, red missed), **Incoming · 4 min 12 s**, the queue or outcome under it, the staff name and time, and the outcome on the right |
-| 7 | URL | The tab keeps its place on refresh using Frappe's own tab in the URL hash |
+| 7 | URL | Opening **Calls** sets the URL hash to `#calls`, and a form loaded with `#calls` opens the tab. Frappe's own tab is not kept in the URL (phase 0) |
 
 ## Data
 
@@ -36,6 +36,14 @@ Adds the two custom fields on four doctypes. Reads **Call Log**, **Dynamic Link*
 
 - Confirm Frappe v15 keeps the active tab on refresh for a custom Tab Break, and how the hash looks.
 - Count Call Logs on `evergro.local` and check the query plan of `get_calls` on the `Dynamic Link` index (`link_doctype`, `link_name`).
+
+Results on 2026-11-28:
+
+| Check | Found |
+| :--- | :--- |
+| Active tab on refresh | Not kept. Frappe v15 remembers the active tab only in memory (`frm.active_tab_map`), never in the URL. On load, a hash that names a field opens its tab once, then Frappe clears the hash. So decision 7 does not hold as written: the form script keeps its own `#calls` hash, which Frappe leaves alone because no field has that name |
+| Call Logs | 9 on `evergro.local`, 95 **Dynamic Link** rows |
+| Query plan | Joining **Call Log** through **Dynamic Link** uses `link_doctype_link_name_index` (range), then the Call Log primary key. No new index needed |
 
 ### Phase 1: the tab on Customer
 
@@ -69,3 +77,5 @@ None. Answered on 2026-11-28: No **Calls** tab on Sales Order or Project. Their 
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
 - 2026-11-28: Everyone who can open the record sees its calls.
 - 2026-11-28: Open question answered: No **Calls** tab on Sales Order or Project. Their calls are reached through the Customer.
+
+- 2026-11-28: Phase 0 done. Differs from plan: Frappe does not keep the tab in the URL, so decision 7 now uses our own `#calls` hash.
