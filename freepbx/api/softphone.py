@@ -1,6 +1,7 @@
 import frappe
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
+from freepbx.services.call_log import get_call_types
 
 
 @frappe.whitelist(methods=["POST"])
@@ -26,4 +27,5 @@ def get_sip_config():
 		"country_code": settings.country_code or "",
 		"national_prefix": settings.national_prefix or "",
 		"international_prefix": settings.international_prefix or "",
+		"call_types": get_call_types(),
 	}

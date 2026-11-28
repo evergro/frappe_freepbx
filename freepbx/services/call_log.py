@@ -20,6 +20,7 @@ STATUS_RANK = {
 	"Canceled": 3,
 }
 TERMINAL = {status for status, rank in STATUS_RANK.items() if rank == 3}
+DEFAULT_CALL_TYPES = ("Quote requested", "Schedule confirmed", "Needs a call back", "No action")
 
 
 def get_call_doctype() -> str:
@@ -115,3 +116,35 @@ def advance_call(call, status: str) -> dict:
 
 	call.save(ignore_permissions=True)
 	return {"name": call.name, "status": call.status}
+
+
+def get_call_types() -> list[str]:
+	"""The outcomes staff can pick after a call. Telephony Call Type exists only with ERPNext."""
+	if not is_erpnext_installed():
+		return []
+	return frappe.get_all(
+		"Telephony Call Type", filters={"docstatus": ["<", 2]}, pluck="name", order_by="creation asc"
+	)
+
+
+def save_wrap_up(call, notes: str, outcome: str | None = None) -> dict:
+	"""Save the notes, and the outcome when one is picked. Notes are saved again and again
+	during the call, so an empty outcome keeps the one already there."""
+	notes = notes or ""
+	if call.doctype == "Call Log":
+		call.summary = notes
+		if outcome:
+			call.type_of_call = outcome
+	else:
+		save_crm_note(call, notes)
+	call.save(ignore_permissions=True)
+	return {"name": call.name, "notes": notes, "outcome": call.get("type_of_call")}
+
+
+def save_crm_note(call, notes: str):
+	"""CRM Call Log keeps notes in an FCRM Note, the way CRM's own call notes work."""
+	if call.note:
+		frappe.db.set_value("FCRM Note", call.note, "content", notes)
+	elif notes:
+		note = frappe.get_doc({"doctype": "FCRM Note", "title": _("Call note"), "content": notes})
+		call.note = note.insert(ignore_permissions=True).name

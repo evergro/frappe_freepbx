@@ -16,7 +16,7 @@ def after_migrate():
 
 
 def setup_erpnext():
-	"""The Calls tab, and read on Call Log for agents. Idempotent."""
+	"""The Calls tab, read on Call Log for agents, and the call outcomes. Idempotent."""
 	if not is_erpnext_installed():
 		return
 
@@ -31,6 +31,19 @@ def setup_erpnext():
 		"Custom DocPerm", {"parent": "Call Log", "role": "FreePBX Agent", "permlevel": 0}
 	):
 		add_permission("Call Log", "FreePBX Agent")
+
+	add_call_types()
+
+
+def add_call_types():
+	"""Staff can add more outcomes in Desk; these are only the starting set."""
+	from freepbx.services.call_log import DEFAULT_CALL_TYPES
+
+	for call_type in DEFAULT_CALL_TYPES:
+		if not frappe.db.exists("Telephony Call Type", call_type):
+			frappe.get_doc({"doctype": "Telephony Call Type", "call_type": call_type}).insert(
+				ignore_permissions=True
+			)
 
 
 def setup_crm():

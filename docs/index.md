@@ -12,6 +12,8 @@ The FreePBX app lets Evergro staff call and answer customers, suppliers and lead
 | Give a user an extension | [Set up an extension](guides/set-up-an-extension.md) |
 | Make a call from Desk | [Make a call](guides/make-a-call.md) |
 | Answer a call in Desk | [Take a call](guides/take-a-call.md) |
+| Mute, hold, use the keypad and take notes on a call | [During a call](guides/during-a-call.md) |
+| Save the outcome of a call | [After a call](guides/after-a-call.md) |
 | See every call with a person | [Calls tab](guides/calls-tab.md) |
 | Run it on your computer | [Run it locally](development/run-locally.md) |
 | Make your first change | [First contribution](development/first-contribution.md) |

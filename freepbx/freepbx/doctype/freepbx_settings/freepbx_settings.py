@@ -18,7 +18,9 @@ class FreePBXSettings(Document):
 			self.wss_url = f"wss://{self.pbx_domain}:8089/ws"
 
 		if not self.wss_url.startswith("wss://"):
-			frappe.throw(_("The WebSocket URL must start with wss:// (browsers block plain ws:// on HTTPS sites)."))
+			frappe.throw(
+				_("The WebSocket URL must start with wss:// (browsers block plain ws:// on HTTPS sites).")
+			)
 
 		for field in ("country_code", "national_prefix", "international_prefix"):
 			value = (self.get(field) or "").strip()

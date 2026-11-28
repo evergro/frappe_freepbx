@@ -1,9 +1,12 @@
+import unittest
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_to_date, now_datetime
 
 from freepbx.api import call_log as api
 from freepbx.freepbx.doctype.freepbx_telephony_agent.test_freepbx_telephony_agent import make_agent, make_user
+from freepbx.services import call_log
 from freepbx.services.apps import is_crm_installed, is_erpnext_installed
 
 CALLER = "call-owner@freepbx.test"
@@ -88,3 +91,65 @@ class TestCallLog(FrappeTestCase):
 		frappe.set_user(STRANGER)
 		with self.assertRaises(frappe.PermissionError):
 			api.update_call_log(name, "Completed")
+
+
+class TestWrapUp(FrappeTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		if not is_erpnext_installed():
+			raise unittest.SkipTest("ERPNext is not installed")
+		make_agent(CALLER, "9331")
+		make_agent(STRANGER, "9332")
+		from freepbx.install import add_call_types
+
+		add_call_types()
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def start(self):
+		frappe.set_user(CALLER)
+		return api.start_call("0825550142", "Outgoing")["name"]
+
+	def test_saves_notes_and_outcome(self):
+		name = self.start()
+		api.save_wrap_up(name, "Wants a quote for the back lawn", "Quote requested")
+		call = frappe.get_doc("Call Log", name)
+		self.assertEqual(
+			(call.summary, call.type_of_call), ("Wants a quote for the back lawn", "Quote requested")
+		)
+
+	def test_notes_saved_during_the_call_keep_the_outcome(self):
+		name = self.start()
+		api.save_wrap_up(name, "First note", "Schedule confirmed")
+		api.save_wrap_up(name, "First note, then more")
+		call = frappe.get_doc("Call Log", name)
+		self.assertEqual((call.summary, call.type_of_call), ("First note, then more", "Schedule confirmed"))
+
+	def test_user_not_on_call_cannot_save(self):
+		name = self.start()
+		frappe.set_user(STRANGER)
+		with self.assertRaises(frappe.PermissionError):
+			api.save_wrap_up(name, "Not my call", "No action")
+
+	def test_unknown_outcome_is_refused(self):
+		name = self.start()
+		with self.assertRaises(frappe.LinkValidationError):
+			api.save_wrap_up(name, "", "Not an outcome")
+
+	def test_config_lists_the_outcomes(self):
+		from freepbx.services.call_log import DEFAULT_CALL_TYPES, get_call_types
+
+		self.assertTrue(set(DEFAULT_CALL_TYPES) <= set(get_call_types()))
+
+	def test_crm_call_log_keeps_notes_in_an_fcrm_note(self):
+		if not is_crm_installed():
+			self.skipTest("CRM is not installed")
+		frappe.set_user(CALLER)
+		call = frappe.get_doc("CRM Call Log", api.create_call_log("302", "Outgoing"))
+		call_log.save_wrap_up(call, "Call back on Monday")
+		call_log.save_wrap_up(call, "Call back on Tuesday")
+		self.assertEqual(
+			frappe.db.get_value("FCRM Note", call.reload().note, "content"), "Call back on Tuesday"
+		)

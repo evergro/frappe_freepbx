@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
-from freepbx.services import call_log, calls_tab
+from freepbx.services import call_log, calls_tab, tasks
 from freepbx.services.numbers import get_match_digits
 from freepbx.services.parties import find_parties
 
@@ -32,6 +32,20 @@ def update_call(call_id: str, status: str) -> dict:
 	"""Move a call forward: Ringing, In Progress, then a final status."""
 	call = call_log.get_call_for_user(call_id, frappe.session.user)
 	return call_log.advance_call(call, status)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_wrap_up(call_id: str, notes: str = "", outcome: str | None = None) -> dict:
+	"""Notes and outcome for a call the user was on."""
+	call = call_log.get_call_for_user(call_id, frappe.session.user)
+	return call_log.save_wrap_up(call, notes, outcome)
+
+
+@frappe.whitelist(methods=["POST"])
+def add_task(call_id: str, title: str, due_date: str | None = None) -> dict:
+	"""A task for the user from a call they were on, linked to the person they spoke to."""
+	call = call_log.get_call_for_user(call_id, frappe.session.user)
+	return tasks.add_task(call, frappe.session.user, title, due_date)
 
 
 @frappe.whitelist(methods=["POST"])

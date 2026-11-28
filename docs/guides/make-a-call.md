@@ -25,23 +25,18 @@ Call a number from ERPNext Desk (`/app`) in the browser. You need a **FreePBX Te
 </picture>
 
 3. The phone opens at the bottom right with the person's name, the Customer, Supplier or Lead they belong to (for example **Customer: CUST-00042**), and the number. It shows **Calling...**, then **Ringing...**, then a timer once the other side answers. Click **Cancel** to stop a call that has not been answered.
-4. During the call, the microphone button mutes and unmutes you, and the red button hangs up. Drag the phone by its top, or click the minimise icon to shrink it to a bar.
+4. During the call, the buttons mute you, put the caller on hold, open the keypad, add a task for you and hang up, and the **Notes** box under them takes your notes (see [During a call](during-a-call.md)). Drag the phone by its top, or click the minimise icon to shrink it to a bar.
 
 <picture>
   <source srcset="../images/guides/softphone-matched-customer-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-matched-customer-light.webp" alt="The dark phone card showing the contact Maria Botha (test), Supplier: Lawn Pro Equipment (test) under it, 0715550187, a timer at 00:43, a microphone button and a red hang up button">
+  <img src="../images/guides/softphone-matched-customer-light.webp" alt="The dark phone card showing the contact Maria Botha (test), Supplier: Lawn Pro Equipment (test) under it, 0715550187, a timer at 01:14, round mute, hold, keypad, add task and red hang up buttons, and Notes with a note about moving Thursday's cut to Friday">
 </picture>
 
 If the microphone button turns red with **Your microphone stopped**, the browser or the computer stopped your microphone and the other side cannot hear you. Click the microphone button to turn it back on.
 
 A number like `+27 82 555 0142` is dialed as `0825550142`, using the dialing rules in **FreePBX Settings**. To call a number that is not shown in Desk, run `freepbx.softphone.call("302")` in the browser console. The dial pad comes in spec 006.
 
-<picture>
-  <source srcset="../images/guides/softphone-on-call-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-on-call-light.webp" alt="The dark phone card showing Unknown, extension 302, a timer at 01:05, a microphone button and a red hang up button">
-</picture>
-
-When the call ends, the phone shows **Call ended**, **Busy**, **No answer**, **Failed** or **Canceled** for three seconds, then closes. Click the close icon to close it sooner.
+When an answered call ends, the phone asks for the outcome and your notes (see [After a call](after-a-call.md)). A call that was not answered shows **Busy**, **No answer**, **Failed** or **Canceled** for three seconds, then closes. Click the close icon to close it sooner.
 
 ## 3. What is saved
 
@@ -49,5 +44,7 @@ Every call writes an ERPNext **Call Log** with you in **Employee User Id**, the 
 
 ## 4. Related pages
 
+- [During a call](during-a-call.md)
+- [After a call](after-a-call.md)
 - [Set up an extension](set-up-an-extension.md)
 - [API methods](../reference/api.md)

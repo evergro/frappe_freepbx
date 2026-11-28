@@ -13,7 +13,7 @@ Returns the SIP details of the logged-in user's own **FreePBX Telephony Agent**.
 | :--- | :--- | :--- |
 | none | | The user comes from the session |
 
-Response: `{"configured": false}` when FreePBX is off, or the user has no enabled agent with a password. Otherwise `configured`, `domain`, `wss_url`, `stun`, `extension`, `password`, `display_name`, `country_code`, `national_prefix`, `international_prefix`.
+Response: `{"configured": false}` when FreePBX is off, or the user has no enabled agent with a password. Otherwise `configured`, `domain`, `wss_url`, `stun`, `extension`, `password`, `display_name`, `country_code`, `national_prefix`, `international_prefix`, and `call_types`: the names of every **Telephony Call Type** that is not cancelled, oldest first, for the outcome list after a call. `call_types` is empty without ERPNext.
 
 ```js
 const config = await frappe.xcall("freepbx.api.softphone.get_sip_config");
@@ -44,6 +44,42 @@ Moves a call forward: **Ringing**, **In Progress**, then a final status. A statu
 | `status` | string | `Queued`, `Ringing`, `In Progress`, `Completed`, `Failed`, `Busy`, `No Answer`, `Canceled` |
 
 Response: `{"name": ..., "status": ...}` with the status the call has after the update.
+
+### save_wrap_up
+
+`freepbx.api.call_log.save_wrap_up(call_id, notes="", outcome=None)`
+
+Saves the notes and the outcome of a call. On a **Call Log** the notes go in `summary` and the outcome in `type_of_call`. The phone calls it while the user types, so an empty `outcome` keeps the one already saved. On a **CRM Call Log** (a site without ERPNext) the notes go in an **FCRM Note** linked from `note`, and `outcome` is ignored. POST. Only the user on the call or a **FreePBX Manager** may save, others get `PermissionError`. An outcome that is not a **Telephony Call Type** fails with `LinkValidationError`.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `call_id` | string | The name returned by `start_call` |
+| `notes` | string | Replaces the notes saved before |
+| `outcome` | string | A **Telephony Call Type**, for example `Schedule confirmed`. Optional |
+
+Response: `{"name": ..., "notes": ..., "outcome": ...}`.
+
+```js
+await frappe.xcall("freepbx.api.call_log.save_wrap_up", { call_id, notes: "Thursday 9:00", outcome: "Schedule confirmed" });
+```
+
+### add_task
+
+`freepbx.api.call_log.add_task(call_id, title, due_date=None)`
+
+Makes a task for the logged-in user from a call they were on. Next to a **Call Log** it is a **ToDo** allocated to the user, with the title as its description, referencing the first matched Customer, Supplier or Lead on the call's `links`, else the Contact, else the **Call Log** itself. Next to a **CRM Call Log** (a site without ERPNext) it is a **CRM Task** assigned to the user, linked to the call's CRM Lead or CRM Deal when it has one. POST. Only the user on the call or a **FreePBX Manager** may add one, others get `PermissionError`. An empty title fails with **Write what the task is.** A **CRM Task** also needs create permission on **CRM Task**.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `call_id` | string | The name returned by `start_call` |
+| `title` | string | What needs doing. Escaped before it goes in the ToDo description |
+| `due_date` | string | `YYYY-MM-DD`. Optional |
+
+Response: `{"doctype": "ToDo" or "CRM Task", "name": ..., "reference_title": ...}`. `reference_title` is the name of the linked person, or `null` when the task is linked to the call.
+
+```js
+const task = await frappe.xcall("freepbx.api.call_log.add_task", { call_id, title: "Send the quote", due_date: "2026-12-01" });
+```
 
 ### get_calls
 

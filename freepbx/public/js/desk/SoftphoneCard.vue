@@ -32,6 +32,7 @@
 	<section
 		v-else-if="state.phase !== 'idle'"
 		class="freepbx-phone freepbx-phone--popup"
+		:class="{ 'freepbx-phone--held': state.held }"
 		:style="position"
 		role="region"
 		:aria-label="__('Softphone')"
@@ -45,7 +46,7 @@
 			<strong class="freepbx-phone__name">{{ caller }}</strong>
 			<small v-if="state.party" class="freepbx-phone__party">{{ __(state.party.doctype) }}: {{ state.party.name }}</small>
 			<small class="freepbx-phone__number">{{ state.number }}</small>
-			<span class="freepbx-phone__status" :class="{ 'freepbx-phone__ended': ended }">{{ timer || status }}</span>
+			<span class="freepbx-phone__status" :class="{ 'freepbx-phone__ended': ended && !wrapping }">{{ timer || status }}</span>
 		</div>
 
 		<div class="freepbx-phone__controls">
@@ -66,15 +67,83 @@
 					@click="phone.toggleMute()"
 					v-html="micOff ? icons.micOff : icons.mic"
 				/>
+				<button
+					class="freepbx-phone__round"
+					:class="{ 'freepbx-phone__amber': state.held }"
+					:title="state.held ? __('Resume') : __('Hold')"
+					:aria-pressed="state.held"
+					@click="phone.toggleHold()"
+					v-html="state.held ? icons.play : icons.pause"
+				/>
+				<button
+					class="freepbx-phone__round"
+					:class="{ 'freepbx-phone__pressed': keypadOpen }"
+					:title="__('Keypad')"
+					:aria-pressed="keypadOpen"
+					@click="keypadOpen = !keypadOpen"
+					v-html="icons.keypad"
+				/>
+				<button
+					class="freepbx-phone__round"
+					:class="{ 'freepbx-phone__pressed': task.open }"
+					:title="__('Add task')"
+					:aria-label="__('Add task')"
+					:aria-pressed="task.open"
+					@click="task.open = !task.open"
+					v-html="icons.addTask"
+				/>
 				<button class="freepbx-phone__round freepbx-phone__red freepbx-phone__hang-up-icon" :title="__('Hang up')" @click="phone.hangUp()" v-html="icons.phone" />
+			</template>
+			<template v-else-if="wrapping">
+				<button
+					class="freepbx-phone__round"
+					:class="{ 'freepbx-phone__pressed': task.open }"
+					:title="__('Add task')"
+					:aria-label="__('Add task')"
+					:aria-pressed="task.open"
+					@click="task.open = !task.open"
+					v-html="icons.addTask"
+				/>
 			</template>
 			<button v-else-if="!ended" class="freepbx-phone__text-button freepbx-phone__red" @click="phone.hangUp()">
 				<span class="freepbx-phone__hang-up-icon" v-html="icons.phone" />{{ __("Cancel") }}
 			</button>
 		</div>
+		<div v-if="connected && keypadOpen" class="freepbx-phone__keypad" role="group" :aria-label="__('Keypad')">
+			<button v-for="key in keys" :key="key" :class="{ 'freepbx-phone__key--pressed': pressedKey === key }" @click="pressKey(key)">
+				{{ key }}
+			</button>
+		</div>
 		<p v-if="connected && state.micBlocked" class="freepbx-phone__warning">
 			{{ __("Your microphone stopped. Click the microphone to turn it back on.") }}
 		</p>
+
+		<div v-if="connected || wrapping" class="freepbx-phone__wrap-up">
+			<select v-if="wrapping && phone.callTypes.length" v-model="state.outcome" class="freepbx-phone__field" :aria-label="__('Call outcome')">
+				<option value="">{{ __("Outcome") }}</option>
+				<option v-for="callType in phone.callTypes" :key="callType" :value="callType">{{ __(callType) }}</option>
+			</select>
+			<label class="freepbx-phone__label" for="freepbx-phone-notes">{{ __("Notes") }}</label>
+			<textarea
+				id="freepbx-phone-notes"
+				class="freepbx-phone__field"
+				rows="3"
+				:value="state.notes"
+				:placeholder="wrapping ? __('Anything to add to the notes?') : __('Notes for this call')"
+				@input="phone.setNotes($event.target.value)"
+			/>
+			<form v-if="task.open" class="freepbx-phone__task" @submit.prevent="saveTask">
+				<input v-model="task.title" class="freepbx-phone__field" required :placeholder="__('What needs doing?')" :aria-label="__('Task')" />
+				<input v-model="task.dueDate" class="freepbx-phone__field" type="date" :aria-label="__('Due date')" />
+				<div class="freepbx-phone__row">
+					<button type="button" class="freepbx-phone__text-button freepbx-phone__secondary" @click="task.open = false">{{ __("Cancel") }}</button>
+					<button type="submit" class="freepbx-phone__text-button freepbx-phone__primary" :disabled="task.saving">{{ __("Add task") }}</button>
+				</div>
+			</form>
+			<button v-if="wrapping" class="freepbx-phone__text-button freepbx-phone__primary" @click="phone.saveAndClose()">
+				{{ __("Save and close") }}
+			</button>
+		</div>
 	</section>
 </template>
 
@@ -91,12 +160,57 @@ const ticker = setInterval(() => (now.value = Date.now()), 1000);
 onBeforeUnmount(() => clearInterval(ticker));
 
 const minimized = ref(false);
+const keypadOpen = ref(false);
+const task = reactive({ open: false, title: "", dueDate: "", saving: false });
+watch(
+	() => props.state.phase,
+	(phase) => phase === "idle" && Object.assign(task, { open: false, title: "", dueDate: "" }),
+);
+
+// A server error already shows Frappe's message, so the form only stays open to try again.
+async function saveTask() {
+	task.saving = true;
+	try {
+		const result = await props.phone.addTask(task.title, task.dueDate);
+		const message = result.reference_title ? __("Task added to {0}", [result.reference_title]) : __("Task added");
+		frappe.show_alert({ message, indicator: "green" }, 5);
+		Object.assign(task, { open: false, title: "", dueDate: "" });
+	} catch (error) {
+		if (error instanceof Error) frappe.show_alert({ message: __(error.message), indicator: "red" }, 5);
+	} finally {
+		task.saving = false;
+	}
+}
+
+const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
+const pressedKey = ref(null);
+let pressedTimer = null;
+
+function pressKey(key) {
+	if (!props.phone.sendDigit(key)) return;
+	pressedKey.value = key;
+	clearTimeout(pressedTimer);
+	pressedTimer = setTimeout(() => (pressedKey.value = null), 150);
+}
+
+// While the keypad is open the computer's number keys, * and # press it too, except when
+// the user is typing in a field such as the notes.
+function onKeyDown(event) {
+	const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+	if (typing || event.ctrlKey || event.metaKey || event.altKey || !keys.includes(event.key)) return;
+	event.preventDefault();
+	pressKey(event.key);
+}
+
+watch(keypadOpen, (open) => (open ? window.addEventListener("keydown", onKeyDown) : window.removeEventListener("keydown", onKeyDown)));
+onBeforeUnmount(() => window.removeEventListener("keydown", onKeyDown));
 watch(
 	() => props.state.phase,
 	(phase) => phase === "incoming" && (minimized.value = false),
 );
 
 const ended = computed(() => isFinal(props.state.status));
+const wrapping = computed(() => props.state.phase === "wrap");
 const ringing = computed(() => props.state.phase === "incoming" && !ended.value);
 const connected = computed(() => props.state.status === "In Progress");
 const micOff = computed(() => props.state.muted || props.state.micBlocked);
@@ -107,15 +221,25 @@ const caller = computed(
 
 const status = computed(() => {
 	const value = props.state.status;
+	if (wrapping.value) return `${__("Call ended")} · ${callLength.value}`;
 	if (ended.value) return __(ENDED_LABELS[value]);
 	if (ringing.value) return __("Incoming call...");
 	if (value === "Ringing") return __("Ringing...");
-	if (value === "In Progress") return "";
+	if (value === "In Progress") return props.state.held ? __("On hold") : "";
 	return __("Calling...");
 });
 
+const callLength = computed(() => {
+	const { connectedAt, endedAt } = props.state;
+	const seconds = connectedAt && endedAt ? Math.round((endedAt - connectedAt) / 1000) : 0;
+	const minutes = Math.floor(seconds / 60);
+	return minutes ? __("{0} min {1} s", [minutes, seconds % 60]) : __("{0} s", [seconds]);
+});
+
+watch(connected, (isConnected) => isConnected || (keypadOpen.value = false));
+
 const timer = computed(() => {
-	if (!connected.value || !props.state.connectedAt) return "";
+	if (!connected.value || !props.state.connectedAt || props.state.held) return "";
 	const seconds = Math.max(0, Math.floor((now.value - props.state.connectedAt) / 1000));
 	return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 });
@@ -142,12 +266,20 @@ function startDrag(event) {
 }
 </script>
 
+<style>
+/* The card sits above Frappe's dialogs (2000) so Accept is never covered. Frappe's alerts
+   (1050) must still show above the card, as the phone's own messages appear there. */
+#alert-container {
+	z-index: 2020;
+}
+</style>
+
 <style scoped>
 .freepbx-phone {
 	position: fixed;
 	right: 16px;
 	bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-	z-index: 1030;
+	z-index: 2010;
 	background: var(--gray-900);
 	color: var(--gray-100);
 	border: 1px solid var(--gray-700);
@@ -317,6 +449,88 @@ function startDrag(event) {
 .freepbx-phone__hang-up-icon :deep(svg),
 .freepbx-phone__hang-up-icon:deep(svg) {
 	transform: rotate(135deg);
+}
+.freepbx-phone--held .freepbx-phone__drag {
+	margin: -16px -16px 0;
+	padding: 16px;
+	border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+	background: var(--amber-500);
+	color: var(--gray-900);
+}
+.freepbx-phone--held .freepbx-phone__party,
+.freepbx-phone--held .freepbx-phone__number,
+.freepbx-phone--held .freepbx-phone__window-buttons button {
+	color: var(--gray-800);
+}
+.freepbx-phone__amber {
+	background: var(--amber-500);
+	color: var(--gray-900);
+}
+.freepbx-phone__pressed {
+	background: var(--gray-500);
+}
+.freepbx-phone__keypad {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 6px;
+	margin-top: 12px;
+}
+.freepbx-phone__label {
+	margin-bottom: -4px;
+	color: var(--gray-400);
+	font-size: var(--text-xs);
+	font-weight: 500;
+}
+.freepbx-phone__keypad .freepbx-phone__key--pressed {
+	background: var(--gray-600);
+}
+.freepbx-phone__keypad button {
+	padding: 6px 0;
+	border: 0;
+	border-radius: var(--border-radius-md);
+	background: var(--gray-800);
+	color: var(--gray-100);
+	font-size: var(--text-lg);
+	font-variant-numeric: tabular-nums;
+}
+.freepbx-phone__wrap-up {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 12px;
+}
+.freepbx-phone__field {
+	width: 100%;
+	padding: 6px 8px;
+	border: 1px solid var(--gray-700);
+	border-radius: var(--border-radius-md);
+	background: var(--gray-800);
+	color: var(--gray-100);
+	font-size: var(--text-sm);
+	user-select: text;
+	resize: vertical;
+}
+.freepbx-phone__field::placeholder {
+	color: var(--gray-500);
+}
+.freepbx-phone__task {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.freepbx-phone__row {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+.freepbx-phone__secondary {
+	justify-content: center;
+	background: var(--gray-700);
+}
+.freepbx-phone__primary {
+	justify-content: center;
+	background: var(--gray-100);
+	color: var(--gray-900);
 }
 .freepbx-phone__warning {
 	margin: 10px 0 0;

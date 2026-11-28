@@ -12,7 +12,7 @@ Answer a call to your extension in ERPNext Desk (`/app`). You need a **FreePBX T
 
 1. When someone calls your extension, the phone opens at the bottom right with the caller and **Incoming call...**, and the browser rings.
 2. Click **Accept** to talk, or **Reject** to send the caller away.
-3. After **Accept**, the phone shows a timer, the microphone button and the red hang up button.
+3. After **Accept**, the phone shows a timer, the mute, hold, keypad and red hang up buttons, and a box for notes (see [During a call](during-a-call.md)).
 
 <picture>
   <source srcset="../images/guides/softphone-incoming-dark.webp" media="(prefers-color-scheme: dark)">
@@ -40,5 +40,7 @@ The **Call Log** starts as **Ringing**. **Accept** makes it **In Progress**, the
 
 ## 5. Related pages
 
+- [During a call](during-a-call.md)
+- [After a call](after-a-call.md)
 - [Make a call](make-a-call.md)
 - [Set up an extension](set-up-an-extension.md)

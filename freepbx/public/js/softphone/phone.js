@@ -5,22 +5,27 @@ import { Inviter, Registerer, RegistererState, SessionState, UserAgent } from "s
 import { getAudioProblems, getAudioReport } from "./audio_check";
 import { advanceStatus, getOutcome, isFinal } from "./status";
 import { isDialable, toDialString } from "./numbers";
-import { startRingback, startRingtone, stopTones, unlockAudio } from "./tones";
+import { playKeyTone, startRingback, startRingtone, stopTones, unlockAudio } from "./tones";
 
 const CLOSE_AFTER_MS = 3000;
 const AUDIO_CHECK_AFTER_MS = 5000;
+const NOTES_SAVE_AFTER_MS = 2000;
 
 export function createState() {
 	return {
 		registered: false,
-		phase: "idle", // idle | incoming | active (wrap comes in spec 004)
+		phase: "idle", // idle | incoming | active | wrap (after an answered call)
 		otherTab: false, // another tab holds the phone (decision 6)
 		status: "", // record status: Queued, Ringing, In Progress, Completed …
 		number: "",
 		callerName: "", // caller ID name from the PBX, for example "Sales: 0825550142"
 		direction: "",
 		connectedAt: null,
+		endedAt: null,
+		notes: "", // saved to the call record while the user types (spec 004 decision 4)
+		outcome: "", // a Telephony Call Type, picked after the call
 		muted: false, // the user muted the microphone
+		held: false, // the caller is on hold and hears the PBX's music
 		micBlocked: false, // the browser stopped the microphone; unmuting asks for it again
 		contact: null, // { doctype, name, title }: the person with this number
 		party: null, // { doctype, name, title }: the Customer, Supplier or Lead they belong to
@@ -35,6 +40,10 @@ export class Softphone {
 		this.notify = notify;
 		this.session = null;
 		this.callName = Promise.resolve(null);
+	}
+
+	get callTypes() {
+		return this.config?.call_types || [];
 	}
 
 	async start() {
@@ -141,9 +150,10 @@ export class Softphone {
 
 	beginCall(session, number, direction, phase) {
 		clearTimeout(this.closeTimer);
+		this.flushNotes();
 		Object.assign(this.state, { phase, status: direction === "Outgoing" ? "Queued" : "Ringing" });
 		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, contact: null, party: null });
-		Object.assign(this.state, { muted: false, micBlocked: false });
+		Object.assign(this.state, { muted: false, held: false, micBlocked: false, endedAt: null, notes: "", outcome: "" });
 		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
 		this.callName = this.api
 			.startCall(number, direction)
@@ -209,13 +219,17 @@ export class Softphone {
 		clearTimeout(this.audioCheckTimer);
 		this.setStatus(status);
 		this.session = null;
+		Object.assign(this.state, { endedAt: Date.now(), muted: false, held: false });
 		if (this.remoteAudio) this.remoteAudio.srcObject = null;
-		this.closeTimer = setTimeout(() => this.close(), CLOSE_AFTER_MS);
+		if (this.answered) this.state.phase = "wrap";
+		else this.closeTimer = setTimeout(() => this.close(), CLOSE_AFTER_MS);
 	}
 
+	// Closing without Save and close keeps the call and its notes, with no outcome (decision 8).
 	close() {
 		if (this.session) return;
 		clearTimeout(this.closeTimer);
+		this.flushNotes();
 		Object.assign(this.state, createState(), { registered: this.state.registered, otherTab: this.state.otherTab });
 	}
 
@@ -229,6 +243,44 @@ export class Softphone {
 			return name;
 		});
 		if (isFinal(next)) this.log(`Call ended: ${next}`);
+	}
+
+	setNotes(notes) {
+		this.state.notes = notes;
+		this.notesDirty = true;
+		clearTimeout(this.notesTimer);
+		this.notesTimer = setTimeout(() => this.flushNotes(), NOTES_SAVE_AFTER_MS);
+	}
+
+	flushNotes() {
+		if (this.notesDirty) this.saveWrapUp().catch((error) => this.log(`Could not save the notes: ${error.message}`));
+	}
+
+	// Chained after the status updates, so the record exists before its notes are saved.
+	saveWrapUp() {
+		clearTimeout(this.notesTimer);
+		this.notesDirty = false;
+		const { notes, outcome } = this.state;
+		const previous = this.callName;
+		const saving = previous.then((name) => name && this.api.saveWrapUp(name, notes, outcome));
+		this.callName = saving.catch(() => {}).then(() => previous);
+		return saving;
+	}
+
+	// Resolves to the new task, so the UI can say who it is for.
+	async addTask(title, dueDate) {
+		const name = await this.callName;
+		if (!name) throw new Error("The call was not saved, so the task cannot be linked to it.");
+		return this.api.addTask(name, title, dueDate);
+	}
+
+	async saveAndClose() {
+		try {
+			await this.saveWrapUp();
+			this.close();
+		} catch (error) {
+			this.notify(`Could not save the call: ${error.message}`);
+		}
 	}
 
 	getAudioSender() {
@@ -252,7 +304,49 @@ export class Softphone {
 		if (!sender) return;
 		if (this.state.micBlocked) return this.restoreMicrophone(sender);
 		this.state.muted = !this.state.muted;
-		sender.track.enabled = !this.state.muted;
+		this.applyHoldAndMute();
+	}
+
+	// Hold is a re-INVITE with a sendonly offer, so the PBX plays music to the caller (decision 2).
+	// The flag changes only when the PBX accepts, so the card never shows a hold that did not happen.
+	async toggleHold() {
+		const session = this.session;
+		if (session?.state !== SessionState.Established || this.holdPending) return;
+		const hold = !this.state.held;
+		this.holdPending = true;
+		session.sessionDescriptionHandlerOptionsReInvite = { ...session.sessionDescriptionHandlerOptionsReInvite, hold };
+		try {
+			await new Promise((resolve, reject) => {
+				const onReject = (response) => reject(new Error(response.message.reasonPhrase));
+				session.invite({ requestDelegate: { onAccept: resolve, onReject } }).catch(reject);
+			});
+			if (session !== this.session) return;
+			this.state.held = hold;
+			this.applyHoldAndMute();
+		} catch (error) {
+			session.sessionDescriptionHandlerOptionsReInvite = { ...session.sessionDescriptionHandlerOptionsReInvite, hold: !hold };
+			this.notify(hold ? `Could not put the caller on hold: ${error.message}` : `Could not take the caller off hold: ${error.message}`);
+		} finally {
+			this.holdPending = false;
+		}
+	}
+
+	// While on hold we neither send nor play audio, as SIP.js's own SessionManager does.
+	applyHoldAndMute() {
+		const peerConnection = this.session?.sessionDescriptionHandler?.peerConnection;
+		if (!peerConnection) return;
+		const { held, muted } = this.state;
+		peerConnection.getSenders().forEach((sender) => sender.track && (sender.track.enabled = !held && !muted));
+		peerConnection.getReceivers().forEach((receiver) => receiver.track && (receiver.track.enabled = !held));
+	}
+
+	// Menu digits go as RFC 4733 telephone events in the audio stream (decision 3).
+	sendDigit(digit) {
+		if (!/^[0-9*#]$/.test(digit) || this.state.status !== "In Progress") return false;
+		const sent = this.session?.sessionDescriptionHandler?.sendDtmf(digit);
+		if (sent) playKeyTone(digit);
+		else this.notify("Could not send the tone.");
+		return Boolean(sent);
 	}
 
 	async restoreMicrophone(sender) {
@@ -263,6 +357,7 @@ export class Softphone {
 			await sender.replaceTrack(track);
 			oldTrack?.stop();
 			this.state.muted = false;
+			this.applyHoldAndMute();
 			this.watchMicrophone(track);
 		} catch (error) {
 			this.notify(`Could not turn the microphone back on: ${error.message}`);
