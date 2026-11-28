@@ -10,30 +10,38 @@ Call a number from ERPNext Desk (`/app`) in the browser. You need a **FreePBX Te
 
 ## 2. Call a number
 
-1. Open the person: a **Contact** or **Lead**, or the **Address & Contact** tab of a **Customer** or **Supplier**.
-2. Click the phone icon next to the number. On a Customer or Supplier it sits next to **Mobile No**.
+1. Click any phone number link in Desk, or the phone icon next to a number: on a **Contact** or **Lead**, or next to **Mobile No** on the **Address & Contact** tab of a **Customer** or **Supplier**.
 
 <picture>
   <source srcset="../images/guides/customer-call-icon-dark.webp" media="(prefers-color-scheme: dark)">
   <img src="../images/guides/customer-call-icon-light.webp" alt="The Address and Contact tab of the demo customer Thabo Nkosi with a phone icon at the right of Mobile No 082 555 9871">
 </picture>
 
-3. The softphone card opens at the bottom right and shows **Calling**, then **Ringing**, then **On call** with a timer once the other side answers. It shows the person's name and **Matched … on the last 9 digits of …** when the number belongs to someone in Frappe.
-4. Click **Hang up** to end the call.
+2. Click **Call** in **Call 082 555 9871?**. Your admin can turn this question off with **Confirm Before Calling** in **FreePBX Settings**.
+
+<picture>
+  <source srcset="../images/guides/tel-link-confirm-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../images/guides/tel-link-confirm-light.webp" alt="A Confirm dialog asking Call 0825559871? with Cancel and Call buttons">
+</picture>
+
+3. The phone opens at the bottom right with the person's name and number, and shows **Calling...**, then **Ringing...**, then a timer once the other side answers. **Matched on the last 9 digits** means the number belongs to someone in Frappe. Click **Cancel** to stop a call that has not been answered.
+4. During the call, the microphone button mutes and unmutes you, and the red button hangs up. Drag the phone by its top, or click the minimise icon to shrink it to a bar.
 
 <picture>
   <source srcset="../images/guides/softphone-matched-customer-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-matched-customer-light.webp" alt="The softphone card showing On call, Thabo Nkosi (demo), a timer at 0:42, the line Matched Thabo Nkosi (demo) on the last 9 digits of 082 555 9871, and a red Hang up button">
+  <img src="../images/guides/softphone-matched-customer-light.webp" alt="The dark phone card showing Thabo Nkosi (demo), 082 555 9871, Matched on the last 9 digits, a timer at 00:43, a microphone button and a red hang up button">
 </picture>
 
-A number like `+27 82 555 0142` is dialed as `0825550142`, using the dialing rules in **FreePBX Settings**. To call a number that is not in Frappe, run `freepbx.softphone.call("302")` in the browser console. The dial pad comes in spec 006.
+If the microphone button turns red with **Your microphone stopped**, the browser or the computer stopped your microphone and the other side cannot hear you. Click the microphone button to turn it back on.
+
+A number like `+27 82 555 0142` is dialed as `0825550142`, using the dialing rules in **FreePBX Settings**. To call a number that is not shown in Desk, run `freepbx.softphone.call("302")` in the browser console. The dial pad comes in spec 006.
 
 <picture>
   <source srcset="../images/guides/softphone-on-call-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-on-call-light.webp" alt="The softphone card at the bottom right of Desk showing On call, extension 302, a timer at 1:05 and a red Hang up button">
+  <img src="../images/guides/softphone-on-call-light.webp" alt="The dark phone card showing Unknown, extension 302, a timer at 01:05, a microphone button and a red hang up button">
 </picture>
 
-The card shows **Call ended**, **Busy**, **No answer**, **Failed** or **Canceled** for three seconds, then closes.
+When the call ends, the phone shows **Call ended**, **Busy**, **No answer**, **Failed** or **Canceled** for three seconds, then closes. Click the close icon to close it sooner.
 
 ## 3. What is saved
 

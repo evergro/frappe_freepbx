@@ -19,7 +19,7 @@ One Frappe app, `freepbx`, that replaces two things: our fork of Frappe CRM (bra
 | Scheduler | System | Pulls the call records (CDR) from FreePBX, links each call to a user and a person, and asks the user to classify unknown numbers |
 | FreePBX | PBX | Asterisk with WebRTC (PJSIP over WSS). Not changed by this app |
 
-The UI follows the mockup at `https://claude.ai/artifact/M17tA4RYM3DUfuubjXTTWr` (incoming, on a call, transfer, after the call, phone panel, Calls tab). Keep its states and labels. Its WhatsApp tab belongs to `frappe_whatsapp`, not to this app.
+The phone card looks like the CRM fork's popup (`FreePBXCallUI.vue`): dark, draggable, a large avatar, **Accept** and **Reject**, round mute and hang up buttons, and a minimised bar (decided 2026-11-28). The mockup at `https://claude.ai/artifact/M17tA4RYM3DUfuubjXTTWr` still sets the other screens and states (transfer, after the call, phone panel, Calls tab). Its WhatsApp tab belongs to `frappe_whatsapp`, not to this app.
 
 ## Where things are
 

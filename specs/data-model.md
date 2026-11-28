@@ -55,6 +55,7 @@ Everything the app stores or reads. Standard doctypes come first. Every new doct
 | `stun_server` | Data | Default `stun:stun.l.google.com:19302` | Today |
 | `country_code`, `national_prefix`, `international_prefix` | Data | `27`, `0`, `00` | Today |
 | `match_digits` | Int | Default 9. How many trailing digits identify a number | 002 |
+| `confirm_before_calling` | Check | Default on. Asks before a click on a `tel:` link or call icon starts a call. A patch stores the default on existing sites | 002 |
 | `fallback_user` | Link User | Default `Administrator`. Gets calls on extensions with no Frappe user | 010 |
 | `cdr_sync_enabled` | Check | | 009 |
 | `cdr_host`, `cdr_port`, `cdr_database`, `cdr_user` | Data, Int, Data, Data | Read-only access to `asteriskcdrdb` (open question 1 in `README.md`) | 009 |

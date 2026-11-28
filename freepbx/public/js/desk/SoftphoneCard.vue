@@ -1,33 +1,90 @@
 <template>
-	<section v-if="state.phase === 'idle' && state.otherTab" class="freepbx-softphone freepbx-softphone--notice" role="region" :aria-label="__('Softphone')">
-		<p>{{ __("Phone is open in another tab") }}</p>
-		<button class="freepbx-softphone__answer" @click="useHere()">{{ __("Use here") }}</button>
-	</section>
-	<section v-else-if="state.phase !== 'idle'" class="freepbx-softphone" role="region" :aria-label="__('Softphone')">
-		<header class="freepbx-softphone__header">
-			<small>{{ label }}</small>
-			<strong>{{ caller }}</strong>
-			<small class="freepbx-softphone__timer">{{ timer }}</small>
-		</header>
-		<p v-if="state.match" class="freepbx-softphone__match">
-			{{ __("Matched {0} on the last {1} digits of {2}.", [state.match.title, state.matchDigits, state.number]) }}
-		</p>
-		<div class="freepbx-softphone__body">
+	<div
+		v-if="state.phase === 'idle' && state.otherTab"
+		class="freepbx-phone freepbx-phone--pill"
+		role="region"
+		:aria-label="__('Softphone')"
+	>
+		<span>{{ __("Phone is open in another tab") }}</span>
+		<button class="freepbx-phone__text-button freepbx-phone__green" @click="useHere()">{{ __("Use here") }}</button>
+	</div>
+
+	<div
+		v-else-if="state.phase !== 'idle' && minimized"
+		class="freepbx-phone freepbx-phone--pill"
+		role="region"
+		:aria-label="__('Softphone')"
+		@click="minimized = false"
+	>
+		<span class="freepbx-phone__avatar freepbx-phone__avatar--small" v-html="icons.user" />
+		<strong class="freepbx-phone__pill-name">{{ caller }}</strong>
+		<span v-if="ended" class="freepbx-phone__ended">{{ status }}</span>
+		<template v-else-if="ringing">
+			<button class="freepbx-phone__round freepbx-phone__green freepbx-phone__round--small" :title="__('Accept')" @click.stop="phone.answer()" v-html="icons.phone" />
+			<button class="freepbx-phone__round freepbx-phone__red freepbx-phone__round--small freepbx-phone__hang-up-icon" :title="__('Reject')" @click.stop="phone.decline()" v-html="icons.phone" />
+		</template>
+		<template v-else>
+			<span class="freepbx-phone__timer">{{ timer || status }}</span>
+			<button class="freepbx-phone__round freepbx-phone__red freepbx-phone__round--small freepbx-phone__hang-up-icon" :title="__('Hang up')" @click.stop="phone.hangUp()" v-html="icons.phone" />
+		</template>
+	</div>
+
+	<section
+		v-else-if="state.phase !== 'idle'"
+		class="freepbx-phone freepbx-phone--popup"
+		:style="position"
+		role="region"
+		:aria-label="__('Softphone')"
+	>
+		<div class="freepbx-phone__drag" @pointerdown="startDrag">
+			<div class="freepbx-phone__window-buttons">
+				<button :title="__('Minimise')" @click="minimized = true" v-html="icons.minimize" />
+				<button v-if="ended" :title="__('Close')" @click="phone.close()" v-html="icons.close" />
+			</div>
+			<div class="freepbx-phone__avatar" :class="{ 'freepbx-phone__avatar--ringing': ringing }" v-html="icons.user" />
+			<strong class="freepbx-phone__name">{{ caller }}</strong>
+			<small class="freepbx-phone__number">{{ state.number }}</small>
+			<small v-if="state.match" class="freepbx-phone__match">
+				{{ __("Matched on the last {0} digits", [state.matchDigits]) }}
+			</small>
+			<span class="freepbx-phone__status" :class="{ 'freepbx-phone__ended': ended }">{{ timer || status }}</span>
+		</div>
+
+		<div class="freepbx-phone__controls">
 			<template v-if="ringing">
-				<button class="freepbx-softphone__hang-up" @click="phone.decline()">{{ __("Decline") }}</button>
-				<button class="freepbx-softphone__answer" @click="phone.answer()">{{ __("Answer") }}</button>
+				<button class="freepbx-phone__text-button freepbx-phone__green" @click="phone.answer()">
+					<span v-html="icons.phone" />{{ __("Accept") }}
+				</button>
+				<button class="freepbx-phone__text-button freepbx-phone__red" @click="phone.decline()">
+					<span class="freepbx-phone__hang-up-icon" v-html="icons.phone" />{{ __("Reject") }}
+				</button>
 			</template>
-			<button v-else-if="!ended" class="freepbx-softphone__hang-up" @click="phone.hangUp()">
-				{{ __("Hang up") }}
+			<template v-else-if="connected">
+				<button
+					class="freepbx-phone__round"
+					:class="{ 'freepbx-phone__red': micOff }"
+					:title="micTitle"
+					:aria-pressed="micOff"
+					@click="phone.toggleMute()"
+					v-html="micOff ? icons.micOff : icons.mic"
+				/>
+				<button class="freepbx-phone__round freepbx-phone__red freepbx-phone__hang-up-icon" :title="__('Hang up')" @click="phone.hangUp()" v-html="icons.phone" />
+			</template>
+			<button v-else-if="!ended" class="freepbx-phone__text-button freepbx-phone__red" @click="phone.hangUp()">
+				<span class="freepbx-phone__hang-up-icon" v-html="icons.phone" />{{ __("Cancel") }}
 			</button>
 		</div>
+		<p v-if="connected && state.micBlocked" class="freepbx-phone__warning">
+			{{ __("Your microphone stopped. Click the microphone to turn it back on.") }}
+		</p>
 	</section>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref } from "vue";
+import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { getCallerLabel } from "../softphone/caller";
 import { ENDED_LABELS, isFinal } from "../softphone/status";
+import { icons } from "./icons";
 
 const props = defineProps({ phone: Object, state: Object, useHere: Function });
 
@@ -35,95 +92,261 @@ const now = ref(Date.now());
 const ticker = setInterval(() => (now.value = Date.now()), 1000);
 onBeforeUnmount(() => clearInterval(ticker));
 
+const minimized = ref(false);
+watch(
+	() => props.state.phase,
+	(phase) => phase === "incoming" && (minimized.value = false),
+);
+
 const ended = computed(() => isFinal(props.state.status));
 const ringing = computed(() => props.state.phase === "incoming" && !ended.value);
-const caller = computed(() => getCallerLabel(props.state.callerName, props.state.number, props.state.match?.title));
+const connected = computed(() => props.state.status === "In Progress");
+const micOff = computed(() => props.state.muted || props.state.micBlocked);
+const micTitle = computed(() => (micOff.value ? __("Unmute") : __("Mute")));
+const caller = computed(
+	() => getCallerLabel(props.state.callerName, props.state.number, props.state.match?.title) || __("Unknown"),
+);
 
-const label = computed(() => {
-	const status = props.state.status;
-	if (ended.value) return __(ENDED_LABELS[status]);
-	if (ringing.value) return __("Incoming call");
-	if (status === "In Progress") return __("On call");
-	if (status === "Ringing") return __("Ringing");
-	return __("Calling");
+const status = computed(() => {
+	const value = props.state.status;
+	if (ended.value) return __(ENDED_LABELS[value]);
+	if (ringing.value) return __("Incoming call...");
+	if (value === "Ringing") return __("Ringing...");
+	if (value === "In Progress") return "";
+	return __("Calling...");
 });
 
 const timer = computed(() => {
-	if (!props.state.connectedAt) return "";
+	if (!connected.value || !props.state.connectedAt) return "";
 	const seconds = Math.max(0, Math.floor((now.value - props.state.connectedAt) / 1000));
-	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+	return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 });
+
+// Dragging by the top of the card, kept inside the window.
+const drag = reactive({ left: null, top: null });
+const position = computed(() => (drag.left === null ? {} : { left: `${drag.left}px`, top: `${drag.top}px`, right: "auto", bottom: "auto" }));
+
+function startDrag(event) {
+	if (event.target.closest("button")) return;
+	const card = event.currentTarget.parentElement.getBoundingClientRect();
+	const offsetX = event.clientX - card.left;
+	const offsetY = event.clientY - card.top;
+	const move = (moveEvent) => {
+		drag.left = Math.min(Math.max(0, moveEvent.clientX - offsetX), window.innerWidth - card.width);
+		drag.top = Math.min(Math.max(0, moveEvent.clientY - offsetY), window.innerHeight - card.height);
+	};
+	const stop = () => {
+		window.removeEventListener("pointermove", move);
+		window.removeEventListener("pointerup", stop);
+	};
+	window.addEventListener("pointermove", move);
+	window.addEventListener("pointerup", stop);
+}
 </script>
 
 <style scoped>
-.freepbx-softphone {
+.freepbx-phone {
 	position: fixed;
 	right: 16px;
 	bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 	z-index: 1030;
-	width: 340px;
-	max-width: calc(100% - 32px);
-	overflow: hidden;
-	background: var(--card-bg);
-	color: var(--text-color);
-	border: 1px solid var(--border-color);
+	background: var(--gray-900);
+	color: var(--gray-100);
+	border: 1px solid var(--gray-700);
 	border-radius: var(--border-radius-lg);
-	box-shadow: var(--shadow-xl);
+	box-shadow: var(--shadow-2xl);
+	user-select: none;
 }
-.freepbx-softphone__header {
-	display: flex;
-	flex-direction: column;
-	padding: 14px 16px;
-	background: var(--bg-green);
-	color: var(--text-on-green);
+.freepbx-phone :deep(svg) {
+	width: 16px;
+	height: 16px;
 }
-.freepbx-softphone__header strong {
-	font-size: var(--text-xl);
-}
-.freepbx-softphone__timer {
-	font-variant-numeric: tabular-nums;
-	min-height: 1.2em;
-}
-.freepbx-softphone__match {
-	margin: 14px 16px 0;
-	font-size: var(--text-sm);
-	color: var(--text-muted);
-}
-.freepbx-softphone__body {
-	display: flex;
-	gap: 8px;
-	padding: 14px 16px;
-}
-.freepbx-softphone__body:empty {
-	display: none;
-}
-.freepbx-softphone--notice {
+.freepbx-phone--pill {
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	padding: 10px 12px 10px 16px;
+	gap: 10px;
+	max-width: calc(100% - 32px);
+	padding: 6px 8px 6px 10px;
+	cursor: pointer;
+	font-size: var(--text-base);
 }
-.freepbx-softphone--notice button {
-	flex: none;
-	padding-inline: 16px;
+.freepbx-phone__pill-name {
+	max-width: 140px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 500;
 }
-.freepbx-softphone--notice p {
-	flex: 1;
+.freepbx-phone--popup {
+	display: flex;
+	flex-direction: column;
+	width: 240px;
+	padding: 16px;
+}
+.freepbx-phone__drag {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	cursor: move;
+	text-align: center;
+}
+.freepbx-phone__window-buttons {
+	display: flex;
+	gap: 6px;
+	align-self: flex-end;
+	margin-bottom: 4px;
+}
+.freepbx-phone__window-buttons button {
+	display: grid;
+	place-items: center;
+	padding: 2px;
+	border: 0;
+	background: none;
+	color: var(--gray-400);
+}
+.freepbx-phone__avatar {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 96px;
+	height: 96px;
+	margin-bottom: 8px;
+	border-radius: 50%;
+	background: var(--gray-800);
+	color: var(--gray-400);
+}
+.freepbx-phone__avatar :deep(svg) {
+	width: 40px;
+	height: 40px;
+}
+.freepbx-phone__avatar--small {
+	width: 20px;
+	height: 20px;
 	margin: 0;
-	color: var(--text-muted);
 }
-.freepbx-softphone__answer,
-.freepbx-softphone__hang-up {
-	flex: 1;
-	padding: 10px;
-	font-weight: 600;
+.freepbx-phone__avatar--small :deep(svg) {
+	width: 12px;
+	height: 12px;
+}
+.freepbx-phone__avatar--ringing::before,
+.freepbx-phone__avatar--ringing::after {
+	content: "";
+	position: absolute;
+	inset: -10px;
+	border: 1px solid var(--green-500);
+	border-radius: 50%;
+	animation: freepbx-pulse 1s linear infinite;
+}
+.freepbx-phone__avatar--ringing::after {
+	animation-delay: 0.3s;
+}
+.freepbx-phone__name {
+	font-size: var(--text-2xl);
+	font-weight: 500;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+.freepbx-phone__number,
+.freepbx-phone__match {
+	color: var(--gray-500);
+	font-size: var(--text-sm);
+}
+.freepbx-phone__match {
+	font-size: var(--text-xs);
+}
+.freepbx-phone__status {
+	margin: 4px 0;
+	min-height: 1.4em;
+	font-variant-numeric: tabular-nums;
+}
+.freepbx-phone__timer {
+	min-width: 40px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+.freepbx-phone__ended {
+	color: var(--red-400);
+	animation: freepbx-blink 1s ease-in-out 6;
+}
+.freepbx-phone__controls {
+	display: flex;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 8px;
+}
+.freepbx-phone__round {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--gray-700);
+	color: var(--gray-50);
+}
+.freepbx-phone__round--small {
+	width: 24px;
+	height: 24px;
+}
+.freepbx-phone__round--small :deep(svg) {
+	width: 12px;
+	height: 12px;
+}
+.freepbx-phone__text-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
 	border: 0;
 	border-radius: var(--border-radius-md);
-	background: var(--bg-red);
-	color: var(--text-on-red);
+	color: var(--gray-50);
+	font-weight: 500;
 }
-.freepbx-softphone__answer {
-	background: var(--bg-green);
-	color: var(--text-on-green);
+.freepbx-phone__text-button span {
+	display: inline-grid;
+}
+.freepbx-phone__green {
+	background: var(--green-600);
+	color: var(--gray-50);
+}
+.freepbx-phone__red {
+	background: var(--red-600);
+	color: var(--gray-50);
+}
+.freepbx-phone__hang-up-icon :deep(svg),
+.freepbx-phone__hang-up-icon:deep(svg) {
+	transform: rotate(135deg);
+}
+.freepbx-phone__warning {
+	margin: 10px 0 0;
+	color: var(--red-300);
+	font-size: var(--text-xs);
+	text-align: center;
+}
+@keyframes freepbx-pulse {
+	0% {
+		transform: scale(0.5);
+		opacity: 0;
+	}
+	50% {
+		transform: scale(1);
+		opacity: 1;
+	}
+	100% {
+		transform: scale(1.3);
+		opacity: 0;
+	}
+}
+@keyframes freepbx-blink {
+	50% {
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.freepbx-phone * {
+		animation: none !important;
+	}
 }
 </style>

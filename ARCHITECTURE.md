@@ -138,6 +138,8 @@ freepbx/
 │   │       ├── softphone-on-call-light.webp
 │   │       ├── softphone-other-tab-dark.webp
 │   │       ├── softphone-other-tab-light.webp
+│   │       ├── tel-link-confirm-dark.webp
+│   │       ├── tel-link-confirm-light.webp
 │   │       ├── telephony-agent-form-dark.webp
 │   │       └── telephony-agent-form-light.webp
 │   ├── introduction/
@@ -166,7 +168,8 @@ freepbx/
 │   │   ├── v0_2/
 │   │   │   ├── __init__.py
 │   │   │   ├── move_agents_to_freepbx_telephony_agent.py
-│   │   │   └── remove_crm_agent_fields.py
+│   │   │   ├── remove_crm_agent_fields.py
+│   │   │   └── set_confirm_before_calling.py
 │   │   └── __init__.py
 │   ├── public/
 │   │   ├── css/

@@ -46,7 +46,7 @@ export function getAudioProblems(report) {
 	const problems = [];
 	if (!report.track) problems.push("The browser is not sending a microphone track.");
 	else if (report.track.readyState !== "live") problems.push("The microphone track has ended.");
-	else if (report.track.muted || !report.track.enabled) problems.push("The microphone is muted by the browser or the computer.");
+	else if (report.track.muted || !report.track.enabled) problems.push("The microphone is muted by the browser or the computer. Click the microphone on the card to turn it back on.");
 	if (["recvonly", "inactive"].includes(report.direction)) problems.push(`The call only receives audio (${report.direction}).`);
 	if (["sendonly", "inactive"].includes(report.remoteSdpDirection)) problems.push(`The PBX answered ${report.remoteSdpDirection}, so it does not take our audio.`);
 	if (!problems.length && !report.packetsSent) problems.push("No audio packets have left the browser.");

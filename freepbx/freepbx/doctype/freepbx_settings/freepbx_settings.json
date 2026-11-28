@@ -14,7 +14,8 @@
   "column_break_dialing",
   "national_prefix",
   "international_prefix",
-  "match_digits"
+  "match_digits",
+  "confirm_before_calling"
  ],
  "fields": [
   {
@@ -86,12 +87,19 @@
    "fieldtype": "Int",
    "label": "Match Digits",
    "non_negative": 1
+  },
+  {
+   "default": "1",
+   "description": "Ask \"Call this number?\" before a click on a phone number or call icon starts a call.",
+   "fieldname": "confirm_before_calling",
+   "fieldtype": "Check",
+   "label": "Confirm Before Calling"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-28 15:10:00.000000",
+ "modified": "2026-11-28 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "FreePBX",
  "name": "FreePBX Settings",

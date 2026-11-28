@@ -29,23 +29,23 @@ test.describe("answer an incoming call", () => {
 		await expect.poll(() => page.evaluate(() => window.freepbx?.softphone?.state.registered)).toBe(true);
 	});
 
-	test("Answer moves the card to the call", async ({ page, context }) => {
+	test("Accept moves the card to the call", async ({ page, context }) => {
 		const farEnd = await openFarEnd(context);
 		await callFrom(farEnd, extension);
 		const card = page.getByRole("region", { name: "Softphone" });
 		await expect(card).toContainText("Incoming call");
 		await expect(card.locator("strong")).toContainText("Sales:");
-		await card.getByRole("button", { name: "Answer" }).click();
-		await expect(card).toContainText("On call");
+		await card.getByRole("button", { name: "Accept" }).click();
+		await expect(card.getByRole("button", { name: "Hang up" })).toBeVisible();
 		await hangUpFarEnd(farEnd);
 		await expect.poll(() => getLastCallStatus(page)).toBe("Completed");
 	});
 
-	test("Decline writes Canceled", async ({ page, context }) => {
+	test("Reject writes Canceled", async ({ page, context }) => {
 		const farEnd = await openFarEnd(context);
 		await callFrom(farEnd, extension);
 		const card = page.getByRole("region", { name: "Softphone" });
-		await card.getByRole("button", { name: "Decline" }).click();
+		await card.getByRole("button", { name: "Reject" }).click();
 		await expect.poll(() => getLastCallStatus(page)).toBe("Canceled");
 	});
 

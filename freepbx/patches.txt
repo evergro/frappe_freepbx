@@ -6,3 +6,4 @@
 # Patches added in this section will be executed after doctypes are migrated
 freepbx.patches.v0_2.move_agents_to_freepbx_telephony_agent
 freepbx.patches.v0_2.remove_crm_agent_fields
+freepbx.patches.v0_2.set_confirm_before_calling

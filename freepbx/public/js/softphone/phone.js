@@ -20,6 +20,8 @@ export function createState() {
 		callerName: "", // caller ID name from the PBX, for example "Sales: 0825550142"
 		direction: "",
 		connectedAt: null,
+		muted: false, // the user muted the microphone
+		micBlocked: false, // the browser stopped the microphone; unmuting asks for it again
 		match: null, // { doctype, name, title } of the first person with this number
 		matchDigits: 9,
 		message: "",
@@ -141,6 +143,7 @@ export class Softphone {
 		clearTimeout(this.closeTimer);
 		Object.assign(this.state, { phase, status: direction === "Outgoing" ? "Queued" : "Ringing" });
 		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, match: null });
+		Object.assign(this.state, { muted: false, micBlocked: false });
 		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
 		this.callName = this.api
 			.startCall(number, direction)
@@ -182,6 +185,7 @@ export class Softphone {
 			this.answered = true;
 			Object.assign(this.state, { phase: "active", connectedAt: Date.now() });
 			this.attachRemoteAudio(session);
+			this.watchMicrophone(this.getAudioSender()?.track);
 			this.audioCheckTimer = setTimeout(() => this.checkAudio(), AUDIO_CHECK_AFTER_MS);
 			this.setStatus("In Progress");
 		} else if (sessionState === SessionState.Terminated) {
@@ -206,9 +210,13 @@ export class Softphone {
 		this.setStatus(status);
 		this.session = null;
 		if (this.remoteAudio) this.remoteAudio.srcObject = null;
-		this.closeTimer = setTimeout(() => {
-			Object.assign(this.state, createState(), { registered: this.state.registered, otherTab: this.state.otherTab });
-		}, CLOSE_AFTER_MS);
+		this.closeTimer = setTimeout(() => this.close(), CLOSE_AFTER_MS);
+	}
+
+	close() {
+		if (this.session) return;
+		clearTimeout(this.closeTimer);
+		Object.assign(this.state, createState(), { registered: this.state.registered, otherTab: this.state.otherTab });
 	}
 
 	// Updates are chained so they reach the server in order.
@@ -223,13 +231,51 @@ export class Softphone {
 		if (isFinal(next)) this.log(`Call ended: ${next}`);
 	}
 
+	getAudioSender() {
+		const peerConnection = this.session?.sessionDescriptionHandler?.peerConnection;
+		return peerConnection?.getSenders().find((sender) => sender.track?.kind === "audio");
+	}
+
+	// The browser can mute or end the microphone on its own (a device change, the computer
+	// muting input). Show it, so the user can unmute and get a fresh microphone.
+	watchMicrophone(track) {
+		if (!track) return;
+		const update = () => (this.state.micBlocked = track.muted || track.readyState === "ended");
+		track.addEventListener("mute", update);
+		track.addEventListener("unmute", update);
+		track.addEventListener("ended", update);
+		update();
+	}
+
+	async toggleMute() {
+		const sender = this.getAudioSender();
+		if (!sender) return;
+		if (this.state.micBlocked) return this.restoreMicrophone(sender);
+		this.state.muted = !this.state.muted;
+		sender.track.enabled = !this.state.muted;
+	}
+
+	async restoreMicrophone(sender) {
+		try {
+			const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+			const track = stream.getAudioTracks()[0];
+			const oldTrack = sender.track;
+			await sender.replaceTrack(track);
+			oldTrack?.stop();
+			this.state.muted = false;
+			this.watchMicrophone(track);
+		} catch (error) {
+			this.notify(`Could not turn the microphone back on: ${error.message}`);
+		}
+	}
+
 	// Logs what the browser sends and receives, and warns when the other side cannot hear us.
 	async checkAudio() {
 		const report = await getAudioReport(this.session);
 		if (!report) return null;
 		console.log("FreePBX: audio check", JSON.stringify(report));
 		const problems = getAudioProblems(report);
-		if (problems.length) {
+		if (problems.length && !this.state.micBlocked) {
 			console.warn("FreePBX: the other side may not hear you:", problems.join(" "));
 			this.notify(`The other side may not hear you. ${problems[0]}`);
 		}

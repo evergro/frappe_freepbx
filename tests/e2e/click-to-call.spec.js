@@ -22,10 +22,11 @@ test.describe("click to call a customer", () => {
 		needsPbx(test);
 		await expect.poll(() => page.evaluate(() => window.freepbx?.softphone?.state.registered)).toBe(true);
 		await page.locator('[data-fieldname="mobile_no"] .phone-btn').click();
+		await page.getByRole("button", { name: "Call", exact: true }).click();
 
 		const card = page.getByRole("region", { name: "Softphone" });
 		await expect(card.locator("strong")).toHaveText(customer);
-		await expect(card).toContainText("on the last 9 digits of");
+		await expect(card).toContainText("Matched on the last 9 digits");
 		await card.getByRole("button", { name: "Hang up" }).click();
 	});
 });
