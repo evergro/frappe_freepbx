@@ -58,3 +58,17 @@ class TestFreePBXTelephonyAgent(FrappeTestCase):
 			self.assertFalse(frappe.has_permission("FreePBX Telephony Agent", doc="other@freepbx.test"))
 		finally:
 			frappe.set_user("Administrator")
+
+	def test_adds_role_to_user_holding_a_missing_role(self):
+		user = make_user("stale-role@freepbx.test")
+		frappe.get_doc(
+			{
+				"doctype": "Has Role",
+				"parent": user,
+				"parenttype": "User",
+				"parentfield": "roles",
+				"role": "Removed App Role",
+			}
+		).db_insert()
+		make_agent(user, "9306")
+		self.assertIn(AGENT_ROLE, frappe.get_roles(user))

@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime, time_diff_in_seconds
 
+from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
+
 STATUS_RANK = {
 	"Initiated": 0,
 	"Queued": 0,
@@ -18,17 +20,9 @@ STATUS_RANK = {
 TERMINAL = {"Completed", "Failed", "Busy", "No Answer", "Canceled"}
 
 
-def _get_agent():
-	"""The logged-in user's own CRM Telephony Agent, or None."""
-	user = frappe.session.user
-	if not frappe.db.exists("CRM Telephony Agent", user):
-		return None
-	return frappe.get_doc("CRM Telephony Agent", user)
-
-
 def _require_agent():
-	agent = _get_agent()
-	if not agent or not agent.get("freepbx_extension"):
+	agent = get_session_agent()
+	if not agent:
 		frappe.throw(_("No FreePBX extension is set for your user."), frappe.PermissionError)
 	return agent
 
@@ -40,36 +34,6 @@ def _clean_number(number: str) -> str:
 
 
 @frappe.whitelist(methods=["POST"])
-def get_sip_config():
-	"""Connection details for the *calling user's own* extension only."""
-	settings = frappe.get_single("FreePBX Settings")
-	if not settings.enabled:
-		return {"configured": False}
-
-	agent = _get_agent()
-	if not agent:
-		return {"configured": False}
-
-	extension = (agent.get("freepbx_extension") or "").strip()
-	password = agent.get_password("freepbx_password", raise_exception=False)
-	if not (extension and password):
-		return {"configured": False}
-
-	return {
-		"configured": True,
-		"domain": settings.pbx_domain,
-		"wss_url": settings.wss_url or f"wss://{settings.pbx_domain}:8089/ws",
-		"stun": (settings.stun_server or "").strip(),
-		"extension": extension,
-		"password": password,
-		"display_name": frappe.db.get_value("User", frappe.session.user, "full_name") or extension,
-		"country_code": settings.country_code or "",
-		"national_prefix": settings.national_prefix or "",
-		"international_prefix": settings.international_prefix or "",
-	}
-
-
-@frappe.whitelist(methods=["POST"])
 def create_call_log(number: str, direction: str):
 	"""Create the CRM Call Log for a call that is starting. Returns its name."""
 	agent = _require_agent()
@@ -77,7 +41,7 @@ def create_call_log(number: str, direction: str):
 		frappe.throw(_("Invalid call direction"))
 
 	remote = _clean_number(number)
-	extension = agent.freepbx_extension
+	extension = agent.extension
 	outgoing = direction == "Outgoing"
 	user = frappe.session.user
 

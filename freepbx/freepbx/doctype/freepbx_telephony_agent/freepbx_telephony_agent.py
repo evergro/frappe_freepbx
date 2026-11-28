@@ -32,6 +32,8 @@ class FreePBXTelephonyAgent(Document):
 			return
 		user = frappe.get_doc("User", self.user)
 		user.flags.ignore_permissions = True
+		# Old users can hold roles from uninstalled apps, which would fail link validation.
+		user.flags.ignore_links = True
 		user.add_roles(AGENT_ROLE)
 
 
@@ -49,3 +51,9 @@ def get_permission_query_conditions(user: str | None = None) -> str:
 def has_permission(doc, ptype: str = "read", user: str | None = None) -> bool:
 	user = user or frappe.session.user
 	return is_manager(user) or doc.user == user
+
+
+def get_session_agent():
+	"""The session user's own enabled agent, or None."""
+	name = frappe.db.exists("FreePBX Telephony Agent", {"user": frappe.session.user, "enabled": 1})
+	return frappe.get_doc("FreePBX Telephony Agent", name) if name else None
