@@ -35,6 +35,13 @@ def update_call(call_id: str, status: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
+def save_wrap_up(call_id: str, notes: str = "", outcome: str | None = None) -> dict:
+	"""Notes and outcome for a call the user was on."""
+	call = call_log.get_call_for_user(call_id, frappe.session.user)
+	return call_log.save_wrap_up(call, notes, outcome)
+
+
+@frappe.whitelist(methods=["POST"])
 def create_call_log(number: str, direction: str) -> str:
 	"""The CRM fork's method: always a CRM Call Log, linked to its CRM lead or deal."""
 	call = call_log.start_call(_require_agent(), number, direction, doctype=CRM_CALL_LOG)

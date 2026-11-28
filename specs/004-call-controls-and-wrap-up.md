@@ -1,7 +1,7 @@
 # Call controls and wrap-up
 
 Date: 2026-11-28
-Status: **Draft.**
+Status: **In progress.**
 
 ## Problem
 
@@ -26,6 +26,11 @@ After spec 002 a user can talk and hang up, nothing more. They cannot mute, hold
 | 6 | Add task | Follows the screen the user is on (decided 2026-11-28). In Desk: a **ToDo** assigned to the user, referencing the matched person (or the **Call Log** when nobody matched). On `/crm`: a **CRM Task** assigned to the user, linked to the matched CRM Lead or CRM Deal when there is one. On a CRM-only site it is always a **CRM Task**. One method, `freepbx.api.call_log.add_task(call_id, title, due_date)`, picks the doctype |
 | 7 | Wrap-up method | `freepbx.api.call_log.save_wrap_up(call_id, outcome, notes)` checks the user was on the call, then writes `summary` and `type_of_call` itself. ERPNext's `add_call_summary_and_call_type` is not reused because it saves the summary as a Comment, not in `summary` |
 | 8 | Skipping wrap-up | Closing the card without saving keeps the call, with no outcome. The phone panel (006) shows it as **No outcome** so it can be filled later |
+| 9 | Outcome list in the card | `get_sip_config` returns `call_types`, read on the server. **Telephony Call Type** is readable only by System Manager, so this avoids a new permission row and a second request. A type added in Desk shows after the next page load |
+| 10 | Which calls get the after-call screen | Only answered calls. A missed, declined, cancelled or busy call shows its result for 3 seconds and closes, as in spec 002 |
+| 11 | Notes while typing | Saved 2 seconds after the user stops typing, through `save_wrap_up` with an empty outcome, which keeps any outcome already saved. Closing the card or a new call saves unsaved notes first |
+| 12 | Notes without ERPNext | On a **CRM Call Log** the notes go in an **FCRM Note** linked from `note`, the way CRM stores call notes. There is no outcome list, because **Telephony Call Type** is an ERPNext doctype |
+| 13 | Card above dialogs | The card's z-index is 2010, above Frappe's dialogs (2000). Before, an open dialog covered the card, so staff could not press **Accept** or **Save and close** |
 
 ## Data
 
@@ -36,6 +41,13 @@ Writes `summary` and `type_of_call` on **Call Log**, creates **ToDo** or **CRM T
 ### Phase 0: check the PBX
 
 - Check extension 305's DTMF mode (`rfc4733` or `info`) and that music on hold is set, read only.
+
+Results on 2026-11-28: not run. This server has no access to the PBX, so you run these on the PBX (read only):
+
+| Check | Command | Expected |
+| :--- | :--- | :--- |
+| DTMF mode | `asterisk -rx 'pjsip show endpoint 305' \| grep -E 'dtmf_mode\|moh_suggest'` | `dtmf_mode : rfc4733` (FreePBX's default). `info` means decision 3 must send SIP INFO instead |
+| Music on hold | `asterisk -rx 'moh show classes'` | A `default` class with files |
 
 ### Phase 1: notes and the after-call screen
 
@@ -74,3 +86,5 @@ None. Answered on 2026-11-28: The outcome is not required. A call without one sh
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
 - 2026-11-28: **Add task** makes a CRM Task on `/crm` and a ToDo in Desk.
 - 2026-11-28: Open question answered: The outcome is not required. A call without one shows as **No outcome** in the phone panel.
+- 2026-11-28: Phase 0 not run: this server cannot reach the PBX shell. The commands are in Phase 0. Phase 2 builds on the defaults (RFC 4733 and the `default` music class) and is checked when you run them.
+- 2026-11-28: Phase 1 done. `save_wrap_up` (service and API), the four **Telephony Call Type** records in `after_migrate`, `call_types` in `get_sip_config`. The card: a notes box while connected, saved as the user types, and the `wrap` phase with **Call ended · 4 min 12 s**, the outcome list, the notes and **Save and close**. 6 backend tests (both fields saved, notes keep the outcome, a user not on the call is refused, an unknown outcome is refused, the outcome list, the FCRM Note on a CRM Call Log), 5 Vitest tests on the wrap-up, and `tests/e2e/wrap-up.spec.js` (needs `FREEPBX_E2E_WSS`). Checked in the browser with a test user and the PBX blocked: notes typed during the call reached `summary`, then picking **Schedule confirmed** and **Save and close** wrote `type_of_call` and closed the card; the outcome shows on the **Calls** tab row. New guide `docs/guides/after-a-call.md`. Differs from plan: decisions 9 to 13 added. Not done by hand: a real call to 302 (needs the PBX).

@@ -45,7 +45,7 @@
 			<strong class="freepbx-phone__name">{{ caller }}</strong>
 			<small v-if="state.party" class="freepbx-phone__party">{{ __(state.party.doctype) }}: {{ state.party.name }}</small>
 			<small class="freepbx-phone__number">{{ state.number }}</small>
-			<span class="freepbx-phone__status" :class="{ 'freepbx-phone__ended': ended }">{{ timer || status }}</span>
+			<span class="freepbx-phone__status" :class="{ 'freepbx-phone__ended': ended && !wrapping }">{{ timer || status }}</span>
 		</div>
 
 		<div class="freepbx-phone__controls">
@@ -75,6 +75,24 @@
 		<p v-if="connected && state.micBlocked" class="freepbx-phone__warning">
 			{{ __("Your microphone stopped. Click the microphone to turn it back on.") }}
 		</p>
+
+		<div v-if="connected || wrapping" class="freepbx-phone__wrap-up">
+			<select v-if="wrapping && phone.callTypes.length" v-model="state.outcome" class="freepbx-phone__field" :aria-label="__('Call outcome')">
+				<option value="">{{ __("Outcome") }}</option>
+				<option v-for="callType in phone.callTypes" :key="callType" :value="callType">{{ __(callType) }}</option>
+			</select>
+			<textarea
+				class="freepbx-phone__field"
+				rows="3"
+				:value="state.notes"
+				:placeholder="wrapping ? __('Anything to add to the notes?') : __('Notes for this call')"
+				:aria-label="__('Notes')"
+				@input="phone.setNotes($event.target.value)"
+			/>
+			<button v-if="wrapping" class="freepbx-phone__text-button freepbx-phone__primary" @click="phone.saveAndClose()">
+				{{ __("Save and close") }}
+			</button>
+		</div>
 	</section>
 </template>
 
@@ -97,6 +115,7 @@ watch(
 );
 
 const ended = computed(() => isFinal(props.state.status));
+const wrapping = computed(() => props.state.phase === "wrap");
 const ringing = computed(() => props.state.phase === "incoming" && !ended.value);
 const connected = computed(() => props.state.status === "In Progress");
 const micOff = computed(() => props.state.muted || props.state.micBlocked);
@@ -107,11 +126,19 @@ const caller = computed(
 
 const status = computed(() => {
 	const value = props.state.status;
+	if (wrapping.value) return `${__("Call ended")} · ${callLength.value}`;
 	if (ended.value) return __(ENDED_LABELS[value]);
 	if (ringing.value) return __("Incoming call...");
 	if (value === "Ringing") return __("Ringing...");
 	if (value === "In Progress") return "";
 	return __("Calling...");
+});
+
+const callLength = computed(() => {
+	const { connectedAt, endedAt } = props.state;
+	const seconds = connectedAt && endedAt ? Math.round((endedAt - connectedAt) / 1000) : 0;
+	const minutes = Math.floor(seconds / 60);
+	return minutes ? __("{0} min {1} s", [minutes, seconds % 60]) : __("{0} s", [seconds]);
 });
 
 const timer = computed(() => {
@@ -147,7 +174,7 @@ function startDrag(event) {
 	position: fixed;
 	right: 16px;
 	bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-	z-index: 1030;
+	z-index: 2010;
 	background: var(--gray-900);
 	color: var(--gray-100);
 	border: 1px solid var(--gray-700);
@@ -317,6 +344,31 @@ function startDrag(event) {
 .freepbx-phone__hang-up-icon :deep(svg),
 .freepbx-phone__hang-up-icon:deep(svg) {
 	transform: rotate(135deg);
+}
+.freepbx-phone__wrap-up {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 12px;
+}
+.freepbx-phone__field {
+	width: 100%;
+	padding: 6px 8px;
+	border: 1px solid var(--gray-700);
+	border-radius: var(--border-radius-md);
+	background: var(--gray-800);
+	color: var(--gray-100);
+	font-size: var(--text-sm);
+	user-select: text;
+	resize: vertical;
+}
+.freepbx-phone__field::placeholder {
+	color: var(--gray-500);
+}
+.freepbx-phone__primary {
+	justify-content: center;
+	background: var(--gray-100);
+	color: var(--gray-900);
 }
 .freepbx-phone__warning {
 	margin: 10px 0 0;

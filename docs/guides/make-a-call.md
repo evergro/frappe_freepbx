@@ -49,5 +49,6 @@ Every call writes an ERPNext **Call Log** with you in **Employee User Id**, the 
 
 ## 4. Related pages
 
+- [After a call](after-a-call.md)
 - [Set up an extension](set-up-an-extension.md)
 - [API methods](../reference/api.md)

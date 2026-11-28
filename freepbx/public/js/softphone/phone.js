@@ -9,17 +9,21 @@ import { startRingback, startRingtone, stopTones, unlockAudio } from "./tones";
 
 const CLOSE_AFTER_MS = 3000;
 const AUDIO_CHECK_AFTER_MS = 5000;
+const NOTES_SAVE_AFTER_MS = 2000;
 
 export function createState() {
 	return {
 		registered: false,
-		phase: "idle", // idle | incoming | active (wrap comes in spec 004)
+		phase: "idle", // idle | incoming | active | wrap (after an answered call)
 		otherTab: false, // another tab holds the phone (decision 6)
 		status: "", // record status: Queued, Ringing, In Progress, Completed …
 		number: "",
 		callerName: "", // caller ID name from the PBX, for example "Sales: 0825550142"
 		direction: "",
 		connectedAt: null,
+		endedAt: null,
+		notes: "", // saved to the call record while the user types (spec 004 decision 4)
+		outcome: "", // a Telephony Call Type, picked after the call
 		muted: false, // the user muted the microphone
 		micBlocked: false, // the browser stopped the microphone; unmuting asks for it again
 		contact: null, // { doctype, name, title }: the person with this number
@@ -35,6 +39,10 @@ export class Softphone {
 		this.notify = notify;
 		this.session = null;
 		this.callName = Promise.resolve(null);
+	}
+
+	get callTypes() {
+		return this.config?.call_types || [];
 	}
 
 	async start() {
@@ -141,9 +149,10 @@ export class Softphone {
 
 	beginCall(session, number, direction, phase) {
 		clearTimeout(this.closeTimer);
+		this.flushNotes();
 		Object.assign(this.state, { phase, status: direction === "Outgoing" ? "Queued" : "Ringing" });
 		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, contact: null, party: null });
-		Object.assign(this.state, { muted: false, micBlocked: false });
+		Object.assign(this.state, { muted: false, micBlocked: false, endedAt: null, notes: "", outcome: "" });
 		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
 		this.callName = this.api
 			.startCall(number, direction)
@@ -209,13 +218,17 @@ export class Softphone {
 		clearTimeout(this.audioCheckTimer);
 		this.setStatus(status);
 		this.session = null;
+		this.state.endedAt = Date.now();
 		if (this.remoteAudio) this.remoteAudio.srcObject = null;
-		this.closeTimer = setTimeout(() => this.close(), CLOSE_AFTER_MS);
+		if (this.answered) this.state.phase = "wrap";
+		else this.closeTimer = setTimeout(() => this.close(), CLOSE_AFTER_MS);
 	}
 
+	// Closing without Save and close keeps the call and its notes, with no outcome (decision 8).
 	close() {
 		if (this.session) return;
 		clearTimeout(this.closeTimer);
+		this.flushNotes();
 		Object.assign(this.state, createState(), { registered: this.state.registered, otherTab: this.state.otherTab });
 	}
 
@@ -229,6 +242,37 @@ export class Softphone {
 			return name;
 		});
 		if (isFinal(next)) this.log(`Call ended: ${next}`);
+	}
+
+	setNotes(notes) {
+		this.state.notes = notes;
+		this.notesDirty = true;
+		clearTimeout(this.notesTimer);
+		this.notesTimer = setTimeout(() => this.flushNotes(), NOTES_SAVE_AFTER_MS);
+	}
+
+	flushNotes() {
+		if (this.notesDirty) this.saveWrapUp().catch((error) => this.log(`Could not save the notes: ${error.message}`));
+	}
+
+	// Chained after the status updates, so the record exists before its notes are saved.
+	saveWrapUp() {
+		clearTimeout(this.notesTimer);
+		this.notesDirty = false;
+		const { notes, outcome } = this.state;
+		const previous = this.callName;
+		const saving = previous.then((name) => name && this.api.saveWrapUp(name, notes, outcome));
+		this.callName = saving.catch(() => {}).then(() => previous);
+		return saving;
+	}
+
+	async saveAndClose() {
+		try {
+			await this.saveWrapUp();
+			this.close();
+		} catch (error) {
+			this.notify(`Could not save the call: ${error.message}`);
+		}
 	}
 
 	getAudioSender() {

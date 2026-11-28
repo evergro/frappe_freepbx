@@ -55,6 +55,14 @@ Added by `freepbx/install.py` on every migrate, only when ERPNext is installed, 
 | `custom_calls_tab` | Tab Break **Calls**, the last tab. Hidden until the record is saved |
 | `custom_calls_html` | HTML field the form script `public/js/desk/calls_tab.js` draws the calls into |
 
+## Records
+
+Added by `freepbx/install.py` on every migrate, only when ERPNext is installed. Staff can add more in Desk at **Telephony Call Type** > **New**, and they show in the outcome list after the next page load.
+
+| Doctype | Records | Used for |
+| :--- | :--- | :--- |
+| **Telephony Call Type** | **Quote requested**, **Schedule confirmed**, **Needs a call back**, **No action** | The outcome picked after a call, saved in `type_of_call` on **Call Log** |
+
 ## Property setters
 
 Added by `freepbx/install.py` on every migrate, only when CRM is installed.

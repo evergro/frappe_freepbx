@@ -40,5 +40,6 @@ The **Call Log** starts as **Ringing**. **Accept** makes it **In Progress**, the
 
 ## 5. Related pages
 
+- [After a call](after-a-call.md)
 - [Make a call](make-a-call.md)
 - [Set up an extension](set-up-an-extension.md)
