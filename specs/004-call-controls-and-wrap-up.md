@@ -1,7 +1,7 @@
 # Call controls and wrap-up
 
 Date: 2026-11-28
-Status: **Done** (2026-11-28), apart from Phase 0 and the hand checks that need the PBX, listed in Progress.
+Status: **Done** (2026-11-28).
 
 ## Problem
 
@@ -97,3 +97,4 @@ None. Answered on 2026-11-28: The outcome is not required. A call without one sh
 - 2026-11-28: Phase 3 done. `freepbx/services/tasks.py` and `freepbx.api.call_log.add_task`: a **ToDo** for the user referencing the matched person (decision 15), or a **CRM Task** next to a **CRM Call Log**. The card has **Add task** under the notes, with a title, an optional due date and the toast **Task added to …**. 6 backend tests (the ToDo references the matched Customer and is allocated to the user, an unmatched call gets the **Call Log**, the title is escaped, a user not on the call and an empty title are refused, the **CRM Task** and its permission) and 2 Vitest tests. Checked in the browser with the test user: a call to the demo supplier's number, **Add task** with **Send the quote for the back lawn** and 1 December, showed **Task added to Lawn Pro Equipment (test)** and the ToDo at the top of the user's **ToDo** list, referencing the Supplier. Differs from plan: decisions 14 to 17; the toast was hidden behind the card after decision 13, fixed by lifting Frappe's alerts.
 - 2026-11-28: Changes from your check (decision 18): round **Add task** button, **Notes** label, key tones, and keyboard digits on the keypad. Vitest checks the tone plays only for a sent key. Checked in the browser: a click on 5 and the keyboard's 1 and # each sent the digit and started a two-tone sound, a 7 typed in **Notes** went into the notes and not to the keypad. Screenshots retaken.
 - Still to check by hand, with the PBX: (1) Phase 0's two read-only commands; (2) call 302, type a note, hang up, pick **Schedule confirmed**, **Save and close**, and see the outcome on the **Call Log** and the **Calls** tab; (3) on a call to 302, mute (302 hears nothing), hold (302 hears music), and the keypad on a PBX menu; (4) **Add task** on that call shows in your **ToDo** list. Or run `yarn e2e` with the variables in `tests/e2e/README.md` for the wrap-up test.
+- 2026-11-28: Checked by the user on a real call: notes and outcome, mute, hold, keypad with tones and keyboard digits, and **Add task** all work. The keypad working on the PBX menu confirms Phase 0's DTMF mode. Done.
