@@ -25,6 +25,7 @@ export function createState() {
 		notes: "", // saved to the call record while the user types (spec 004 decision 4)
 		outcome: "", // a Telephony Call Type, picked after the call
 		muted: false, // the user muted the microphone
+		held: false, // the caller is on hold and hears the PBX's music
 		micBlocked: false, // the browser stopped the microphone; unmuting asks for it again
 		contact: null, // { doctype, name, title }: the person with this number
 		party: null, // { doctype, name, title }: the Customer, Supplier or Lead they belong to
@@ -152,7 +153,7 @@ export class Softphone {
 		this.flushNotes();
 		Object.assign(this.state, { phase, status: direction === "Outgoing" ? "Queued" : "Ringing" });
 		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, contact: null, party: null });
-		Object.assign(this.state, { muted: false, micBlocked: false, endedAt: null, notes: "", outcome: "" });
+		Object.assign(this.state, { muted: false, held: false, micBlocked: false, endedAt: null, notes: "", outcome: "" });
 		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
 		this.callName = this.api
 			.startCall(number, direction)
@@ -218,7 +219,7 @@ export class Softphone {
 		clearTimeout(this.audioCheckTimer);
 		this.setStatus(status);
 		this.session = null;
-		this.state.endedAt = Date.now();
+		Object.assign(this.state, { endedAt: Date.now(), muted: false, held: false });
 		if (this.remoteAudio) this.remoteAudio.srcObject = null;
 		if (this.answered) this.state.phase = "wrap";
 		else this.closeTimer = setTimeout(() => this.close(), CLOSE_AFTER_MS);
@@ -296,7 +297,48 @@ export class Softphone {
 		if (!sender) return;
 		if (this.state.micBlocked) return this.restoreMicrophone(sender);
 		this.state.muted = !this.state.muted;
-		sender.track.enabled = !this.state.muted;
+		this.applyHoldAndMute();
+	}
+
+	// Hold is a re-INVITE with a sendonly offer, so the PBX plays music to the caller (decision 2).
+	// The flag changes only when the PBX accepts, so the card never shows a hold that did not happen.
+	async toggleHold() {
+		const session = this.session;
+		if (session?.state !== SessionState.Established || this.holdPending) return;
+		const hold = !this.state.held;
+		this.holdPending = true;
+		session.sessionDescriptionHandlerOptionsReInvite = { ...session.sessionDescriptionHandlerOptionsReInvite, hold };
+		try {
+			await new Promise((resolve, reject) => {
+				const onReject = (response) => reject(new Error(response.message.reasonPhrase));
+				session.invite({ requestDelegate: { onAccept: resolve, onReject } }).catch(reject);
+			});
+			if (session !== this.session) return;
+			this.state.held = hold;
+			this.applyHoldAndMute();
+		} catch (error) {
+			session.sessionDescriptionHandlerOptionsReInvite = { ...session.sessionDescriptionHandlerOptionsReInvite, hold: !hold };
+			this.notify(hold ? `Could not put the caller on hold: ${error.message}` : `Could not take the caller off hold: ${error.message}`);
+		} finally {
+			this.holdPending = false;
+		}
+	}
+
+	// While on hold we neither send nor play audio, as SIP.js's own SessionManager does.
+	applyHoldAndMute() {
+		const peerConnection = this.session?.sessionDescriptionHandler?.peerConnection;
+		if (!peerConnection) return;
+		const { held, muted } = this.state;
+		peerConnection.getSenders().forEach((sender) => sender.track && (sender.track.enabled = !held && !muted));
+		peerConnection.getReceivers().forEach((receiver) => receiver.track && (receiver.track.enabled = !held));
+	}
+
+	// Menu digits go as RFC 4733 telephone events in the audio stream (decision 3).
+	sendDigit(digit) {
+		if (!/^[0-9*#]$/.test(digit) || this.state.status !== "In Progress") return false;
+		const sent = this.session?.sessionDescriptionHandler?.sendDtmf(digit);
+		if (!sent) this.notify("Could not send the tone.");
+		return Boolean(sent);
 	}
 
 	async restoreMicrophone(sender) {
@@ -307,6 +349,7 @@ export class Softphone {
 			await sender.replaceTrack(track);
 			oldTrack?.stop();
 			this.state.muted = false;
+			this.applyHoldAndMute();
 			this.watchMicrophone(track);
 		} catch (error) {
 			this.notify(`Could not turn the microphone back on: ${error.message}`);

@@ -11,7 +11,7 @@ function makePhone(track) {
 	const sender = { track, replaceTrack: vi.fn(async (next) => (sender.track = next)) };
 	const notify = vi.fn();
 	const phone = new Softphone({ api: {}, state: createState(), notify });
-	phone.session = { sessionDescriptionHandler: { peerConnection: { getSenders: () => [sender] } } };
+	phone.session = { sessionDescriptionHandler: { peerConnection: { getSenders: () => [sender], getReceivers: () => [] } } };
 	phone.watchMicrophone(track);
 	return { phone, sender, notify };
 }

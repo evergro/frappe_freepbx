@@ -125,6 +125,7 @@ freepbx/
 │   ├── guides/
 │   │   ├── after-a-call.md
 │   │   ├── calls-tab.md
+│   │   ├── during-a-call.md
 │   │   ├── make-a-call.md
 │   │   ├── set-up-an-extension.md
 │   │   └── take-a-call.md
@@ -140,8 +141,8 @@ freepbx/
 │   │       ├── softphone-incoming-light.webp
 │   │       ├── softphone-matched-customer-dark.webp
 │   │       ├── softphone-matched-customer-light.webp
-│   │       ├── softphone-on-call-dark.webp
-│   │       ├── softphone-on-call-light.webp
+│   │       ├── softphone-on-hold-dark.webp
+│   │       ├── softphone-on-hold-light.webp
 │   │       ├── softphone-other-tab-dark.webp
 │   │       ├── softphone-other-tab-light.webp
 │   │       ├── tel-link-confirm-dark.webp

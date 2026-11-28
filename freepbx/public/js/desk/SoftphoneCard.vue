@@ -32,6 +32,7 @@
 	<section
 		v-else-if="state.phase !== 'idle'"
 		class="freepbx-phone freepbx-phone--popup"
+		:class="{ 'freepbx-phone--held': state.held }"
 		:style="position"
 		role="region"
 		:aria-label="__('Softphone')"
@@ -66,11 +67,30 @@
 					@click="phone.toggleMute()"
 					v-html="micOff ? icons.micOff : icons.mic"
 				/>
+				<button
+					class="freepbx-phone__round"
+					:class="{ 'freepbx-phone__amber': state.held }"
+					:title="state.held ? __('Resume') : __('Hold')"
+					:aria-pressed="state.held"
+					@click="phone.toggleHold()"
+					v-html="state.held ? icons.play : icons.pause"
+				/>
+				<button
+					class="freepbx-phone__round"
+					:class="{ 'freepbx-phone__pressed': keypadOpen }"
+					:title="__('Keypad')"
+					:aria-pressed="keypadOpen"
+					@click="keypadOpen = !keypadOpen"
+					v-html="icons.keypad"
+				/>
 				<button class="freepbx-phone__round freepbx-phone__red freepbx-phone__hang-up-icon" :title="__('Hang up')" @click="phone.hangUp()" v-html="icons.phone" />
 			</template>
 			<button v-else-if="!ended" class="freepbx-phone__text-button freepbx-phone__red" @click="phone.hangUp()">
 				<span class="freepbx-phone__hang-up-icon" v-html="icons.phone" />{{ __("Cancel") }}
 			</button>
+		</div>
+		<div v-if="connected && keypadOpen" class="freepbx-phone__keypad" role="group" :aria-label="__('Keypad')">
+			<button v-for="key in keys" :key="key" @click="phone.sendDigit(key)">{{ key }}</button>
 		</div>
 		<p v-if="connected && state.micBlocked" class="freepbx-phone__warning">
 			{{ __("Your microphone stopped. Click the microphone to turn it back on.") }}
@@ -109,6 +129,8 @@ const ticker = setInterval(() => (now.value = Date.now()), 1000);
 onBeforeUnmount(() => clearInterval(ticker));
 
 const minimized = ref(false);
+const keypadOpen = ref(false);
+const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 watch(
 	() => props.state.phase,
 	(phase) => phase === "incoming" && (minimized.value = false),
@@ -130,7 +152,7 @@ const status = computed(() => {
 	if (ended.value) return __(ENDED_LABELS[value]);
 	if (ringing.value) return __("Incoming call...");
 	if (value === "Ringing") return __("Ringing...");
-	if (value === "In Progress") return "";
+	if (value === "In Progress") return props.state.held ? __("On hold") : "";
 	return __("Calling...");
 });
 
@@ -141,8 +163,10 @@ const callLength = computed(() => {
 	return minutes ? __("{0} min {1} s", [minutes, seconds % 60]) : __("{0} s", [seconds]);
 });
 
+watch(connected, (isConnected) => isConnected || (keypadOpen.value = false));
+
 const timer = computed(() => {
-	if (!connected.value || !props.state.connectedAt) return "";
+	if (!connected.value || !props.state.connectedAt || props.state.held) return "";
 	const seconds = Math.max(0, Math.floor((now.value - props.state.connectedAt) / 1000));
 	return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 });
@@ -344,6 +368,40 @@ function startDrag(event) {
 .freepbx-phone__hang-up-icon :deep(svg),
 .freepbx-phone__hang-up-icon:deep(svg) {
 	transform: rotate(135deg);
+}
+.freepbx-phone--held .freepbx-phone__drag {
+	margin: -16px -16px 0;
+	padding: 16px;
+	border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+	background: var(--amber-500);
+	color: var(--gray-900);
+}
+.freepbx-phone--held .freepbx-phone__party,
+.freepbx-phone--held .freepbx-phone__number,
+.freepbx-phone--held .freepbx-phone__window-buttons button {
+	color: var(--gray-800);
+}
+.freepbx-phone__amber {
+	background: var(--amber-500);
+	color: var(--gray-900);
+}
+.freepbx-phone__pressed {
+	background: var(--gray-500);
+}
+.freepbx-phone__keypad {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 6px;
+	margin-top: 12px;
+}
+.freepbx-phone__keypad button {
+	padding: 6px 0;
+	border: 0;
+	border-radius: var(--border-radius-md);
+	background: var(--gray-800);
+	color: var(--gray-100);
+	font-size: var(--text-lg);
+	font-variant-numeric: tabular-nums;
 }
 .freepbx-phone__wrap-up {
 	display: flex;
