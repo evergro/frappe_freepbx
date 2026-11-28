@@ -8,6 +8,7 @@ import SoftphoneCard from "./desk/SoftphoneCard.vue";
 const api = {
 	startCall: (number, direction) => frappe.xcall("freepbx.api.call_log.start_call", { number, direction }),
 	updateCall: (call_id, status) => frappe.xcall("freepbx.api.call_log.update_call", { call_id, status }),
+	addTask: (call_id, title, due_date) => frappe.xcall("freepbx.api.call_log.add_task", { call_id, title, due_date: due_date || "" }),
 	saveWrapUp: (call_id, notes, outcome) => frappe.xcall("freepbx.api.call_log.save_wrap_up", { call_id, notes, outcome: outcome || "" }),
 };
 

@@ -25,11 +25,11 @@ Call a number from ERPNext Desk (`/app`) in the browser. You need a **FreePBX Te
 </picture>
 
 3. The phone opens at the bottom right with the person's name, the Customer, Supplier or Lead they belong to (for example **Customer: CUST-00042**), and the number. It shows **Calling...**, then **Ringing...**, then a timer once the other side answers. Click **Cancel** to stop a call that has not been answered.
-4. During the call, the buttons mute you, put the caller on hold, open the keypad and hang up, and the box under them takes your notes (see [During a call](during-a-call.md)). Drag the phone by its top, or click the minimise icon to shrink it to a bar.
+4. During the call, the buttons mute you, put the caller on hold, open the keypad and hang up, the box under them takes your notes, and **Add task** makes a task for you (see [During a call](during-a-call.md)). Drag the phone by its top, or click the minimise icon to shrink it to a bar.
 
 <picture>
   <source srcset="../images/guides/softphone-matched-customer-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-matched-customer-light.webp" alt="The dark phone card showing the contact Maria Botha (test), Supplier: Lawn Pro Equipment (test) under it, 0715550187, a timer at 01:14, round mute, hold, keypad and red hang up buttons, and a note about moving Thursday's cut to Friday">
+  <img src="../images/guides/softphone-matched-customer-light.webp" alt="The dark phone card showing the contact Maria Botha (test), Supplier: Lawn Pro Equipment (test) under it, 0715550187, a timer at 01:14, round mute, hold, keypad and red hang up buttons, a note about moving Thursday's cut to Friday, and an Add task button">
 </picture>
 
 If the microphone button turns red with **Your microphone stopped**, the browser or the computer stopped your microphone and the other side cannot hear you. Click the microphone button to turn it back on.

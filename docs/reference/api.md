@@ -63,6 +63,24 @@ Response: `{"name": ..., "notes": ..., "outcome": ...}`.
 await frappe.xcall("freepbx.api.call_log.save_wrap_up", { call_id, notes: "Thursday 9:00", outcome: "Schedule confirmed" });
 ```
 
+### add_task
+
+`freepbx.api.call_log.add_task(call_id, title, due_date=None)`
+
+Makes a task for the logged-in user from a call they were on. Next to a **Call Log** it is a **ToDo** allocated to the user, with the title as its description, referencing the first matched Customer, Supplier or Lead on the call's `links`, else the Contact, else the **Call Log** itself. Next to a **CRM Call Log** (a site without ERPNext) it is a **CRM Task** assigned to the user, linked to the call's CRM Lead or CRM Deal when it has one. POST. Only the user on the call or a **FreePBX Manager** may add one, others get `PermissionError`. An empty title fails with **Write what the task is.** A **CRM Task** also needs create permission on **CRM Task**.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `call_id` | string | The name returned by `start_call` |
+| `title` | string | What needs doing. Escaped before it goes in the ToDo description |
+| `due_date` | string | `YYYY-MM-DD`. Optional |
+
+Response: `{"doctype": "ToDo" or "CRM Task", "name": ..., "reference_title": ...}`. `reference_title` is the name of the linked person, or `null` when the task is linked to the call.
+
+```js
+const task = await frappe.xcall("freepbx.api.call_log.add_task", { call_id, title: "Send the quote", due_date: "2026-12-01" });
+```
+
 ### get_calls
 
 `freepbx.api.call_log.get_calls(doctype, name, limit=20, start=0)`

@@ -109,6 +109,15 @@
 				:aria-label="__('Notes')"
 				@input="phone.setNotes($event.target.value)"
 			/>
+			<form v-if="task.open" class="freepbx-phone__task" @submit.prevent="saveTask">
+				<input v-model="task.title" class="freepbx-phone__field" required :placeholder="__('What needs doing?')" :aria-label="__('Task')" />
+				<input v-model="task.dueDate" class="freepbx-phone__field" type="date" :aria-label="__('Due date')" />
+				<div class="freepbx-phone__row">
+					<button type="button" class="freepbx-phone__text-button freepbx-phone__secondary" @click="task.open = false">{{ __("Cancel") }}</button>
+					<button type="submit" class="freepbx-phone__text-button freepbx-phone__primary" :disabled="task.saving">{{ __("Add task") }}</button>
+				</div>
+			</form>
+			<button v-else class="freepbx-phone__text-button freepbx-phone__secondary" @click="task.open = true">{{ __("Add task") }}</button>
 			<button v-if="wrapping" class="freepbx-phone__text-button freepbx-phone__primary" @click="phone.saveAndClose()">
 				{{ __("Save and close") }}
 			</button>
@@ -130,6 +139,27 @@ onBeforeUnmount(() => clearInterval(ticker));
 
 const minimized = ref(false);
 const keypadOpen = ref(false);
+const task = reactive({ open: false, title: "", dueDate: "", saving: false });
+watch(
+	() => props.state.phase,
+	(phase) => phase === "idle" && Object.assign(task, { open: false, title: "", dueDate: "" }),
+);
+
+// A server error already shows Frappe's message, so the form only stays open to try again.
+async function saveTask() {
+	task.saving = true;
+	try {
+		const result = await props.phone.addTask(task.title, task.dueDate);
+		const message = result.reference_title ? __("Task added to {0}", [result.reference_title]) : __("Task added");
+		frappe.show_alert({ message, indicator: "green" }, 5);
+		Object.assign(task, { open: false, title: "", dueDate: "" });
+	} catch (error) {
+		if (error instanceof Error) frappe.show_alert({ message: __(error.message), indicator: "red" }, 5);
+	} finally {
+		task.saving = false;
+	}
+}
+
 const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 watch(
 	() => props.state.phase,
@@ -192,6 +222,14 @@ function startDrag(event) {
 	window.addEventListener("pointerup", stop);
 }
 </script>
+
+<style>
+/* The card sits above Frappe's dialogs (2000) so Accept is never covered. Frappe's alerts
+   (1050) must still show above the card, as the phone's own messages appear there. */
+#alert-container {
+	z-index: 2020;
+}
+</style>
 
 <style scoped>
 .freepbx-phone {
@@ -422,6 +460,20 @@ function startDrag(event) {
 }
 .freepbx-phone__field::placeholder {
 	color: var(--gray-500);
+}
+.freepbx-phone__task {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.freepbx-phone__row {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+.freepbx-phone__secondary {
+	justify-content: center;
+	background: var(--gray-700);
 }
 .freepbx-phone__primary {
 	justify-content: center;

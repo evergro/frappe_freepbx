@@ -1,7 +1,7 @@
 ---
 title: During a call
 ---
-The buttons on the phone while you talk: mute yourself, put the caller on hold, press menu digits and write notes. They work the same on a call you made and a call you took.
+The buttons on the phone while you talk: mute yourself, put the caller on hold, press menu digits, write notes and add a task. They work the same on a call you made and a call you took.
 
 ## 1. Before you start
 
@@ -20,7 +20,7 @@ The round buttons under the timer, from left to right:
 
 <picture>
   <source srcset="../images/guides/softphone-on-hold-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-on-hold-light.webp" alt="The phone card with an amber top showing Maria Botha (test), Supplier: Lawn Pro Equipment (test), 0715550187 and On hold, an amber play button among the round buttons, the keypad with keys 1 to 9, star, 0 and hash, and a note about moving Thursday's cut to Friday">
+  <img src="../images/guides/softphone-on-hold-light.webp" alt="The phone card with an amber top showing Maria Botha (test), Supplier: Lawn Pro Equipment (test), 0715550187 and On hold, an amber play button among the round buttons, the keypad with keys 1 to 9, star, 0 and hash, a note about moving Thursday's cut to Friday, and an Add task button">
 </picture>
 
 If the PBX does not accept the hold, the phone stays on the call and shows **Could not put the caller on hold:** with the reason. If a digit cannot be sent, it shows **Could not send the tone.**
@@ -34,7 +34,25 @@ While on hold you stay muted if you were muted before, and you stay on hold if y
 
 When the call ends you can add to them and pick the outcome (see [After a call](after-a-call.md)).
 
-## 4. Related pages
+## 4. Add a task
+
+Make a follow-up task for yourself without leaving the call, for example to send a quote.
+
+1. Click **Add task** under the notes. You can also do this after the call, before **Save and close**.
+2. Type what needs doing, for example **Send the quote for the back lawn**.
+3. Pick a due date if there is one.
+4. Click **Add task**. A message **Task added to** and the person's name shows, for example **Task added to Lawn Pro Equipment (test)**.
+
+<picture>
+  <source srcset="../images/guides/softphone-add-task-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../images/guides/softphone-add-task-light.webp" alt="The phone card on a call with Maria Botha (test), with the task Send the quote for the back lawn typed in, the due date 12/01/2026, and Cancel and Add task buttons">
+</picture>
+
+The task is a **ToDo** assigned to you. It shows in your **ToDo** list and on the record it is linked to: the Customer, Supplier or Lead the caller belongs to, else their Contact. When nobody in Frappe has the number, the task is linked to the call's **Call Log** and the message says only **Task added**.
+
+> **Note:** On a site without ERPNext the task is a CRM **CRM Task** instead, and you need the **Sales User** role to add one.
+
+## 5. Related pages
 
 - [After a call](after-a-call.md)
 - [Make a call](make-a-call.md)

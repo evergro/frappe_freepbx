@@ -267,6 +267,13 @@ export class Softphone {
 		return saving;
 	}
 
+	// Resolves to the new task, so the UI can say who it is for.
+	async addTask(title, dueDate) {
+		const name = await this.callName;
+		if (!name) throw new Error("The call was not saved, so the task cannot be linked to it.");
+		return this.api.addTask(name, title, dueDate);
+	}
+
 	async saveAndClose() {
 		try {
 			await this.saveWrapUp();

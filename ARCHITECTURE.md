@@ -57,9 +57,9 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 | Part | Where | What it does | Status |
 | :--- | :--- | :--- | :--- |
 | Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: CRM override, role fixtures, permission hooks, `app_include_js`, `doctype_js` for Customer and Supplier, `boot_session` (`freepbx/boot.py` sets `freepbx_has_phone`) |
-| API | `freepbx/api/softphone.py` (`get_sip_config`, which also lists the call outcomes), `freepbx/api/call_log.py` (`start_call`, `update_call`, `save_wrap_up`, `get_calls`; `create_call_log`, `update_call_log` on **CRM Call Log**). `freepbx/api/__init__.py` keeps the old paths for the CRM fork | Today (001). Call logs move to ERPNext **Call Log** in 002. Old paths removed in 011 |
+| API | `freepbx/api/softphone.py` (`get_sip_config`, which also lists the call outcomes), `freepbx/api/call_log.py` (`start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls`; `create_call_log`, `update_call_log` on **CRM Call Log**). `freepbx/api/__init__.py` keeps the old paths for the CRM fork | Today (001). Call logs move to ERPNext **Call Log** in 002. Old paths removed in 011 |
 | API (planned) | `freepbx/api/recording.py`, `classify.py` | Thin whitelisted methods | Planned 009, 010 |
-| Services | `freepbx/services/` | Today: `apps.py` (is ERPNext or CRM installed), `call_log.py` (create, link, check who may change it, advance, notes and outcome), `numbers.py` (last `match_digits` digits), `parties.py` (`find_parties`: number to Contact, Lead, Customer, Supplier), `calls_tab.py` (the tab's custom fields and `get_calls`). Planned: `mirror.py`, `cdr.py`, `classify.py` | Today (001, 002), planned 002 to 010 |
+| Services | `freepbx/services/` | Today: `apps.py` (is ERPNext or CRM installed), `call_log.py` (create, link, check who may change it, advance, notes and outcome), `numbers.py` (last `match_digits` digits), `parties.py` (`find_parties`: number to Contact, Lead, Customer, Supplier), `calls_tab.py` (the tab's custom fields and `get_calls`), `tasks.py` (**Add task**: a ToDo or a CRM Task). Planned: `mirror.py`, `cdr.py`, `classify.py` | Today (001, 002), planned 002 to 010 |
 | Install | `freepbx/install.py` | Adds the **FreePBX** select option to two CRM fields, only when CRM is installed. With ERPNext: the **Calls** tab fields, read on **Call Log** for agents, and the four starting **Telephony Call Type** records | Today. The CRM part is removed in 008 |
 | CRM page | `freepbx/www/crm.py` (planned) | Renders CRM's built HTML and adds our script | Planned 008 |
 
@@ -82,7 +82,8 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 | `Call Log` | ERPNext | The call record (planned). Links to Contact, Lead, Customer, Supplier through its `links` table |
 | `Telephony Call Type` | ERPNext | The call outcome picked after the call |
 | `CRM Call Log` | CRM | Today the call record. Planned: a mirror of Call Log (007) |
-| `ToDo` | Frappe | Assigns an unknown number to the user who took the call (010) |
+| `ToDo` | Frappe | **Add task** on a call (004). Planned: assigns an unknown number to the user who took the call (010) |
+| `CRM Task` | CRM | **Add task** on a site without ERPNext (004) |
 | `Contact`, `Lead`, `Customer`, `Supplier`, `CRM Lead`, `CRM Deal` | Frappe, ERPNext, CRM | The person on the other end |
 
 ### Edits to standard doctypes
@@ -96,7 +97,7 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 
 ### Whitelisted methods
 
-**Today:** `freepbx.api.softphone.get_sip_config`, `freepbx.api.call_log.start_call`, `update_call`, `save_wrap_up` and `get_calls`, `freepbx.api.call_log.create_call_log` and `update_call_log`, also at their old `freepbx.api.*` paths. `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag. **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
+**Today:** `freepbx.api.softphone.get_sip_config`, `freepbx.api.call_log.start_call`, `update_call`, `save_wrap_up`, `add_task` and `get_calls`, `freepbx.api.call_log.create_call_log` and `update_call_log`, also at their old `freepbx.api.*` paths. `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag. **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
 
 ### Scheduled jobs and doc events
 
@@ -135,6 +136,8 @@ freepbx/
 │   │       ├── calls-tab-light.webp
 │   │       ├── customer-call-icon-dark.webp
 │   │       ├── customer-call-icon-light.webp
+│   │       ├── softphone-add-task-dark.webp
+│   │       ├── softphone-add-task-light.webp
 │   │       ├── softphone-after-call-dark.webp
 │   │       ├── softphone-after-call-light.webp
 │   │       ├── softphone-incoming-dark.webp
@@ -191,7 +194,8 @@ freepbx/
 │   │   ├── call_log.py
 │   │   ├── calls_tab.py
 │   │   ├── numbers.py
-│   │   └── parties.py
+│   │   ├── parties.py
+│   │   └── tasks.py
 │   ├── templates/
 │   │   ├── includes/
 │   │   ├── pages/
@@ -205,7 +209,8 @@ freepbx/
 │   │   ├── test_move_agents.py
 │   │   ├── test_parties.py
 │   │   ├── test_remove_crm_agent_fields.py
-│   │   └── test_softphone.py
+│   │   ├── test_softphone.py
+│   │   └── test_tasks.py
 │   ├── www/
 │   ├── __init__.py
 │   ├── boot.py

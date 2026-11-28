@@ -72,3 +72,21 @@ describe("wrap-up", () => {
 		expect(api.saveWrapUp).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe("add task", () => {
+	it("adds the task to the call once its record exists", async () => {
+		const { phone, api } = makePhone();
+		api.addTask = vi.fn(async () => ({ name: "TODO-1", reference_title: "Thabo Nkosi" }));
+		const result = await phone.addTask("Send the quote", "2026-12-01");
+		expect(api.addTask).toHaveBeenCalledWith("CALL-1", "Send the quote", "2026-12-01");
+		expect(result.reference_title).toBe("Thabo Nkosi");
+	});
+
+	it("refuses when the call record could not be saved", async () => {
+		const { phone, api } = makePhone();
+		phone.callName = Promise.resolve(null);
+		api.addTask = vi.fn();
+		await expect(phone.addTask("Send the quote")).rejects.toThrow("The call was not saved");
+		expect(api.addTask).not.toHaveBeenCalled();
+	});
+});
