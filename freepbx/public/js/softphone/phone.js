@@ -2,11 +2,13 @@
 // It knows nothing about Desk or CRM. The UI passes in `state` (made reactive by the caller)
 // and `api` (server calls), so the same core runs on /app and, later, on /crm.
 import { Inviter, Registerer, RegistererState, SessionState, UserAgent } from "sip.js";
+import { getAudioProblems, getAudioReport } from "./audio_check";
 import { advanceStatus, getOutcome, isFinal } from "./status";
 import { isDialable, toDialString } from "./numbers";
 import { startRingback, startRingtone, stopTones, unlockAudio } from "./tones";
 
 const CLOSE_AFTER_MS = 3000;
+const AUDIO_CHECK_AFTER_MS = 5000;
 
 export function createState() {
 	return {
@@ -180,6 +182,7 @@ export class Softphone {
 			this.answered = true;
 			Object.assign(this.state, { phase: "active", connectedAt: Date.now() });
 			this.attachRemoteAudio(session);
+			this.audioCheckTimer = setTimeout(() => this.checkAudio(), AUDIO_CHECK_AFTER_MS);
 			this.setStatus("In Progress");
 		} else if (sessionState === SessionState.Terminated) {
 			const { answered, endedByUs, failureCode } = this;
@@ -199,6 +202,7 @@ export class Softphone {
 
 	finishCall(status) {
 		stopTones();
+		clearTimeout(this.audioCheckTimer);
 		this.setStatus(status);
 		this.session = null;
 		if (this.remoteAudio) this.remoteAudio.srcObject = null;
@@ -217,6 +221,19 @@ export class Softphone {
 			return name;
 		});
 		if (isFinal(next)) this.log(`Call ended: ${next}`);
+	}
+
+	// Logs what the browser sends and receives, and warns when the other side cannot hear us.
+	async checkAudio() {
+		const report = await getAudioReport(this.session);
+		if (!report) return null;
+		console.log("FreePBX: audio check", JSON.stringify(report));
+		const problems = getAudioProblems(report);
+		if (problems.length) {
+			console.warn("FreePBX: the other side may not hear you:", problems.join(" "));
+			this.notify(`The other side may not hear you. ${problems[0]}`);
+		}
+		return { report, problems };
 	}
 
 	attachRemoteAudio(session) {

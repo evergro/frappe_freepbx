@@ -28,7 +28,7 @@ freepbx.start_phone = async (config) => {
 	const app = createApp(SoftphoneCard, { phone, state, useHere });
 	app.config.globalProperties.__ = window.__;
 	app.mount(document.body.appendChild(document.createElement("div")));
-	freepbx.softphone = { call: (number) => phone.call(number), state };
+	freepbx.softphone = { call: (number) => phone.call(number), checkAudio: () => phone.checkAudio(), state };
 
 	if (lock.tryAcquire()) await hold();
 	else state.otherTab = true;
