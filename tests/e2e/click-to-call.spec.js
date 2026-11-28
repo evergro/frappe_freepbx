@@ -25,7 +25,7 @@ test.describe("click to call a customer", () => {
 		await page.getByRole("button", { name: "Call", exact: true }).click();
 
 		const card = page.getByRole("region", { name: "Softphone" });
-		await expect(card.locator("strong")).toHaveText(customer);
+		await expect(card).toContainText(`Customer: ${customer}`);
 		await card.getByRole("button", { name: "Hang up" }).click();
 	});
 });

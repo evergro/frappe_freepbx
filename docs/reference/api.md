@@ -30,7 +30,7 @@ Creates the call record for a call that is starting: an ERPNext **Call Log** whe
 | `number` | string | The other person's number. Cleaned to digits and `+*#()-. `, at most 20 characters |
 | `direction` | `"Incoming"` or `"Outgoing"` | Anything else fails with **Invalid call direction** |
 
-Response: `{"name": ..., "match": {"doctype", "name", "title"} or null, "match_digits": 9}`. Every Contact, Lead, Customer and Supplier whose number ends in the same `match_digits` digits is added to the **Call Log** `links`. `match` is the first one, in the order Customer, Supplier, Lead, Contact.
+Response: `{"name": ..., "contact": {"doctype", "name", "title"} or null, "party": {...} or null, "match_digits": 9}`. Every Contact, Lead, Customer and Supplier whose number ends in the same `match_digits` digits is added to the **Call Log** `links`. `contact` is the first matching Contact (the person). `party` is the first Customer, Supplier or Lead, in that order.
 
 ### update_call
 

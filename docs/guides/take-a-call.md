@@ -16,10 +16,10 @@ Answer a call to your extension in ERPNext Desk (`/app`). You need a **FreePBX T
 
 <picture>
   <source srcset="../images/guides/softphone-incoming-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-incoming-light.webp" alt="The dark phone card with a pulsing avatar, Sales: Thabo Nkosi (demo), 0825559871, Incoming call..., and Accept and Reject buttons">
+  <img src="../images/guides/softphone-incoming-light.webp" alt="The dark phone card with a pulsing avatar, Sales: Maria Botha (test), Supplier: Lawn Pro Equipment (test), 0715550187, Incoming call..., and Accept and Reject buttons">
 </picture>
 
-The caller line keeps the name the PBX sends before a colon, such as **Sales:** for a ring group, and puts the matched person's name after it. When nobody in Frappe has the number, it shows the number.
+The caller line keeps the name the PBX sends before a colon, such as **Sales:** for a ring group, and puts the person's name after it. Under it is the Customer, Supplier or Lead they belong to, with its ID, for example **Supplier: Lawn Pro Equipment**, so you know who is calling and from where. When nobody in Frappe has the number, it shows the number.
 
 If you are already on a call, a second caller hears busy.
 

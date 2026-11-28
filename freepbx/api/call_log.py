@@ -24,7 +24,7 @@ def start_call(number: str, direction: str) -> dict:
 	if call.doctype == "Call Log":
 		call_log.link_parties(call, parties)
 	call.insert(ignore_permissions=True)
-	return {"name": call.name, "match": parties[0] if parties else None, "match_digits": get_match_digits()}
+	return {"name": call.name, **call_log.get_caller(parties), "match_digits": get_match_digits()}
 
 
 @frappe.whitelist(methods=["POST"])

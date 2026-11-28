@@ -55,6 +55,14 @@ def start_call(agent, number: str, direction: str, doctype: str | None = None):
 	return call
 
 
+def get_caller(parties: list[dict]) -> dict:
+	"""Who is on the other end: the person (Contact) and the record they belong to, so staff
+	see both the name and the Customer, Supplier or Lead ID."""
+	contact = next((party for party in parties if party["doctype"] == "Contact"), None)
+	party = next((party for party in parties if party["doctype"] != "Contact"), None)
+	return {"contact": contact, "party": party}
+
+
 def link_parties(call, parties: list[dict]):
 	"""Link the call to everyone with this number, so it shows on each timeline."""
 	for party in parties:
