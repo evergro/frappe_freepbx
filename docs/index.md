@@ -1,0 +1,24 @@
+---
+title: FreePBX for Frappe docs
+---
+The FreePBX app lets Evergro staff call and answer customers, suppliers and leads from the browser through our FreePBX phone system, and keeps every call in Frappe linked to the right person.
+
+## Start here
+
+| If you want to | Read |
+| :--- | :--- |
+| Know what the app is and who uses it | [What is the FreePBX app](introduction/what-is-the-app.md) |
+| Understand how a browser call reaches the PBX and the database | [How a call works](introduction/how-it-works.md) |
+| Give a user an extension | [Set up an extension](guides/set-up-an-extension.md) |
+| Run it on your computer | [Run it locally](development/run-locally.md) |
+| Make your first change | [First contribution](development/first-contribution.md) |
+| Look up an API method | [API methods](reference/api.md) |
+| Look up a doctype or field | [Doctypes and fields](reference/doctypes.md) |
+
+Guides for each screen (make a call, take a call, transfer, the **Calls** tab) are added to [`guides/`](guides/) as each spec is built.
+
+## Related pages
+
+- [`AGENTS.md`](../AGENTS.md): rules for this app
+- [`ARCHITECTURE.md`](../ARCHITECTURE.md): how it is built
+- [`specs/`](../specs/README.md): what is planned, in build order

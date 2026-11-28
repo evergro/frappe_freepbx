@@ -1,0 +1,77 @@
+# Desk softphone
+
+Date: 2026-11-28
+Status: **Draft.**
+
+## Problem
+
+The softphone exists only inside the CRM fork (`FreePBXCallUI.vue`). Staff working in ERPNext Desk cannot call a customer or supplier, and cannot answer a call, without opening CRM.
+
+## Goal
+
+- A user with a **FreePBX Telephony** record opens `/app`, and the browser registers their extension.
+- They click the call icon next to any phone number in Desk and the call starts in a softphone card at the bottom right.
+- An incoming call shows the card with the caller's name, for example **Sales: Thabo Nkosi**, and **Decline** and **Answer**.
+- Every call writes an ERPNext **Call Log** linked to the person, with the user in `employee_user_id`.
+
+## Decisions
+
+| # | Decision | Choice |
+| :--- | :--- | :--- |
+| 1 | Where the code lives | `freepbx/public/js/softphone/` holds the SIP.js user agent, the call state machine (`idle`, `incoming`, `active`, `wrap`) and the ringtones, with no Desk or CRM code. `freepbx/public/js/desk/` draws the card. Spec 008 reuses the core on `/crm` |
+| 2 | Port, not rewrite | Port the logic from the fork's `FreePBXCallUI.vue` and `freepbxTones.js` (commit `c407d394` on `evergro/crm` branch `freepbx`) into plain JS modules. Keep what already works: registration, ringing tones, the number cleaning rules |
+| 3 | UI library | The card is a small Vue 3 component mounted on `document.body`, using Frappe's own CSS variables so it follows the Desk light and dark theme. No colour is hard-coded |
+| 4 | Loading | `app_include_js = "softphone.bundle.js"`. The bundle does nothing until `get_sip_config` says `configured: true`, so users without an extension pay one request |
+| 5 | Click to call | Set `frappe.phone_call.handler` so ERPNext's own phone field icon calls our softphone. Without ERPNext there is no icon, and the dialer in the phone panel (006) is the way in |
+| 6 | One tab | The first tab registers. Other tabs see the lock in `localStorage` and show **Phone is open in another tab** with a **Use here** button, so the extension does not register twice |
+| 7 | Call record | `freepbx.services.call_log` writes **Call Log** when ERPNext is installed, else **CRM Call Log**. The status only moves forward (the `STATUS_RANK` rule in today's `api.py`). Times come from the server clock |
+| 8 | Matching | `freepbx.services.numbers.get_match_key(number)` keeps the last `match_digits` digits. `freepbx.services.parties.find_parties(number)` returns the Contact, Lead, Customer and Supplier with that key. The card shows the first match and **Matched … on the last 9 digits of …** |
+| 9 | Caller name | Use the PBX caller ID name prefix (for example `Sales:` from a ring group) and replace the number after it with the matched name |
+
+## Data
+
+Writes **Call Log**. Reads **FreePBX Telephony**, **FreePBX Settings**, Contact, Lead, Customer, Supplier. Adds `match_digits` to **FreePBX Settings**.
+
+## Phases
+
+### Phase 0: check the site
+
+- Confirm creating an incoming **Call Log** with `medium = 305` shows no ERPNext popup (no Employee has that number).
+- Confirm ERPNext's phone field icon appears on **Customer** > **Mobile No** once `frappe.phone_call.handler` is set in the console.
+- Record which SIP.js version the fork uses, and whether it is bundled or loaded from a CDN.
+
+### Phase 1: register and call an extension
+
+- Build: the softphone core, `softphone.bundle.js`, the card in its `active` state with a timer and **Hang up**, `get_sip_config` from the new path, `start_call` and `update_call` writing **Call Log**.
+- Check automatically: Vitest on the state machine (no going back from `Completed`) and on number cleaning (`+27 82 555 0142` dials `0825550142`). Backend tests on `start_call` and `update_call` permissions: a user who was not on the call gets `PermissionError`.
+- Check by hand: as the user with extension 305, open `/app`, run `freepbx.softphone.call("302")` in the console. Extension 302 rings, the card shows the timer, hang up, and a **Call Log** shows status **Completed** and a duration.
+
+### Phase 2: click to call a customer
+
+- Build: `frappe.phone_call.handler`, matching on the last 9 digits, links on the **Call Log**.
+- Check automatically: a test that `find_parties("+27825550142")` finds a Customer whose contact has `082 555 0142`. Playwright: open a Customer, click the call icon, the card opens with the customer's name.
+- Check by hand: call a test customer's mobile. The **Call Log** links to the Customer and its Contact, and shows on the Customer's timeline.
+
+### Phase 3: answer an incoming call
+
+- Build: the `incoming` state with **Decline** and **Answer**, ringtone, caller name from decision 9.
+- Check automatically: Playwright with a second SIP.js client calling 305. **Answer** moves the card to `active`, **Decline** writes status **Canceled**, no answer in 30 seconds writes **No Answer**.
+- Check by hand: call 305 from a desk phone. The card shows the caller's name, rings, and answering gives two-way audio.
+
+## Tests
+
+- Unit: number cleaning, match key, status order, permissions on every call log method.
+- Playwright: outgoing call from a Customer, incoming answered, incoming declined. Skipped when `FREEPBX_E2E_WSS` is not set.
+
+## Out of scope
+
+- Mute, hold, keypad, notes and the after-call screen (spec 004).
+- Transfer (spec 005). The navbar phone panel (spec 006). CRM (spec 008).
+
+## Open questions
+
+1. Should incoming calls ring in every open Desk tab or only the registered one? Default: only the registered tab, decision 6.
+
+## Progress
+
+- 2026-11-28: Spec written.

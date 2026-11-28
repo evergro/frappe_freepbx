@@ -1,6 +1,8 @@
 # Frappe PBX
 ## Native FreePBX / Asterisk Telephony for Frappe CRM
 
+> **Where this is going:** the app is being merged with the planned `erpnext_telephony` so it works with ERPNext, CRM or both, without a CRM fork. Start with [`docs/index.md`](docs/index.md). Contributors and agents read [`AGENTS.md`](AGENTS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`specs/`](specs/README.md). This README describes the app as it works today.
+
 Frappe PBX integrates FreePBX/Asterisk telephony directly into Frappe CRM, allowing CRM agents to make and receive telephone calls from their browser without using a separate desktop or mobile softphone.
 
 It provides browser-based SIP calling using SIP.js and WebRTC over a secure WebSocket connection (WSS).
