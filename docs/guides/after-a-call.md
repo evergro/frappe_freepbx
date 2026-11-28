@@ -18,7 +18,7 @@ Save what came of a call when it ends, so the call history says why the call hap
 
 <picture>
   <source srcset="../images/guides/softphone-after-call-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-after-call-light.webp" alt="The dark phone card after a call with Maria Botha (test), Supplier: Lawn Pro Equipment (test), Call ended · 4 min 12 s, the outcome Schedule confirmed, a note about moving Thursday's cut to Friday morning, and a Save and close button">
+  <img src="../images/guides/softphone-after-call-light.webp" alt="The dark phone card after a call with Maria Botha (test), Supplier: Lawn Pro Equipment (test), Call ended · 4 min 12 s, the round add task button, the outcome Schedule confirmed, Notes with a note about moving Thursday's cut to Friday, and a Save and close button">
 </picture>
 
 If saving fails, the phone stays open and shows **Could not save the call:** with the reason. Try again, or copy your notes somewhere safe.

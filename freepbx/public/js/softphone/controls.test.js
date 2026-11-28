@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { SessionState } from "sip.js";
 import { createState, Softphone } from "./phone";
+import { playKeyTone } from "./tones";
+
+vi.mock("./tones", () => ({ playKeyTone: vi.fn(), startRingback: vi.fn(), startRingtone: vi.fn(), stopTones: vi.fn(), unlockAudio: vi.fn() }));
 
 function makePhone({ accept = true } = {}) {
 	const sendTrack = { enabled: true };
@@ -58,12 +61,14 @@ describe("keypad", () => {
 		const { phone, session } = makePhone();
 		expect(phone.sendDigit("1")).toBe(true);
 		expect(session.sessionDescriptionHandler.sendDtmf).toHaveBeenCalledWith("1");
+		expect(playKeyTone).toHaveBeenCalledWith("1");
 	});
 
 	it("ignores anything that is not a key on the keypad", () => {
 		const { phone, session } = makePhone();
 		expect(phone.sendDigit("A")).toBe(false);
 		expect(session.sessionDescriptionHandler.sendDtmf).not.toHaveBeenCalled();
+		expect(playKeyTone).not.toHaveBeenCalledWith("A");
 	});
 });
 

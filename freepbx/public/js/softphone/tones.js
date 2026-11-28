@@ -79,6 +79,23 @@ export function startRingtone() {
   })
 }
 
+// The standard DTMF pair for each key (low row tone, high column tone), the sound a phone
+// makes when a key is pressed, so the user hears that the press went through.
+const KEY_TONES = {
+  1: [697, 1209], 2: [697, 1336], 3: [697, 1477],
+  4: [770, 1209], 5: [770, 1336], 6: [770, 1477],
+  7: [852, 1209], 8: [852, 1336], 9: [852, 1477],
+  '*': [941, 1209], 0: [941, 1336], '#': [941, 1477],
+}
+
+export function playKeyTone(key) {
+  const frequencies = KEY_TONES[key]
+  if (!frequencies) return
+  const ctx = getContext()
+  ctx.resume().catch(() => {})
+  burst(frequencies, ctx.currentTime + 0.01, 0.15, 0.08)
+}
+
 export function stopTones() {
   clearTimeout(timer)
   timer = null

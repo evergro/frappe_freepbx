@@ -5,7 +5,7 @@ import { Inviter, Registerer, RegistererState, SessionState, UserAgent } from "s
 import { getAudioProblems, getAudioReport } from "./audio_check";
 import { advanceStatus, getOutcome, isFinal } from "./status";
 import { isDialable, toDialString } from "./numbers";
-import { startRingback, startRingtone, stopTones, unlockAudio } from "./tones";
+import { playKeyTone, startRingback, startRingtone, stopTones, unlockAudio } from "./tones";
 
 const CLOSE_AFTER_MS = 3000;
 const AUDIO_CHECK_AFTER_MS = 5000;
@@ -344,7 +344,8 @@ export class Softphone {
 	sendDigit(digit) {
 		if (!/^[0-9*#]$/.test(digit) || this.state.status !== "In Progress") return false;
 		const sent = this.session?.sessionDescriptionHandler?.sendDtmf(digit);
-		if (!sent) this.notify("Could not send the tone.");
+		if (sent) playKeyTone(digit);
+		else this.notify("Could not send the tone.");
 		return Boolean(sent);
 	}
 

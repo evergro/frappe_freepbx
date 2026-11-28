@@ -83,14 +83,36 @@
 					@click="keypadOpen = !keypadOpen"
 					v-html="icons.keypad"
 				/>
+				<button
+					class="freepbx-phone__round"
+					:class="{ 'freepbx-phone__pressed': task.open }"
+					:title="__('Add task')"
+					:aria-label="__('Add task')"
+					:aria-pressed="task.open"
+					@click="task.open = !task.open"
+					v-html="icons.addTask"
+				/>
 				<button class="freepbx-phone__round freepbx-phone__red freepbx-phone__hang-up-icon" :title="__('Hang up')" @click="phone.hangUp()" v-html="icons.phone" />
+			</template>
+			<template v-else-if="wrapping">
+				<button
+					class="freepbx-phone__round"
+					:class="{ 'freepbx-phone__pressed': task.open }"
+					:title="__('Add task')"
+					:aria-label="__('Add task')"
+					:aria-pressed="task.open"
+					@click="task.open = !task.open"
+					v-html="icons.addTask"
+				/>
 			</template>
 			<button v-else-if="!ended" class="freepbx-phone__text-button freepbx-phone__red" @click="phone.hangUp()">
 				<span class="freepbx-phone__hang-up-icon" v-html="icons.phone" />{{ __("Cancel") }}
 			</button>
 		</div>
 		<div v-if="connected && keypadOpen" class="freepbx-phone__keypad" role="group" :aria-label="__('Keypad')">
-			<button v-for="key in keys" :key="key" @click="phone.sendDigit(key)">{{ key }}</button>
+			<button v-for="key in keys" :key="key" :class="{ 'freepbx-phone__key--pressed': pressedKey === key }" @click="pressKey(key)">
+				{{ key }}
+			</button>
 		</div>
 		<p v-if="connected && state.micBlocked" class="freepbx-phone__warning">
 			{{ __("Your microphone stopped. Click the microphone to turn it back on.") }}
@@ -101,12 +123,13 @@
 				<option value="">{{ __("Outcome") }}</option>
 				<option v-for="callType in phone.callTypes" :key="callType" :value="callType">{{ __(callType) }}</option>
 			</select>
+			<label class="freepbx-phone__label" for="freepbx-phone-notes">{{ __("Notes") }}</label>
 			<textarea
+				id="freepbx-phone-notes"
 				class="freepbx-phone__field"
 				rows="3"
 				:value="state.notes"
 				:placeholder="wrapping ? __('Anything to add to the notes?') : __('Notes for this call')"
-				:aria-label="__('Notes')"
 				@input="phone.setNotes($event.target.value)"
 			/>
 			<form v-if="task.open" class="freepbx-phone__task" @submit.prevent="saveTask">
@@ -117,7 +140,6 @@
 					<button type="submit" class="freepbx-phone__text-button freepbx-phone__primary" :disabled="task.saving">{{ __("Add task") }}</button>
 				</div>
 			</form>
-			<button v-else class="freepbx-phone__text-button freepbx-phone__secondary" @click="task.open = true">{{ __("Add task") }}</button>
 			<button v-if="wrapping" class="freepbx-phone__text-button freepbx-phone__primary" @click="phone.saveAndClose()">
 				{{ __("Save and close") }}
 			</button>
@@ -161,6 +183,27 @@ async function saveTask() {
 }
 
 const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
+const pressedKey = ref(null);
+let pressedTimer = null;
+
+function pressKey(key) {
+	if (!props.phone.sendDigit(key)) return;
+	pressedKey.value = key;
+	clearTimeout(pressedTimer);
+	pressedTimer = setTimeout(() => (pressedKey.value = null), 150);
+}
+
+// While the keypad is open the computer's number keys, * and # press it too, except when
+// the user is typing in a field such as the notes.
+function onKeyDown(event) {
+	const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+	if (typing || event.ctrlKey || event.metaKey || event.altKey || !keys.includes(event.key)) return;
+	event.preventDefault();
+	pressKey(event.key);
+}
+
+watch(keypadOpen, (open) => (open ? window.addEventListener("keydown", onKeyDown) : window.removeEventListener("keydown", onKeyDown)));
+onBeforeUnmount(() => window.removeEventListener("keydown", onKeyDown));
 watch(
 	() => props.state.phase,
 	(phase) => phase === "incoming" && (minimized.value = false),
@@ -431,6 +474,15 @@ function startDrag(event) {
 	grid-template-columns: repeat(3, 1fr);
 	gap: 6px;
 	margin-top: 12px;
+}
+.freepbx-phone__label {
+	margin-bottom: -4px;
+	color: var(--gray-400);
+	font-size: var(--text-xs);
+	font-weight: 500;
+}
+.freepbx-phone__keypad .freepbx-phone__key--pressed {
+	background: var(--gray-600);
 }
 .freepbx-phone__keypad button {
 	padding: 6px 0;
