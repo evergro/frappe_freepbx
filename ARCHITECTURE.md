@@ -45,7 +45,7 @@ Scheduler (every 5 min) ── reads FreePBX CDR ──────────�
 
 | Layer | Where | What it does | Status |
 | :--- | :--- | :--- | :--- |
-| Softphone core | `freepbx/public/js/softphone/` | `phone.js` (SIP.js user agent, register, call, hang up, write the call record in order), `status.js` (status order, SIP result to status), `numbers.js` (dial string), `tones.js` (ringback, ringtone). No Desk or CRM code | Today (002 phase 1). Incoming calls in phase 3 |
+| Softphone core | `freepbx/public/js/softphone/` | `phone.js` (SIP.js user agent, register, call, hang up, write the call record in order), `status.js` (status order, SIP result to status), `numbers.js` (dial string), `caller.js` (caller line from the PBX name and the match), `tab_lock.js` (one tab holds the phone), `tones.js` (ringback, ringtone). No Desk or CRM code | Today (002) |
 | Desk UI | `freepbx/public/js/desk/` | `SoftphoneCard.vue`: the card at the bottom right. `mobile_call_button.js`: the call icon on Customer and Supplier **Mobile No** (`doctype_js`). Click to call elsewhere is ERPNext's own icon, through `frappe.phone_call.handler`. Later: navbar phone panel, **Calls** tab | Today (card), planned 002 to 006 |
 | CRM bridge | `freepbx/public/js/crm/` | Mounts the same softphone on `/crm` and points CRM's **Call** buttons at it | Planned 008 |
 | Bundles | `softphone.bundle.js` (every Desk page, through `app_include_js`, under 1 KB) asks `get_sip_config` once and, only for a user with an extension, loads `phone.bundle.js` (SIP.js, Vue, the card) with `frappe.require`. `crm_softphone.bundle.js` (CRM page) | Today (Desk). Planned 008 (CRM) |
@@ -124,15 +124,20 @@ freepbx/
 │   │   └── run-locally.md
 │   ├── guides/
 │   │   ├── make-a-call.md
-│   │   └── set-up-an-extension.md
+│   │   ├── set-up-an-extension.md
+│   │   └── take-a-call.md
 │   ├── images/
 │   │   └── guides/
 │   │       ├── customer-call-icon-dark.webp
 │   │       ├── customer-call-icon-light.webp
+│   │       ├── softphone-incoming-dark.webp
+│   │       ├── softphone-incoming-light.webp
 │   │       ├── softphone-matched-customer-dark.webp
 │   │       ├── softphone-matched-customer-light.webp
 │   │       ├── softphone-on-call-dark.webp
 │   │       ├── softphone-on-call-light.webp
+│   │       ├── softphone-other-tab-dark.webp
+│   │       ├── softphone-other-tab-light.webp
 │   │       ├── telephony-agent-form-dark.webp
 │   │       └── telephony-agent-form-light.webp
 │   ├── introduction/
@@ -218,7 +223,9 @@ freepbx/
 ├── tests/
 │   └── e2e/
 │       ├── click-to-call.spec.js
+│       ├── far_end.js
 │       ├── helpers.js
+│       ├── incoming-call.spec.js
 │       └── README.md
 ├── .editorconfig
 ├── .eslintrc

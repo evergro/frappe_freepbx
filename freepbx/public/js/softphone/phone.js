@@ -4,16 +4,18 @@
 import { Inviter, Registerer, RegistererState, SessionState, UserAgent } from "sip.js";
 import { advanceStatus, getOutcome, isFinal } from "./status";
 import { isDialable, toDialString } from "./numbers";
-import { startRingback, stopTones, unlockAudio } from "./tones";
+import { startRingback, startRingtone, stopTones, unlockAudio } from "./tones";
 
 const CLOSE_AFTER_MS = 3000;
 
 export function createState() {
 	return {
 		registered: false,
-		phase: "idle", // idle | active (incoming and wrap come in later phases)
+		phase: "idle", // idle | incoming | active (wrap comes in spec 004)
+		otherTab: false, // another tab holds the phone (decision 6)
 		status: "", // record status: Queued, Ringing, In Progress, Completed …
 		number: "",
+		callerName: "", // caller ID name from the PBX, for example "Sales: 0825550142"
 		direction: "",
 		connectedAt: null,
 		match: null, // { doctype, name, title } of the first person with this number
@@ -35,6 +37,7 @@ export class Softphone {
 		this.config = await this.api.getConfig();
 		if (!this.config?.configured) return false;
 
+		this.stopping = false;
 		unlockAudio();
 		this.remoteAudio = new Audio();
 		this.remoteAudio.autoplay = true;
@@ -63,13 +66,24 @@ export class Softphone {
 			},
 			logLevel: "warn",
 			delegate: {
+				onInvite: (invitation) => this.onInvite(invitation),
 				onConnect: () => this.registerer?.register().catch(() => {}),
 				onDisconnect: (error) => error && this.scheduleReconnect(),
 			},
 		};
 	}
 
+	async stop() {
+		this.stopping = true;
+		clearTimeout(this.reconnectTimer);
+		await this.registerer?.unregister().catch(() => {});
+		await this.userAgent?.stop().catch(() => {});
+		Object.assign(this, { userAgent: null, registerer: null });
+		this.state.registered = false;
+	}
+
 	scheduleReconnect(attempt = 0) {
+		if (this.stopping) return;
 		const delay = Math.min(30000, 2000 * 2 ** attempt);
 		clearTimeout(this.reconnectTimer);
 		this.reconnectTimer = setTimeout(() => {
@@ -80,13 +94,14 @@ export class Softphone {
 	async call(number) {
 		unlockAudio();
 		const dial = toDialString(number, this.config);
+		if (this.state.otherTab) return this.notify("The phone is open in another tab.");
 		if (!this.state.registered) return this.notify("The phone is not connected yet.");
 		if (this.session) return this.notify("You are already on a call.");
 		if (!isDialable(dial)) return this.notify(`This number cannot be dialed: ${number}`);
 
 		const target = UserAgent.makeURI(`sip:${dial}@${this.config.domain}`);
 		const inviter = new Inviter(this.userAgent, target, { ...this.getSessionOptions(), earlyMedia: true });
-		this.beginCall(inviter, number, "Outgoing");
+		this.beginCall(inviter, number, "Outgoing", "active");
 		try {
 			await inviter.invite({ requestDelegate: this.getInviteDelegate(inviter) });
 		} catch (error) {
@@ -95,9 +110,35 @@ export class Softphone {
 		}
 	}
 
-	beginCall(session, number, direction) {
+	onInvite(invitation) {
+		if (this.session) {
+			invitation.reject({ statusCode: 486 }).catch(() => {});
+			return;
+		}
+		const number = invitation.remoteIdentity?.uri?.user || "";
+		this.beginCall(invitation, number, "Incoming", "incoming");
+		this.state.callerName = invitation.remoteIdentity?.displayName || "";
+		startRingtone();
+	}
+
+	async answer() {
+		if (!this.session || this.state.phase !== "incoming") return;
+		stopTones();
+		try {
+			await this.session.accept(this.getSessionOptions());
+		} catch (error) {
+			this.notify(`Could not answer the call: ${error.message}`);
+		}
+	}
+
+	decline() {
+		if (this.state.phase === "incoming") this.hangUp();
+	}
+
+	beginCall(session, number, direction, phase) {
 		clearTimeout(this.closeTimer);
-		Object.assign(this.state, { phase: "active", status: "", number, direction, connectedAt: null, match: null });
+		Object.assign(this.state, { phase, status: direction === "Outgoing" ? "Queued" : "Ringing" });
+		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, match: null });
 		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
 		this.callName = this.api
 			.startCall(number, direction)
@@ -109,7 +150,6 @@ export class Softphone {
 				this.log(`Could not create the call log: ${error.message}`);
 				return null;
 			});
-		this.setStatus(direction === "Outgoing" ? "Queued" : "Ringing");
 		session.stateChange.addListener((sessionState) => this.onSessionState(session, sessionState));
 	}
 
@@ -138,7 +178,7 @@ export class Softphone {
 		if (sessionState === SessionState.Established) {
 			stopTones();
 			this.answered = true;
-			this.state.connectedAt = Date.now();
+			Object.assign(this.state, { phase: "active", connectedAt: Date.now() });
 			this.attachRemoteAudio(session);
 			this.setStatus("In Progress");
 		} else if (sessionState === SessionState.Terminated) {
@@ -163,7 +203,7 @@ export class Softphone {
 		this.session = null;
 		if (this.remoteAudio) this.remoteAudio.srcObject = null;
 		this.closeTimer = setTimeout(() => {
-			Object.assign(this.state, createState(), { registered: this.state.registered });
+			Object.assign(this.state, createState(), { registered: this.state.registered, otherTab: this.state.otherTab });
 		}, CLOSE_AFTER_MS);
 	}
 

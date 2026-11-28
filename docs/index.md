@@ -11,6 +11,7 @@ The FreePBX app lets Evergro staff call and answer customers, suppliers and lead
 | Understand how a browser call reaches the PBX and the database | [How a call works](introduction/how-it-works.md) |
 | Give a user an extension | [Set up an extension](guides/set-up-an-extension.md) |
 | Make a call from Desk | [Make a call](guides/make-a-call.md) |
+| Answer a call in Desk | [Take a call](guides/take-a-call.md) |
 | Run it on your computer | [Run it locally](development/run-locally.md) |
 | Make your first change | [First contribution](development/first-contribution.md) |
 | Look up an API method | [API methods](reference/api.md) |

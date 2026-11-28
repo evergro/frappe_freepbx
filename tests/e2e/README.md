@@ -7,10 +7,15 @@ Playwright tests against a running site. Each test skips itself when the setting
 | `FREEPBX_E2E_URL` | all | Site URL. Default `http://evergro.local:8000` |
 | `FREEPBX_E2E_USER`, `FREEPBX_E2E_PASSWORD` | all | A user with an enabled **FreePBX Telephony Agent** and read access to Customer |
 | `FREEPBX_E2E_CUSTOMER` | click to call | A Customer whose primary contact has a mobile number that is safe to ring |
-| `FREEPBX_E2E_WSS` | tests that make real calls | Any value. Set it only when the user's extension can register with the PBX |
+| `FREEPBX_E2E_WSS` | tests that make real calls | The PBX WebSocket, for example `wss://pbx.landscapers.evergro.co.za:8089/ws`. Set it only when the user's extension can register with the PBX |
+| `FREEPBX_E2E_DOMAIN` | incoming call | The PBX domain |
+| `FREEPBX_E2E_EXTENSION` | incoming call | The logged-in user's extension, which the far end calls |
+| `FREEPBX_E2E_CALLER_EXTENSION`, `FREEPBX_E2E_CALLER_PASSWORD` | incoming call | A second WebRTC extension that plays the caller. Its caller ID name shows as `Sales: <extension>` |
 
 ```sh
 FREEPBX_E2E_USER=... FREEPBX_E2E_PASSWORD=... FREEPBX_E2E_CUSTOMER="..." yarn e2e
 ```
 
-Chromium starts with a fake microphone, so no audio device is needed.
+Chromium starts with a fake microphone, so no audio device is needed. It treats the site URL as a secure origin, because the microphone needs one and a dev site is plain http. The far end of an incoming call is a second page running SIP.js straight from `node_modules`.
+
+The no-answer test waits up to 100 seconds for the PBX to stop ringing.
