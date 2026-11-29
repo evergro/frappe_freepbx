@@ -4,6 +4,7 @@ from frappe.custom.doctype.property_setter.property_setter import make_property_
 from freepbx.services.apps import is_crm_installed, is_erpnext_installed
 
 MEDIUM = "FreePBX"
+RECORDING_URL_LENGTH = 255
 
 
 def after_install():
@@ -33,6 +34,16 @@ def setup_erpnext():
 		add_permission("Call Log", "FreePBX Agent")
 
 	add_call_types()
+	lengthen_recording_url()
+
+
+def lengthen_recording_url():
+	"""A recording link names the call and the PBX file (spec 009 decision 8a), about 150
+	characters, longer than a Data field's 140. A longer column, not a custom field."""
+	if frappe.get_meta("Call Log").get_field("recording_url").length == RECORDING_URL_LENGTH:
+		return
+	make_property_setter("Call Log", "recording_url", "length", RECORDING_URL_LENGTH, "Int")
+	frappe.db.updatedb("Call Log")
 
 
 def add_call_types():

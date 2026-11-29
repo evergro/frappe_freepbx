@@ -1,7 +1,7 @@
-// FREEPBX_E2E_SUPPLIER names a Supplier. The test adds two Call Logs to it and deletes them after,
-// so the user needs to create and delete Call Logs and change their own time zone (System Manager).
+// FREEPBX_E2E_SUPPLIER names a Supplier. The test adds two Call Logs to it and deletes them after (as Administrator, through bench),
+// so the user needs to create Call Logs and change their own time zone (System Manager).
 const { expect, test } = require("@playwright/test");
-const { logIn, needsLogin, needsPbx } = require("./helpers");
+const { deleteCalls, logIn, needsLogin, needsPbx } = require("./helpers");
 
 const supplier = process.env.FREEPBX_E2E_SUPPLIER;
 const START = "2026-01-15 10:00:00";
@@ -44,12 +44,7 @@ test.describe("Calls tab on a Supplier", () => {
 		await page.goto(`/app/supplier/${encodeURIComponent(supplier)}#calls`);
 	});
 
-	test.afterEach(async ({ page }) => {
-		await page.evaluate(
-			(names) => Promise.all(names.map((name) => frappe.xcall("frappe.client.delete", { doctype: "Call Log", name }))),
-			callNames
-		);
-	});
+	test.afterEach(() => deleteCalls(callNames));
 
 	test("lists the call and keeps the tab on refresh", async ({ page }) => {
 		const row = page.locator(".freepbx-calls__row", { hasText: "0715550187" }).first();

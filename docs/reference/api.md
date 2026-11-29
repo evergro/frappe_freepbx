@@ -141,7 +141,7 @@ The calls for the **Calls** tab: every **Call Log** linked to the record, plus t
 | `name` | string | The record |
 | `limit`, `start` | int | Paging. `limit` is at most 100 |
 
-Response: a list of `{name, type, status, duration, start_time, from, to, employee_user_id, user_name, type_of_call}`.
+Response: a list of `{name, type, status, duration, start_time, from, to, employee_user_id, user_name, type_of_call, recording_url}`. `recording_url` is empty unless the user was on the call or is a **FreePBX Manager**.
 
 ### create_call_log
 
@@ -174,6 +174,29 @@ Response: `{"name": ..., "status": ...}` with the status the call has after the 
 `crm.integrations.api.is_call_integration_enabled()`, answered by `freepbx.overrides.is_call_integration_enabled`.
 
 Returns CRM's own answer plus `integrations.freepbx`, true when **FreePBX Settings** > **Enabled** is ticked and the session user has an enabled **FreePBX Telephony Agent**. CRM shows its **Make a Call** buttons when any integration is true, so a user without an extension never gets a button that would fall through to Twilio.
+
+### get_recording
+
+`freepbx.api.recording.get_recording(call_id)`
+
+Streams a call's recording from FreePBX. GET. Only the user on the call and a **FreePBX Manager** may play it; anyone else gets `PermissionError` (HTTP 403). The file is the one named in the saved call's `recording_url`, so a `file` argument in the request is ignored. The browser's `Range` header is passed to the PBX, so the answer is 206 with `Content-Range` for part of the file, which lets the player show the length and seek. The response is never cached (`Cache-Control: private, no-store`).
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `call_id` | string | The **Call Log** (or, without ERPNext, **CRM Call Log**) name |
+
+Response: the audio as the PBX stores it, `audio/x-wav`. `DoesNotExistError` when the call has no recording or the PBX has no file.
+
+```sh
+# A logged-in session, first 100 bytes
+curl -b cookies.txt -H 'Range: bytes=0-99' 'https://<site>/api/method/freepbx.api.recording.get_recording?call_id=cdr-1795938154.185-305'
+```
+
+### get_recording_url (override)
+
+`crm.integrations.api.get_recording_url(call_log_name)`, answered by `freepbx.overrides.get_recording_url`.
+
+CRM's **Listen** button and audio player use this link for every recording. A **CRM Call Log** with **Telephony Medium** `FreePBX` is streamed like `get_recording`, with the same check on who may listen. Any other medium, such as Twilio, goes to CRM's own method unchanged.
 
 ## Related pages
 

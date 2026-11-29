@@ -1,4 +1,5 @@
 import re
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import frappe
 from frappe import _
@@ -11,6 +12,7 @@ class FreePBXSettings(Document):
 		self.wss_url = (self.wss_url or "").strip()
 		self.validate_transfer_targets()
 		self.validate_dnd_codes()
+		self.validate_cdr_time_zone()
 
 		if not self.enabled:
 			return
@@ -46,3 +48,12 @@ class FreePBXSettings(Document):
 				frappe.throw(
 					_("Transfer target {0}: the number may contain only digits, * and #.").format(row.label)
 				)
+
+	def validate_cdr_time_zone(self):
+		self.cdr_time_zone = (self.cdr_time_zone or "UTC").strip()
+		try:
+			ZoneInfo(self.cdr_time_zone)
+		except (ZoneInfoNotFoundError, ValueError):
+			frappe.throw(
+				_("PBX Time Zone {0} is not a time zone, for example UTC.").format(self.cdr_time_zone)
+			)

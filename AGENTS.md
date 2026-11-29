@@ -30,6 +30,8 @@ The phone card looks like the CRM fork's popup (`FreePBXCallUI.vue`): dark, drag
 | Repo | GitHub `evergro/frappe_freepbx` |
 | Frappe app / module | `freepbx` / `FreePBX`. The app keeps the name `freepbx` without the `evergro_` prefix |
 | PBX | `pbx.landscapers.evergro.co.za`, WebSocket `wss://<domain>:8089/ws`. Test extension 305 |
+| PBX shell | `ssh -i ~/.ssh/evergrolandscapers ubuntu@92.4.158.99` (Ubuntu 24.04, passwordless `sudo`). Read freely. Ask before any change, as the rules below say |
+| PBX from Frappe | CDR in MySQL and recordings on a private Apache port (spec 009). Production uses the private IP `10.0.0.32`. Dev uses the `pbx-tunnel` systemd user service (`systemctl --user status pbx-tunnel`), which forwards `127.0.0.1:13306` and `127.0.0.1:18090`. Logins are in `~/.config/evergro/pbx-access.env` |
 | Frontend | JS bundles with small Vue 3 components in `freepbx/public/js/`, built by `bench build --app freepbx` (spec 002). SIP.js does the WebRTC |
 | API | `freepbx.api.*` (planned layout in `ARCHITECTURE.md`) |
 | Specs | `specs/`. Every doctype and custom field is listed in `specs/data-model.md` |

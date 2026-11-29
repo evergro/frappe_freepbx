@@ -7,6 +7,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.test_freepbx_telephony_agent import make_agent
 from freepbx.services.apps import is_crm_installed, is_erpnext_installed
+from freepbx.services.call_history import app_write
 
 USER = "mirror-owner@freepbx.test"
 EXTENSION = "9371"
@@ -59,7 +60,8 @@ class TestCopyToCRM(FrappeTestCase):
 	def test_update_changes_the_mirror(self):
 		call = make_call_log()
 		call.update({"status": "Completed", "duration": 42})
-		call.save(ignore_permissions=True)
+		with app_write():
+			call.save(ignore_permissions=True)
 		mirror = frappe.get_doc("CRM Call Log", call.name)
 		self.assertEqual((mirror.status, mirror.duration), ("Completed", 42))
 
@@ -141,7 +143,7 @@ class TestCopyToERPNext(FrappeTestCase):
 		crm_call = make_crm_call_log()
 		call = frappe.get_doc("Call Log", crm_call.name)
 		call.status = "Completed"
-		with patch.object(Document, "save", autospec=True, side_effect=Document.save) as save:
+		with app_write(), patch.object(Document, "save", autospec=True, side_effect=Document.save) as save:
 			call.save(ignore_permissions=True)
 		saved = sorted(args[0].doctype for args, _kwargs in save.call_args_list)
 		self.assertEqual(saved, ["CRM Call Log", "Call Log"])

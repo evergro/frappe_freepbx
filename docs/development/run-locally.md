@@ -55,7 +55,24 @@ bench build --app freepbx
 
 The first time, also run `./env/bin/pip install -e apps/freepbx`, add `freepbx` to `sites/apps.txt`, and `bench --site crm.localhost install-app freepbx`. Chrome treats `crm.localhost` as a secure address, so the microphone works without HTTPS.
 
-## 5. Run the checks
+## 5. Reach the PBX's call history
+
+The CDR sync and recordings (spec 009) need the PBX's database and its private recordings folder. In production Frappe reaches them on the private network. A dev computer reaches them through an SSH tunnel that runs as a systemd user service, with a key that can only forward those two ports.
+
+```ini
+# ~/.config/systemd/user/pbx-tunnel.service
+[Service]
+ExecStart=/usr/bin/ssh -N -i %h/.ssh/pbx_tunnel -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o BatchMode=yes -L 127.0.0.1:13306:127.0.0.1:3306 -L 127.0.0.1:18090:127.0.0.1:8090 ubuntu@92.4.158.99
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+```
+
+Start it with `systemctl --user enable --now pbx-tunnel` and `loginctl enable-linger $USER`, so it runs without a login. The key's public half is in the PBX's `~ubuntu/.ssh/authorized_keys` with `restrict,port-forwarding,permitopen="127.0.0.1:3306",permitopen="127.0.0.1:8090"`. The logins are in `~/.config/evergro/pbx-access.env`. Then fill **FreePBX Settings** as in [Sync call history](../guides/call-history.md).
+
+## 6. Run the checks
 
 | Check | Command |
 | :--- | :--- |
@@ -64,7 +81,7 @@ The first time, also run `./env/bin/pip install -e apps/freepbx`, add `freepbx` 
 | File tree in `ARCHITECTURE.md` | `python3 scripts/generate_tree.py --check` |
 | `/crm` end to end | `FREEPBX_E2E_URL=http://crm.localhost:8002 yarn e2e tests/e2e/crm-softphone.spec.js`, with the variables in `tests/e2e/README.md` |
 
-## 6. When it does not work
+## 7. When it does not work
 
 | You see | Fix |
 | :--- | :--- |
@@ -74,7 +91,7 @@ The first time, also run `./env/bin/pip install -e apps/freepbx`, add `freepbx` 
 | One-way or no audio | UDP 10000 to 20000 is blocked, or `ice_host_candidates` is not set on the PBX. Ask the admin |
 | The other side cannot hear you, and the microphone button on the phone is red | The browser or the computer stopped the microphone. Click the button to turn it back on |
 
-## 7. Test data
+## 8. Test data
 
 `freepbx/tests/demo_data.py` adds three Suppliers and three Leads ending in **(test)**, each with three past calls for the **Calls** tab. **Greenfield Supplies (test)** and **Naledi Mokoena (test)** have the number `302`, so calling them rings that desk phone. The other numbers are made up, so do not press **Call** on them.
 
@@ -85,7 +102,7 @@ bench --site evergro.local execute freepbx.tests.demo_data.delete
 
 Running `create` twice adds nothing new.
 
-## 8. Related pages
+## 9. Related pages
 
 - [First contribution](first-contribution.md)
 - [How a call works](../introduction/how-it-works.md)

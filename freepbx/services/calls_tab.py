@@ -3,6 +3,8 @@ from frappe import _
 from frappe.query_builder.functions import Coalesce
 from pypika.terms import Criterion
 
+from freepbx.services.call_log import MANAGER_ROLE
+
 CALLS_TAB_DOCTYPES = ("Customer", "Supplier", "Lead", "Contact")
 CALL_FIELDS = (
 	"name",
@@ -14,6 +16,7 @@ CALL_FIELDS = (
 	"to",
 	"employee_user_id",
 	"type_of_call",
+	"recording_url",
 )
 
 
@@ -70,6 +73,7 @@ def get_calls(doctype: str, name: str, limit: int = 20, start: int = 0) -> list[
 		.run(as_dict=True)
 	)
 	add_user_names(rows)
+	hide_recordings(rows)
 	return rows
 
 
@@ -104,3 +108,13 @@ def add_user_names(rows: list[dict]):
 	)
 	for row in rows:
 		row.user_name = names.get(row.employee_user_id) or row.employee_user_id
+
+
+def hide_recordings(rows: list[dict]):
+	"""Everyone who can open the record sees its calls, but only the user on a call and a
+	FreePBX Manager may play its recording (spec 009 decision 8c)."""
+	if MANAGER_ROLE in frappe.get_roles():
+		return
+	for row in rows:
+		if row.employee_user_id != frappe.session.user:
+			row.recording_url = None

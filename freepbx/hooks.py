@@ -26,9 +26,29 @@ doctype_js = {
 
 # Call Log and CRM Call Log are kept in step both ways (spec 007). on_update also runs on insert.
 doc_events = {
-	"Call Log": {"on_update": "freepbx.services.mirror.copy_to_crm"},
-	"CRM Call Log": {"on_update": "freepbx.services.mirror.copy_to_erpnext"},
+	"Call Log": {
+		"validate": "freepbx.services.call_history.protect_call_facts",
+		"on_trash": [
+			"freepbx.services.call_history.prevent_delete",
+			"freepbx.services.mirror.delete_copy",
+		],
+		"on_update": "freepbx.services.mirror.copy_to_crm",
+	},
+	"CRM Call Log": {
+		"validate": "freepbx.services.call_history.protect_call_facts",
+		"on_trash": [
+			"freepbx.services.call_history.prevent_delete",
+			"freepbx.services.mirror.delete_copy",
+		],
+		"on_update": "freepbx.services.mirror.copy_to_erpnext",
+	},
 	"FCRM Note": {"on_update": "freepbx.services.mirror.copy_note_to_erpnext"},
+}
+
+scheduler_events = {
+	"cron": {
+		"*/5 * * * *": ["freepbx.services.cdr.sync.sync_calls"],
+	},
 }
 
 after_install = "freepbx.install.after_install"
@@ -41,6 +61,7 @@ page_renderer = ["freepbx.crm_page.CRMPage"]
 
 override_whitelisted_methods = {
 	"crm.integrations.api.is_call_integration_enabled": "freepbx.overrides.is_call_integration_enabled",
+	"crm.integrations.api.get_recording_url": "freepbx.overrides.get_recording_url",
 }
 
 
