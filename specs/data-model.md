@@ -56,12 +56,13 @@ Everything the app stores or reads. Standard doctypes come first. Every new doct
 | `country_code`, `national_prefix`, `international_prefix` | Data | `27`, `0`, `00` | Today |
 | `match_digits` | Int | Default 9. How many trailing digits identify a number | 002 |
 | `confirm_before_calling` | Check | Default on. Asks before a click on a `tel:` link or call icon starts a call. A patch stores the default on existing sites | 002 |
-| `fallback_user` | Link User | Default `Administrator`. Gets calls on extensions with no Frappe user | 010 |
+| `fallback_user` | Link User | Default `Administrator`. Gets calls on extensions with no Frappe user | 009, 010 |
 | `cdr_sync_enabled` | Check | | 009 |
-| `cdr_host`, `cdr_port`, `cdr_database`, `cdr_user` | Data, Int, Data, Data | Read-only access to `asteriskcdrdb` (open question 1 in `README.md`) | 009 |
+| `cdr_host`, `cdr_port`, `cdr_database`, `cdr_user` | Data, Int, Data, Data | Read-only access to `asteriskcdrdb`. Production: `10.0.0.32`, `3306`. Dev: the SSH tunnel, `127.0.0.1`, `13306` | 009 |
 | `cdr_password` | Password | Stored encrypted, never logged | 009 |
+| `cdr_time_zone` | Data | Default `UTC`. The time zone the PBX writes `calldate` in | 009 |
 | `last_cdr_sync` | Datetime, read only | The sync reads from here with a 10 minute overlap | 009 |
-| `recording_base_url` | Data | The PBX's HTTPS recordings folder, for example `https://<pbx>/freepbx-recordings/` | 009 |
+| `recording_base_url` | Data | The PBX's private recordings listener. Production `http://10.0.0.32:8090/`, dev `http://127.0.0.1:18090/` | 009 |
 | `recording_user`, `recording_password` | Data, Password | The Apache login for that folder. The password is stored encrypted | 009 |
 | `transfer_targets` | Table **FreePBX Transfer Target** (`label`, `number`) | Ring groups offered in **Transfer**, for example **Sales queue**. Config, so not hard-coded | 005 |
 | `dnd_toggle_code` | Data | Default `*76`. Never dialed: FreePBX names each user's DND hint after it (`*76305`), and the phone subscribes to that hint (decision 12 of 006) | 006 |
@@ -123,5 +124,5 @@ No custom field on **Call Log** or **CRM Call Log**: the mirror and the CDR sync
 One call has one `id` in Call Log and CRM Call Log.
 
 - A call started in the browser gets `id = "fpbx-" + frappe.generate_hash(length=12)` when the call starts.
-- A call found only in the CDR gets `id = "cdr-" + linkedid`.
+- A call found only in the CDR gets `id = "cdr-<linkedid>-<extension>"`, one per staff leg (spec 009 decision 3).
 - The CDR sync never changes an `id`. It matches a CDR row to a browser call by extension, number and start time within 60 seconds (or by `linkedid` if Phase 0 of 009 finds the browser can learn it), then fills `recording_url`, `duration` and status from the CDR.

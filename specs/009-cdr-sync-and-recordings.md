@@ -1,7 +1,7 @@
 # FreePBX CDR sync and recordings
 
 Date: 2026-11-28
-Status: **Phase 0 checked, waiting for approval of PBX changes A to D.**
+Status: **Phase 0 done. Building.**
 
 ## Problem
 
@@ -18,18 +18,18 @@ Calls made or taken on a desk phone or a softphone outside Frappe leave no trace
 
 | # | Decision | Choice |
 | :--- | :--- | :--- |
-| 1 | How we read the CDR | Read-only MySQL user on `asteriskcdrdb`, reachable only from the Frappe server's IP, read with `pymysql` (already installed). Decided 2026-11-28. The firewall rule and the MySQL grant are made only after you approve the exact change |
-| 2 | Schedule | `scheduler_events` cron `*/5 * * * *`. Reads rows with `calldate >= last_cdr_sync - 10 minutes`, then sets `last_cdr_sync`. The overlap catches late rows, and the `id` makes a second read harmless |
-| 3 | One call | Rows are grouped by `linkedid`, so a call through a ring group or a transfer is one call per staff leg |
-| 4 | Direction and user | An extension in `src` is outgoing from that extension, in `dst` or `dstchannel` incoming to it. The extension's **FreePBX Telephony Agent** user is `employee_user_id`. No match: `fallback_user` |
-| 5 | Matching a browser call | By `linkedid` if the browser knows it (Phase 0), else by same extension, same match key, start within 60 seconds. A match is updated, never duplicated. No match: a new **Call Log** with `id = "cdr-" + linkedid` |
-| 6 | Status | `disposition`: `ANSWERED` → **Completed**, `NO ANSWER` → **No Answer**, `BUSY` → **Busy**, `FAILED` → **Failed**. `billsec` is the duration |
+| 1 | How we read the CDR | Read-only MySQL user `frappe_cdr`, allowed only `SELECT` on `asteriskcdrdb.cdr`, read with `pymysql` (already installed). MariaDB listens on `127.0.0.1` and the PBX's private IP `10.0.0.32` only. Production Frappe (`evergrolandscapers`, private IP `10.0.0.187`, same network) connects to `10.0.0.32:3306`. Dev has no private route, so it connects through an SSH tunnel (the `pbx-tunnel` user service, `127.0.0.1:13306`) with a key that can only forward ports. The app reads host and port from **FreePBX Settings** and knows nothing of the tunnel. Applied 2026-11-29 |
+| 2 | Schedule | `scheduler_events` cron `*/5 * * * *`. Reads every row of each call (`linkedid`) that has a row which **ended** at or after `last_cdr_sync - 10 minutes`, then sets `last_cdr_sync` to the time the run started. Asterisk writes a row when the leg hangs up and `calldate` is its start, so a window on `calldate` would miss long calls. The overlap catches late rows and clock drift, and the `id` makes a second read harmless. The PBX writes `calldate` in UTC (`cdr_time_zone` in settings), and the sync converts it to the site's time zone |
+| 3 | One call | Rows are grouped by `linkedid`, then by staff extension, so a transfer or a ring group gives one call per staff leg, with `id = "cdr-<linkedid>-<extension>"`. A call with no outside party (extension to extension, follow-me checks) is not logged |
+| 4 | Direction and user | A number is an outside number when it has at least `match_digits` digits, the same rule as matching. `dst` an outside number: **Outgoing** from the extension in `cnum` (FreePBX sets it to the user's extension, also for a WebRTC device such as `99305`). `dst` short and the caller (`src`) not on a staff device: **Incoming** to the extension in `dst`. The extension's **FreePBX Telephony Agent** user is `employee_user_id`. No agent: `fallback_user` (added now, default `Administrator`) |
+| 5 | Matching a browser call | By `linkedid` if the browser knows it (Phase 0), else by same extension, same match key, start within 60 seconds. A match is updated, never duplicated. No match: a new **Call Log** with the id from decision 3 |
+| 6 | Status | Over a leg's rows: any `ANSWERED` row whose `lastapp` is not `VoiceMail` → **Completed**, and `billsec` of that row is the duration. Otherwise `NO ANSWER` or a voicemail row → **No Answer**, `BUSY` → **Busy**, anything else (`FAILED`, `CONGESTION`) → **Failed** |
 | 7 | Unknown numbers | A call whose number matches nobody goes to spec 010 |
 | 8 | Recordings: where | Read from FreePBX every time they are played, never stored in Frappe (decided 2026-11-28). `freepbx.api.recording.get_recording(call_id)` checks who may listen, then streams the file from the PBX and passes the browser's `Range` header through, so the player shows the length and can seek. The PBX address and login never reach the browser |
 | 8a | Recordings: `recording_url` | **Call Log** stores `/api/method/freepbx.api.recording.get_recording?call_id=<id>`, which ERPNext's **Call Log** form already puts in an `<audio>` tag. The PBX file path from the CDR goes in the same URL: `…get_recording?call_id=<id>&file=YYYY/MM/DD/<recordingfile>` (decided 2026-11-28, no custom field). `get_recording` reads `file` from the **saved** record's `recording_url`, never from the request, and refuses any path that is not `YYYY/MM/DD/<name>.<wav|mp3|gsm>`, so a browser cannot ask for another file |
 | 8b | Recordings in CRM | **CRM Call Log** stores the same URL. CRM turns any URL that is not a site file into its own proxy link `crm.integrations.api.get_recording_url?call_log_name=…`. This app overrides that method with `override_whitelisted_methods` (as it does today for `is_call_integration_enabled`): a **FreePBX** call is streamed by `get_recording`, any other medium goes to CRM's own function. CRM's **Listen** button and `AudioPlayer` then play it, with no CRM change |
 | 8c | Recordings: who can play | Only the users on the call and **FreePBX Manager** (decided 2026-11-28). Checked in `get_recording` |
-| 8d | Recordings: how fetched | An HTTPS folder on the PBX's own Apache pointed at `/var/spool/asterisk/monitor`, behind a password and allowed only from the Frappe server's IP (decided 2026-11-28). Apache answers byte ranges itself. Frappe fetches with `requests` (already installed), the same pinned, no-redirect way CRM's proxy does. Format kept as the PBX writes it (WAV by default). The Apache change is made only after you approve it |
+| 8d | Recordings: how fetched | A private Apache listener on port 8090 (`/etc/apache2/sites-available/frappe-recordings.conf`), bound to `127.0.0.1` and `10.0.0.32` only, serving `/var/spool/asterisk/monitor` behind a password, allowed from `127.0.0.1` and `10.0.0.187` only. Plain HTTP, because the traffic stays on the private network or inside the SSH tunnel, and the public certificate would not match those addresses. Apache answers byte ranges itself. Frappe fetches with `requests` (already installed), with no redirects. Format kept as the PBX writes it (WAV). Applied 2026-11-29 |
 | 8e | Calls with no real number | A withheld caller (`Anonymous`, empty) is logged but never classified (spec 010). A call to a feature code (a number starting with `*`, such as the DND codes) is not logged as a call. The sync still reads DND codes for spec 006 |
 | 9 | Errors | A failed sync logs one **Error Log** with the CDR row id and stops, so `last_cdr_sync` does not move past an unsynced row |
 
@@ -86,56 +86,19 @@ Read over SSH (`AGENTS.md`, PBX shell). Nothing on the PBX was changed.
 | Apache | One vhost, `000-default.conf`, on 80 and 443 for `pbx.landscapers.evergro.co.za`. `ssl`, `alias`, `auth_basic` and `authn_file` are enabled. Apache runs as `asterisk`, so it can already read the recordings |
 | Frappe server | Dev leaves from `105.245.24.183` behind NAT. It looks like a dynamic address, so an IP allow-list would break when it changes |
 
-### Drafted PBX changes (not applied, waiting for approval)
+### PBX changes applied (2026-11-29, approved)
 
-**A. Make Asterisk write CDR to MySQL.** Without this, Phase 1 has nothing to read.
+Each changed file has a `.bak-<timestamp>` copy next to it on the PBX.
 
-```sh
-sudo apt-get install -y odbc-mariadb
-# /etc/odbcinst.ini: register the driver under the name odbc.ini already uses
-printf '[MySQL]\nDescription=MariaDB ODBC\nDriver=/usr/lib/x86_64-linux-gnu/odbc/libmaodbc.so\n' | sudo tee /etc/odbcinst.ini
-# /etc/odbc.ini: point at the real socket
-sudo sed -i 's|^Socket=/var/lib/mysql/mysql.sock|Socket=/run/mysqld/mysqld.sock|' /etc/odbc.ini
-sudo asterisk -rx 'module reload res_odbc.so'
-sudo asterisk -rx 'module reload cdr_adaptive_odbc.so'
-sudo asterisk -rx 'module reload cel_odbc.so'
-```
+| # | Change | Check |
+| :--- | :--- | :--- |
+| A | Installed `odbc-mariadb`. Added a `[MySQL]` driver to `/etc/odbcinst.ini`. Fixed `Socket=/run/mysqld/mysqld.sock` in `/etc/odbc.ini`. Reloaded `res_odbc`, `cdr_adaptive_odbc`, `cel_odbc` | `odbc show all` has an active connection. A 2 second `*43` test call wrote 2 CDR rows and 11 CEL rows. Calls before this stay only in `Master.csv`, not backfilled |
+| B | `bind-address = 127.0.0.1,10.0.0.32` in `/etc/mysql/mariadb.conf.d/50-server.cnf`, MariaDB restarted. User `frappe_cdr` at `127.0.0.1` and `10.0.0.187`, `SELECT` on `asteriskcdrdb.cdr` only | Reads `cdr` through the tunnel, refused on `cel`. Asterisk reconnected, FreePBX modules and contacts fine |
+| C | `iptables` accepts `10.0.0.187` on 3306 and 8090, saved with `netfilter-persistent` | `iptables -S INPUT` |
+| D | Site `frappe-recordings` on Apache, see decision 8d. Login in `/etc/apache2/frappe-recordings.htpasswd` | Through the tunnel: no login 401, folder listing 403, `Range: bytes=0-99` 206 with 100 bytes |
+| E | A tunnel-only key for dev in `~ubuntu/.ssh/authorized_keys` (`restrict,port-forwarding,permitopen` 3306 and 8090, `command="/bin/false"`) | The key cannot open a shell |
 
-Check: `odbc show all` shows 1 active connection, and a test call adds rows to `asteriskcdrdb.cdr`. Calls before the fix stay only in the CSV and are not backfilled.
-
-**B. Read-only MySQL user** (decision 1). The password comes from the password manager.
-
-```sql
-CREATE USER 'frappe_cdr'@'<frappe-ip>' IDENTIFIED BY '<password>';
-GRANT SELECT ON asteriskcdrdb.cdr TO 'frappe_cdr'@'<frappe-ip>';
-```
-
-Plus `bind-address = 0.0.0.0` in `/etc/mysql/mariadb.conf.d/50-server.cnf`, a MariaDB restart, and TLS for MariaDB, because the CDR holds customers' phone numbers and would otherwise cross the internet in clear text.
-
-**C. Firewall rule**, saved to `/etc/iptables/rules.v4`:
-
-```sh
-sudo iptables -I INPUT -p tcp -s <frappe-ip> --dport 3306 -j ACCEPT
-sudo netfilter-persistent save
-```
-
-**D. Apache recordings folder**, added inside the `*:443` vhost in `000-default.conf`:
-
-```apache
-Alias /frappe-recordings /var/spool/asterisk/monitor
-<Directory /var/spool/asterisk/monitor>
-    Options -Indexes
-    AuthType Basic
-    AuthName "Recordings"
-    AuthUserFile /etc/apache2/frappe-recordings.htpasswd
-    <RequireAll>
-        Require valid-user
-        Require ip <frappe-ip>
-    </RequireAll>
-</Directory>
-```
-
-With `sudo htpasswd -c /etc/apache2/frappe-recordings.htpasswd frappe` and `sudo apache2ctl configtest && sudo systemctl reload apache2`. Port 443 is already open, so D needs no firewall change.
+Passwords for B and D were generated on the dev server and saved in `~/.config/evergro/pbx-access.env` (outside any repo). Copy them to the password manager. Production may also need the cloud network's security list to allow `10.0.0.187` to reach `10.0.0.32` on 3306 and 8090. That was not checked, because it needs access to production.
 
 ## Tests
 
@@ -158,3 +121,4 @@ None.
 - 2026-11-28: Recordings are streamed from FreePBX on every play, not copied into Frappe. CRM plays them through an override of its `get_recording_url`.
 - 2026-11-28: Recordings fetched over HTTPS from the PBX's Apache, file path kept in `recording_url`, CDR read through a read-only MySQL user, withheld and feature-code calls handled.
 - 2026-11-29: Phase 0 checked on the PBX over SSH (findings above). The CDR table is empty because Asterisk's ODBC driver is missing, so change A is needed before Phase 1. Decisions 4 and 6 need the corrections noted in the findings. Changes A to D are drafted and wait for approval, and the Frappe server's fixed IP is needed for B, C and D.
+- 2026-11-29: You approved change A and asked for an SSH tunnel in place of an IP allow-list, then gave the production Frappe server's private IP (`10.0.0.187`) on the same network as the PBX. Applied A to E (table above): production reads over the private network, dev through the tunnel. Decisions 1, 2, 3, 4, 6 and 8d updated with what Phase 0 found: the extension comes from `cnum` or `dst`, not `src`; voicemail is a missed call; the window is on the end of a call; times are UTC on the PBX; ids are per staff leg; internal calls are not logged.
