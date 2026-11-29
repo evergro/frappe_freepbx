@@ -31,6 +31,12 @@ doc_events = {
 	"FCRM Note": {"on_update": "freepbx.services.mirror.copy_note_to_erpnext"},
 }
 
+scheduler_events = {
+	"cron": {
+		"*/5 * * * *": ["freepbx.services.cdr.sync.sync_calls"],
+	},
+}
+
 after_install = "freepbx.install.after_install"
 after_migrate = "freepbx.install.after_migrate"
 

@@ -18,6 +18,7 @@ The FreePBX app lets Evergro staff call and answer customers, suppliers and lead
 | Pass a caller on to a colleague or ring group | [Transfer a call](guides/transfer-a-call.md) |
 | Save the outcome of a call | [After a call](guides/after-a-call.md) |
 | See every call with a person | [Calls tab](guides/calls-tab.md) |
+| Log desk phone calls from FreePBX | [Sync call history](guides/call-history.md) |
 | Run it on your computer | [Run it locally](development/run-locally.md) |
 | Make your first change | [First contribution](development/first-contribution.md) |
 | Look up an API method | [API methods](reference/api.md) |

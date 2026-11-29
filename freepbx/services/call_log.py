@@ -5,6 +5,7 @@ from frappe import _
 from frappe.utils import now_datetime, time_diff_in_seconds
 
 from freepbx.services.apps import is_erpnext_installed
+from freepbx.services.parties import find_parties
 
 MANAGER_ROLE = "FreePBX Manager"
 DIRECTIONS = ("Incoming", "Outgoing")
@@ -68,6 +69,24 @@ def link_parties(call, parties: list[dict]):
 	"""Link the call to everyone with this number, so it shows on each timeline."""
 	for party in parties:
 		call.append("links", {"link_doctype": party["doctype"], "link_name": party["name"]})
+
+
+def link_call(call, number: str) -> dict:
+	"""Link the call to whoever has the number and say who it is for the phone card. Without
+	ERPNext the CRM Call Log points at the CRM Lead or Deal, so the call shows on its activity."""
+	if call.doctype == "Call Log":
+		parties = find_parties(number)
+		link_parties(call, parties)
+		return get_caller(parties)
+	from freepbx.services.mirror import find_crm_party  # mirror imports this module
+
+	party = find_crm_party(number)
+	if not party:
+		return {"contact": None, "party": None}
+	call.reference_doctype, call.reference_docname = party["doctype"], party["name"]
+	if party["doctype"] == "Contact":
+		return {"contact": party, "party": None}
+	return {"contact": None, "party": party}
 
 
 def get_owner_values(doctype: str, user: str, outgoing: bool) -> dict:

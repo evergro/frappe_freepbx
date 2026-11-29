@@ -22,6 +22,15 @@ A single doctype with the connection to the PBX. **Desk** > **FreePBX Settings**
 | **DND On Code** (`dnd_on_code`) | Default `*78` | The FreePBX **DND Activate** feature code, dialed when a user picks **Away**. Never the **DND Toggle** code (`*76` on our PBX): a toggle would turn DND off for someone who already had it on. Digits, `*` and `#` only |
 | **DND Off Code** (`dnd_off_code`) | Default `*79` | The **DND Deactivate** feature code, dialed when a user picks **Available**, and on the first connection each day and after each login |
 | **DND Toggle Code** (`dnd_toggle_code`) | Default `*76` | Never dialed. FreePBX names each user's DND hint after it (`*76305` for 305), and the phone subscribes to that hint to follow DND set on a desk phone |
+| **Sync Call History** (`cdr_sync_enabled`) | Turns the CDR sync on | Every 5 minutes. See [Sync call history](../guides/call-history.md) |
+| **Fallback User** (`fallback_user`) | Default `Administrator` | Gets calls on extensions that no **FreePBX Telephony Agent** owns |
+| **PBX Time Zone** (`cdr_time_zone`) | Default `UTC` | The time zone FreePBX writes call times in. Must be a real time zone name |
+| **Last Sync** (`last_cdr_sync`) | When the last run started | Read only. The next run reads calls that ended after this, less 10 minutes. Does not move when a run fails |
+| **Database Host**, **Database Port** (`cdr_host`, `cdr_port`) | Production `10.0.0.32`, `3306`. Dev `127.0.0.1`, `13306` (the SSH tunnel) | Required when the sync is on |
+| **Database Name** (`cdr_database`) | Default `asteriskcdrdb` | |
+| **Database User**, **Database Password** (`cdr_user`, `cdr_password`) | The read-only login `frappe_cdr` | The password is a Password field, stored encrypted |
+| **Recordings URL** (`recording_base_url`) | Production `http://10.0.0.32:8090/`, dev `http://127.0.0.1:18090/` | The PBX's private recordings folder (spec 009) |
+| **Recordings User**, **Recordings Password** (`recording_user`, `recording_password`) | The login for that folder | The password is a Password field, stored encrypted |
 
 ### FreePBX Transfer Target
 
