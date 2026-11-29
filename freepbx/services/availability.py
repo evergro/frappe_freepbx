@@ -4,11 +4,12 @@ from frappe.utils import getdate, today
 
 AGENT = "FreePBX Telephony Agent"
 STATUSES = ("Available", "Away")
-DEFAULT_CODES = {"dnd_on_code": "*78", "dnd_off_code": "*79"}
+DEFAULT_CODES = {"dnd_on_code": "*78", "dnd_off_code": "*79", "dnd_toggle_code": "*76"}
 
 
 def get_dnd_codes() -> dict:
-	"""The FreePBX feature codes the phone dials to turn Do Not Disturb on and off."""
+	"""The FreePBX feature codes the phone dials to turn Do Not Disturb on and off, and the toggle
+	code, whose hint it watches."""
 	settings = frappe.get_cached_doc("FreePBX Settings")
 	return {field: settings.get(field) or default for field, default in DEFAULT_CODES.items()}
 

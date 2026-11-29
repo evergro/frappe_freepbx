@@ -29,6 +29,8 @@ The panel shows **Telling the PBX...** for a few seconds while the phone dials t
 
 If the PBX does not take the code, you see **Could not set Away: ...** and your status stays as it was.
 
+If you turn DND on or off somewhere else, for example `*78` or `*79` on your desk phone, the dot follows within a few seconds and **Availability** on your **FreePBX Telephony Agent** is saved. The phone watches your extension's DND hint on the PBX (`*76` and your extension, for example `*76305`).
+
 **Away** stays on when you close the browser, because it lives on the PBX. You are made **Available** again the next time you log in, and the first time your phone connects each day, so you never stay **Away** all week by mistake.
 
 ## 4. Call a number

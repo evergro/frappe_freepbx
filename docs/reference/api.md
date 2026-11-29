@@ -13,7 +13,7 @@ Returns the SIP details of the logged-in user's own **FreePBX Telephony Agent**.
 | :--- | :--- | :--- |
 | none | | The user comes from the session |
 
-Response: `{"configured": false}` when FreePBX is off, or the user has no enabled agent with a password. Otherwise `configured`, `domain`, `wss_url`, `stun`, `extension`, `password`, `display_name`, `country_code`, `national_prefix`, `international_prefix`, `availability` (`Available` or `Away`, from the agent), `dnd_on_code` and `dnd_off_code` (from **FreePBX Settings**), `reset_availability` (true on the first call each day and the first after a login: the phone then dials `dnd_off_code` once it registers; asking marks the day as done), and `call_types`: the names of every **Telephony Call Type** that is not cancelled, oldest first, for the outcome list after a call. `call_types` is empty without ERPNext.
+Response: `{"configured": false}` when FreePBX is off, or the user has no enabled agent with a password. Otherwise `configured`, `domain`, `wss_url`, `stun`, `extension`, `password`, `display_name`, `country_code`, `national_prefix`, `international_prefix`, `availability` (`Available` or `Away`, from the agent), `dnd_on_code`, `dnd_off_code` and `dnd_toggle_code` (from **FreePBX Settings**), `reset_availability` (true on the first call each day and the first after a login: the phone then dials `dnd_off_code` once it registers; asking marks the day as done), and `call_types`: the names of every **Telephony Call Type** that is not cancelled, oldest first, for the outcome list after a call. `call_types` is empty without ERPNext.
 
 ```js
 const config = await frappe.xcall("freepbx.api.softphone.get_sip_config");

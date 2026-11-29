@@ -4,6 +4,7 @@
 import { Inviter, Registerer, RegistererState, SessionState, UserAgent } from "sip.js";
 import { getAudioProblems, getAudioReport } from "./audio_check";
 import { dialFeatureCode } from "./availability";
+import { DndWatch } from "./dnd_watch";
 import { advanceStatus, getOutcome, isFinal } from "./status";
 import { isDialable, toDialString } from "./numbers";
 import { Transfer } from "./transfer";
@@ -47,6 +48,7 @@ export class Softphone {
 		this.session = null;
 		this.callName = Promise.resolve(null);
 		this.transfers = new Transfer(this);
+		this.dndWatch = new DndWatch(this);
 	}
 
 	get callTypes() {
@@ -69,6 +71,7 @@ export class Softphone {
 		this.registerer.stateChange.addListener((registererState) => {
 			this.state.registered = registererState === RegistererState.Registered;
 			this.log(this.state.registered ? "Ready to make and receive calls!" : "Not registered");
+			if (this.state.registered) this.dndWatch.start();
 			if (this.state.registered && this.resetAvailability) {
 				this.resetAvailability = false;
 				this.setAvailability("Available", { force: true });
@@ -102,6 +105,7 @@ export class Softphone {
 	async stop() {
 		this.stopping = true;
 		clearTimeout(this.reconnectTimer);
+		this.dndWatch.stop();
 		await this.registerer?.unregister().catch(() => {});
 		await this.userAgent?.stop().catch(() => {});
 		Object.assign(this, { userAgent: null, registerer: null });

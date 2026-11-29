@@ -11,5 +11,5 @@ def execute():
 	"""New fields on a Single get no stored default, so store the DND codes once. Safe to run twice."""
 	for field, code in DEFAULT_CODES.items():
 		stored = frappe.db.get_single_value("FreePBX Settings", field)
-		if not stored or stored == WRONG_CODES[field]:
+		if not stored or stored == WRONG_CODES.get(field):
 			frappe.db.set_single_value("FreePBX Settings", field, code)

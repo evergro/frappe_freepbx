@@ -21,6 +21,7 @@ A single doctype with the connection to the PBX. **Desk** > **FreePBX Settings**
 | **Transfer Targets** | Table of **FreePBX Transfer Target** | Ring groups and queues offered under **Transfer** on a call |
 | **DND On Code** (`dnd_on_code`) | Default `*78` | The FreePBX **DND Activate** feature code, dialed when a user picks **Away**. Never the **DND Toggle** code (`*76` on our PBX): a toggle would turn DND off for someone who already had it on. Digits, `*` and `#` only |
 | **DND Off Code** (`dnd_off_code`) | Default `*79` | The **DND Deactivate** feature code, dialed when a user picks **Available**, and on the first connection each day and after each login |
+| **DND Toggle Code** (`dnd_toggle_code`) | Default `*76` | Never dialed. FreePBX names each user's DND hint after it (`*76305` for 305), and the phone subscribes to that hint to follow DND set on a desk phone |
 
 ### FreePBX Transfer Target
 

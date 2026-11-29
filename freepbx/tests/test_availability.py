@@ -48,7 +48,9 @@ class TestSetAvailability(FrappeTestCase):
 		frappe.set_user(ME)
 		config = get_sip_config()
 		self.assertEqual(config["availability"], "Away")
-		self.assertEqual((config["dnd_on_code"], config["dnd_off_code"]), ("*78", "*79"))
+		self.assertEqual(
+			(config["dnd_on_code"], config["dnd_off_code"], config["dnd_toggle_code"]), ("*78", "*79", "*76")
+		)
 
 	def test_reset_is_given_once_a_day(self):
 		frappe.set_user(ME)

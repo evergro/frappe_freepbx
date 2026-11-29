@@ -33,7 +33,7 @@ class FreePBXSettings(Document):
 			self.set(field, value)
 
 	def validate_dnd_codes(self):
-		for field in ("dnd_on_code", "dnd_off_code"):
+		for field in ("dnd_on_code", "dnd_off_code", "dnd_toggle_code"):
 			code = (self.get(field) or "").strip()
 			if code and not re.fullmatch(r"[0-9*#]+", code):
 				frappe.throw(_("{0} may contain only digits, * and #.").format(_(self.meta.get_label(field))))

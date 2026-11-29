@@ -21,7 +21,8 @@
   "section_availability",
   "dnd_on_code",
   "column_break_availability",
-  "dnd_off_code"
+  "dnd_off_code",
+  "dnd_toggle_code"
  ],
  "fields": [
   {
@@ -135,12 +136,19 @@
    "fieldname": "dnd_off_code",
    "fieldtype": "Data",
    "label": "DND Off Code"
+  },
+  {
+   "default": "*76",
+   "description": "The DND Toggle code. FreePBX names each user's DND hint after it, for example *76305. The phone subscribes to that hint to follow DND set on a desk phone, and never dials this code.",
+   "fieldname": "dnd_toggle_code",
+   "fieldtype": "Data",
+   "label": "DND Toggle Code"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-29 07:00:00.000000",
+ "modified": "2026-11-29 08:00:00.000000",
  "modified_by": "Administrator",
  "module": "FreePBX",
  "name": "FreePBX Settings",
