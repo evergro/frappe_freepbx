@@ -76,10 +76,11 @@
 					<small>${escape(call.start_time ? frappe.datetime.str_to_user(call.start_time) : "")}</small>
 				</div>
 				<small class="freepbx-calls__outcome">${escape(call.type_of_call || "")}</small>
+				<div class="freepbx-calls__action"></div>
 			</div>`);
 		if (frappe.phone_call.handler && other) {
-			$(`<button class="btn btn-xs btn-default freepbx-calls__call-back">${__("Call back")}</button>`)
-				.appendTo(row)
+			$(`<button class="btn btn-xs btn-default">${__("Call back")}</button>`)
+				.appendTo(row.find(".freepbx-calls__action"))
 				.on("click", () => frappe.phone_call.handler(other));
 		}
 		return row;
@@ -104,18 +105,19 @@
 
 	if (!document.getElementById("freepbx-calls-style")) {
 		$(`<style id="freepbx-calls-style">
-			.freepbx-calls__row { display: grid; grid-template-columns: 24px 1.2fr 1fr auto auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border-color); }
+			.freepbx-calls__row { display: grid; grid-template-columns: 24px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 10rem) 5.5rem; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border-color); }
 			.freepbx-calls__row:first-child { border-top: 0; }
 			.freepbx-calls small { color: var(--text-muted); }
 			.freepbx-calls__icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 			.freepbx-calls__icon--in { color: var(--green-500); }
 			.freepbx-calls__icon--out { color: var(--blue-500); }
 			.freepbx-calls__icon--missed { color: var(--red-500); }
-			.freepbx-calls__outcome { text-align: right; }
+			.freepbx-calls__outcome { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+			.freepbx-calls__action { text-align: right; }
 			.freepbx-calls__more { margin-top: 12px; }
 			.freepbx-calls__empty { color: var(--text-muted); margin: 0; }
 			@media (max-width: 760px) {
-				.freepbx-calls__row { grid-template-columns: 24px 1fr auto; }
+				.freepbx-calls__row { grid-template-columns: 24px minmax(0, 1fr) 5.5rem; }
 				.freepbx-calls__who, .freepbx-calls__outcome { display: none; }
 			}
 		</style>`).appendTo(document.head);

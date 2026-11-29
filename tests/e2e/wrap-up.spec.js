@@ -41,3 +41,27 @@ test("notes and outcome are saved after a call", async ({ page, context }) => {
 	await expect(card).toBeHidden();
 	expect(await getLastCall(page)).toEqual({ summary: "Wants the lawn cut on Thursday", type_of_call: "Schedule confirmed" });
 });
+
+// No PBX: the SIP config points at a closed local port, so the phone never reaches FreePBX.
+// Needs a user with an enabled FreePBX Telephony Agent.
+test("the task due date uses Desk's date picker", async ({ page }) => {
+	needsLogin(test);
+	await logIn(page);
+	await page.route("**/freepbx.api.softphone.get_sip_config*", (route) =>
+		route.fulfill({
+			json: { message: { configured: true, domain: "pbx.invalid", wss_url: "ws://127.0.0.1:9/ws", extension: "9399", password: "x", call_types: [] } },
+		})
+	);
+	await page.goto("/app");
+	await page.waitForFunction(() => window.freepbx?.softphone);
+	await page.evaluate(() => Object.assign(freepbx.softphone.state, { phase: "wrap", number: "0215550177", direction: "Outgoing" }));
+
+	const card = page.getByRole("region", { name: "Softphone" });
+	await card.getByRole("button", { name: "Add task" }).click();
+	await card.getByLabel("Due date").click();
+	const calendar = page.locator(".datepicker.active");
+	await expect(calendar).toBeVisible();
+	await calendar.locator(".datepicker--cell-day:not(.-other-month-)", { hasText: /^15$/ }).click();
+	const shown = await page.evaluate(() => frappe.datetime.str_to_user(moment().date(15).format("YYYY-MM-DD")));
+	await expect(card.getByLabel("Due date")).toHaveValue(shown);
+});

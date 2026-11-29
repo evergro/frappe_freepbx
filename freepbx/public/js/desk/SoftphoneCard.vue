@@ -181,7 +181,7 @@
 			/>
 			<form v-if="panel === 'task'" class="freepbx-phone__task" @submit.prevent="saveTask">
 				<input v-model="task.title" class="freepbx-phone__field" required :placeholder="__('What needs doing?')" :aria-label="__('Task')" />
-				<input v-model="task.dueDate" class="freepbx-phone__field" type="date" :aria-label="__('Due date')" />
+				<div ref="dueDateField" class="freepbx-phone__date"></div>
 				<div class="freepbx-phone__row">
 					<button type="button" class="freepbx-phone__text-button freepbx-phone__secondary" @click="panel = null">{{ __("Cancel") }}</button>
 					<button type="submit" class="freepbx-phone__text-button freepbx-phone__primary" :disabled="task.saving">{{ __("Add task") }}</button>
@@ -195,7 +195,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { getCallerLabel } from "../softphone/caller";
 import { ENDED_LABELS, isFinal } from "../softphone/status";
 import { icons } from "./icons";
@@ -223,6 +223,29 @@ watch(
 function togglePanel(name) {
 	panel.value = panel.value === name ? null : name;
 	if (panel.value === "transfer") loadTransferTargets();
+	if (panel.value === "task") nextTick(mountDueDate);
+}
+
+// Desk's own Date control, so the due date uses the same calendar and date format as every
+// Date field in Desk (spec 004, decision 6a). Its value is always YYYY-MM-DD.
+const dueDateField = ref(null);
+function mountDueDate() {
+	if (!dueDateField.value) return;
+	const control = frappe.ui.form.make_control({
+		parent: dueDateField.value,
+		df: {
+			fieldtype: "Date",
+			fieldname: "due_date",
+			placeholder: __("Due date"),
+			onchange: () => (task.dueDate = control.get_value() || ""),
+		},
+		only_input: true,
+		render_input: true,
+	});
+	control.$input.attr("aria-label", __("Due date"));
+	// The card sits at the bottom of the screen, so the calendar opens upwards.
+	control.datepicker.update("position", "top right");
+	control.set_value(task.dueDate);
 }
 
 // A server error already shows Frappe's message, so the form only stays open to try again.
@@ -655,7 +678,12 @@ function startDrag(event) {
 	gap: 8px;
 	margin-top: 12px;
 }
-.freepbx-phone__field {
+.freepbx-phone__date :deep(.form-group) {
+	margin: 0;
+}
+/* The due date input is made by Desk, outside this component, so it needs :deep. */
+.freepbx-phone__field,
+.freepbx-phone__date :deep(.form-control) {
 	width: 100%;
 	padding: 6px 8px;
 	border: 1px solid var(--gray-700);
@@ -666,7 +694,8 @@ function startDrag(event) {
 	user-select: text;
 	resize: vertical;
 }
-.freepbx-phone__field::placeholder {
+.freepbx-phone__field::placeholder,
+.freepbx-phone__date :deep(.form-control::placeholder) {
 	color: var(--gray-500);
 }
 .freepbx-phone__task {
