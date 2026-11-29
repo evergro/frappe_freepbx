@@ -1,7 +1,7 @@
 # Transfer
 
 Date: 2026-11-28
-Status: **Done** (2026-11-28), apart from Phase 0 and the hand checks that need the PBX, listed in Progress.
+Status: **Done** (2026-11-29). Merged before the hand checks with the PBX, which the user will run later (listed in Progress).
 
 ## Problem
 
@@ -82,3 +82,4 @@ None. Answered on 2026-11-28: Ring groups are typed into **FreePBX Settings**, n
 - 2026-11-28: Phase 2 done. `consult` holds the caller and calls the colleague on a second `Inviter`, `complete` sends REFER with the colleague's session (`Replaces`), `back` ends the colleague's call, and a caller hanging up ends it too. The card's **Attended** option, **Calling …** and **Speaking to … . … is on hold.**, **Back to caller** and **Complete transfer**. Blind transfer moved into the same `Transfer` class. 5 more Vitest tests (hold and call the colleague, back to caller keeps the caller held, complete refers with the colleague's session, no answer, the caller hanging up). Checked in the browser with fake SIP sessions: **Complete transfer** was off while calling and on once answered; **Back to caller** ended the colleague's call with the caller still on hold; **Complete transfer** showed **Transferring to Sipho Dlamini (test)...** and on a `200` NOTIFY ended both calls and opened the after-call screen with the transfer in the notes. Differs from plan: decisions 9 to 11.
 - 2026-11-29: One panel at a time (decision 12). Checked in the browser: transfer, then task, then keypad each closed the one before.
 - Still to check by hand, with the PBX: (1) Phase 0's command and your ring group numbers in **FreePBX Settings** > **Transfer Targets**; (2) call 305 from a desk phone, answer in the browser, blind transfer to 302: 302 rings and talks to the caller, and the card shows the after-call screen; (3) the same call, attended to 302, speak to 302, **Complete transfer**; then again with **Back to caller**. Or run `yarn e2e` with `FREEPBX_E2E_TRANSFER_TARGET` for the blind one.
+- 2026-11-29: Merged at the user's request before a real transfer was tested: there was no second phone to test with. The hand checks above are still open.
