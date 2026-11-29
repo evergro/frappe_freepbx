@@ -1,7 +1,7 @@
 # CRM softphone without a fork
 
 Date: 2026-11-28
-Status: **Done.**
+Status: **In progress.** Phases 0 to 2 done, phase 3 added 2026-11-29.
 
 ## Problem
 
@@ -25,6 +25,9 @@ The FreePBX softphone in CRM is about 1,500 lines changed inside our fork of `fr
 | 5 | If the hook point is gone | The bridge logs one clear console error (**FreePBX: CRM call buttons not found, CRM version x**) and the softphone still works from its own dial pad. The Playwright test fails |
 | 6 | Call record | Same as Desk: **Call Log**, mirrored to **CRM Call Log** (spec 007). On a CRM-only site, **CRM Call Log** directly |
 | 7 | Settings UI | Settings stay in Desk (**FreePBX Settings**, **FreePBX Telephony Agent**). The fork's `FreePBXSettings.vue` is not ported |
+| 8 | Confirm before calling in CRM | CRM's own dialog (`window.$dialog`, frappe-ui's **Dialog**), never the browser's `confirm`. Asked for on 2026-11-29 |
+| 9 | Phone panel in CRM | The phone icon with the **Available** and **Away** dot from spec 006, in CRM's top header next to CRM's own header actions, opening the same panel: availability, dial pad and recent calls. Asked for on 2026-11-29 |
+| 10 | A recent call in the CRM panel | Opens CRM's **Call Logs** page, because CRM has no page for one call log and the Desk form would leave `/crm` |
 
 ## Data
 
@@ -76,10 +79,16 @@ Notes (FCRM Note, spec 007), tasks (CRM Task, spec 004), ringtones, reconnect, d
 - Check automatically: Playwright opens a CRM lead, clicks CRM's **Call** button and expects our card with the lead's name.
 - Check by hand: call from a lead, a deal and the leads list. Each call shows on the lead's activity in CRM.
 
+### Phase 3: CRM's confirm dialog and the phone panel
+
+- Build: the confirm from decision 8, and `PhonePanel.vue` mounted in CRM's header (decision 9). The panel takes how to open a call (decision 10) and how to show a date from the page, like the card takes `notify`, and its Desk classes and CSS variables get CRM values in `crm_softphone_theme.bundle.css`.
+- Check automatically: Vitest for the date format. Playwright on `/crm`: the phone icon shows with a green dot, the panel opens, the dial pad calls a safe number (`FREEPBX_E2E_CRM_NUMBER`), and **Make a Call** on a lead shows CRM's dialog, not the browser's.
+- Check by hand: on `crm.localhost`, in light and dark theme, switch to **Away** and back, dial from the pad, call back from **Recent calls**.
+
 ## Tests
 
 - Unit: renderer adds the script once and only on CRM paths.
-- Playwright: register, incoming call, **Call** button on a lead. Run after every CRM upgrade.
+- Playwright: register, incoming call, **Call** button on a lead with CRM's dialog, the phone panel. Run after every CRM upgrade.
 
 ## Out of scope
 
