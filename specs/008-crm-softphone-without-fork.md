@@ -1,7 +1,7 @@
 # CRM softphone without a fork
 
 Date: 2026-11-28
-Status: **In progress.** Phase 0 done.
+Status: **In progress.** Phases 0 and 1 done.
 
 ## Problem
 
@@ -62,7 +62,7 @@ Checked on CRM 1.89.1, commit `5e1df8ca` (`evergro/crm` `main`, which the fork b
 
 Notes (FCRM Note, spec 007), tasks (CRM Task, spec 004), ringtones, reconnect, dial rules, drag, minimise and auto close already match.
 
-**Test site.** `evergro.local` cannot be the test site: it runs the fork, and the fork's own phone in `/crm` still starts there, because it reads the same **FreePBX Settings** and this app keeps `freepbx.api.get_sip_config` for it. Two phones would register the same extension. A second v15 bench, `~/frappe-bench-crm`, has upstream CRM 1.89.1 and this app linked from `~/frappe-bench/apps/freepbx`. Its site needs the MariaDB root password to create.
+**Test site.** `evergro.local` cannot be the test site: it runs the fork, and the fork's own phone in `/crm` still starts there, because it reads the same **FreePBX Settings** and this app keeps `freepbx.api.get_sip_config` for it. Two phones would register the same extension. A second v15 bench, `~/frappe-bench-crm`, has upstream CRM 1.89.1 and this app linked from `~/frappe-bench/apps/freepbx`. Its site is `crm.localhost` (web port 8002), created 2026-11-29.
 
 ### Phase 1: the softphone on /crm
 
@@ -94,3 +94,6 @@ None. Answered on 2026-11-28: After spec 011, offer Frappe a small PR for an "ex
 - 2026-11-28: Spec written.
 - 2026-11-28: Open question answered: After spec 011, offer Frappe a small PR for an "external call provider" hook in CRM, as a separate task.
 - 2026-11-29: Phase 0 done from CRM 1.89.1 source and a runtime check on `evergro.local/crm`. Findings above. Decision 4 now names the hook point: `setMakeCall` on the `crm-global` store, re-applied through `$onAction`, because CRM's `CallUI.vue` would otherwise route our calls to Twilio. Not yet checked on a site that runs upstream CRM: creating one needs the MariaDB root password.
+- 2026-11-29: Phase 0 checked on `crm.localhost` with upstream CRM 1.89.1: the same store, `setMakeCall` and `$onAction` behave as on the fork. `window.frappe` there holds only CRM's telemetry `PulseClient`.
+- 2026-11-29: Phase 1 done. `freepbx/crm_page.py` (`CRMPage`, hook `page_renderer`) renders CRM's page with CRM's own `TemplatePage` and adds our CSS and script, only for a user with an extension (`freepbx.boot.has_phone`, shared with Desk's boot). `crm_softphone.bundle.js` waits for CRM's app and starts the same phone and card as Desk through the new `start_phone.js`. The server calls moved to `softphone/api.js` with a `request` function per page. The card takes `notify` and `useDeskDatePicker` as props; on `/crm` it uses the browser's date input. Checked: `test_crm_page` passes on `crm.localhost` and `evergro.local` (all 88 backend tests on `evergro.local`), Vitest 66, ruff, semgrep. Playwright `crm-softphone.spec.js` registers extension 305 with the PBX on `crm.localhost`. Desk's `wrap-up` and `phone-panel` specs pass after the refactor. Not run: the incoming-call Playwright test and the hand check (call 305 and answer in `/crm`), because they need a second extension to call from (`FREEPBX_E2E_CALLER_EXTENSION`).
+- Changed from the plan: (1) Frappe's build injects a bundle's Vue styles with `frappe.dom.set_style`, which `/crm` lacks, so the renderer adds a one-line script that defines it before our bundle. (2) CSS imported from a JS bundle is removed by Frappe's build clean-up, so CRM's missing size tokens (`--text-*`, `--border-radius-*`, `--shadow-2xl`) and our alert styles are their own entry, `crm_softphone_theme.bundle.css`. CRM's theme already has the colour variables the card uses. (3) The bundle sets `window.__freepbxActive`, which makes our fork's phone skip its own registration on `evergro.local`, so the extension is not registered twice until spec 011. Until phase 2, CRM's **Call** buttons on `evergro.local` reach the fork's popup, which then says it is not connected. (4) The test bench gets a copy of this app (rsync), not a symlink, because two benches building into one `public/dist` delete each other's bundles.

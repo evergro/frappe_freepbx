@@ -36,6 +36,9 @@ after_migrate = "freepbx.install.after_migrate"
 
 # Tell the CRM frontend that FreePBX is an enabled call integration, without
 # editing crm.integrations.api in the CRM fork.
+# Serves CRM's own /crm page with our softphone added, without changing CRM (spec 008).
+page_renderer = ["freepbx.crm_page.CRMPage"]
+
 override_whitelisted_methods = {
 	"crm.integrations.api.is_call_integration_enabled": "freepbx.overrides.is_call_integration_enabled",
 }

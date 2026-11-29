@@ -33,15 +33,38 @@ If the CRM build fails with `Could not load ../../frappe/ui/src`, update Frappe 
 2. Open `/crm` and check the console shows **Ready to make and receive calls!**.
 3. Call another extension, for example `302`. It rings, and a **CRM Call Log** with medium **FreePBX** appears when you hang up.
 
-## 4. Run the checks
+## 4. Test against upstream CRM
+
+`evergro.local` runs our CRM fork, whose own phone hides problems in our `/crm` page. Spec 008 is tested on a second v15 bench with upstream CRM and no ERPNext, which also covers a CRM-only site. It has its own ports (web 8002), so both benches run at once.
+
+```bash
+# ~
+bench init frappe-bench-crm --frappe-branch version-15
+cd frappe-bench-crm
+bench get-app --branch main crm https://github.com/evergro/crm
+bench new-site crm.localhost --install-app crm
+```
+
+Copy this app in instead of linking it. Frappe's build deletes older files in the app's `public/dist`, so two benches that share one checkout delete each other's bundles, and the phone stops loading in the other bench.
+
+```bash
+# ~/frappe-bench-crm, after every change in ~/frappe-bench/apps/freepbx
+rsync -a --delete --exclude .git --exclude freepbx/public/dist --exclude __pycache__ ~/frappe-bench/apps/freepbx/ apps/freepbx/
+bench build --app freepbx
+```
+
+The first time, also run `./env/bin/pip install -e apps/freepbx`, add `freepbx` to `sites/apps.txt`, and `bench --site crm.localhost install-app freepbx`. Chrome treats `crm.localhost` as a secure address, so the microphone works without HTTPS.
+
+## 5. Run the checks
 
 | Check | Command |
 | :--- | :--- |
 | Lint | `ruff check . && ruff format --check .` |
 | Backend tests | `bench --site evergro.local run-tests --app freepbx` |
 | File tree in `ARCHITECTURE.md` | `python3 scripts/generate_tree.py --check` |
+| `/crm` end to end | `FREEPBX_E2E_URL=http://crm.localhost:8002 yarn e2e tests/e2e/crm-softphone.spec.js`, with the variables in `tests/e2e/README.md` |
 
-## 5. When it does not work
+## 6. When it does not work
 
 | You see | Fix |
 | :--- | :--- |
@@ -51,7 +74,7 @@ If the CRM build fails with `Could not load ../../frappe/ui/src`, update Frappe 
 | One-way or no audio | UDP 10000 to 20000 is blocked, or `ice_host_candidates` is not set on the PBX. Ask the admin |
 | The other side cannot hear you, and the microphone button on the phone is red | The browser or the computer stopped the microphone. Click the button to turn it back on |
 
-## 6. Test data
+## 7. Test data
 
 `freepbx/tests/demo_data.py` adds three Suppliers and three Leads ending in **(test)**, each with three past calls for the **Calls** tab. **Greenfield Supplies (test)** and **Naledi Mokoena (test)** have the number `302`, so calling them rings that desk phone. The other numbers are made up, so do not press **Call** on them.
 
@@ -62,7 +85,7 @@ bench --site evergro.local execute freepbx.tests.demo_data.delete
 
 Running `create` twice adds nothing new.
 
-## 7. Related pages
+## 8. Related pages
 
 - [First contribution](first-contribution.md)
 - [How a call works](../introduction/how-it-works.md)

@@ -33,13 +33,24 @@ The first Desk tab you open holds the phone. Other tabs show a small bar, **Phon
   <img src="../images/guides/softphone-other-tab-light.webp" alt="A small dark bar at the bottom right of Desk saying Phone is open in another tab, with a green Use here button">
 </picture>
 
-> **Note:** Our CRM fork's phone on `/crm` does not know about this lock until spec 008. If `/crm` and `/app` are both open, both register your extension.
+The lock covers `/crm` too: a Desk tab and a CRM tab share one phone.
 
-## 4. What is saved
+## 4. In CRM
+
+Open `/crm` the way you always do. The same phone starts there for a user with an extension, and an incoming call shows the same card with **Accept** and **Reject**, in CRM's light and dark themes alike.
+
+<picture>
+  <source srcset="../images/guides/crm-softphone-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../images/guides/crm-softphone-light.webp" alt="The Leads list in Frappe CRM at /crm, with the dark phone card at the bottom right showing Sales: 0825550142, Incoming call..., and green Accept and red Reject buttons">
+</picture>
+
+Messages from the phone, such as **Task added**, show at the top right of `/crm`, because CRM has no Desk alerts. **Planned (spec 008 phase 2):** CRM's own **Call** buttons on leads, deals and lists call through this phone.
+
+## 5. What is saved
 
 The **Call Log** starts as **Ringing**. **Accept** makes it **In Progress**, then **Completed** with the talk time. **Reject** saves **Canceled**. A call nobody answers before the PBX stops ringing saves **No Answer**. The call is linked to the person who has the number, as in [Make a call](make-a-call.md).
 
-## 5. Related pages
+## 6. Related pages
 
 - [During a call](during-a-call.md)
 - [After a call](after-a-call.md)

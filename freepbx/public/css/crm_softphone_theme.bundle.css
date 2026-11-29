@@ -1,0 +1,47 @@
+/* CRM's theme has the colour variables the card uses (--gray-*, --red-* ...) but not Desk's
+   size tokens, so they are defined here with Desk's values, only on our own elements. */
+.freepbx-phone,
+.freepbx-alerts {
+	--text-xs: 12px;
+	--text-sm: 13px;
+	--text-base: 14px;
+	--text-lg: 16px;
+	--text-2xl: 20px;
+	--border-radius-md: 10px;
+	--border-radius-lg: 12px;
+	--shadow-2xl: 0px 0px 1px rgba(0, 0, 0, 0.2), 0px 1px 3px rgba(0, 0, 0, 0.05), 0px 10px 24px -3px rgba(0, 0, 0, 0.1);
+}
+
+/* The card is dark in both themes, so the browser's date picker is too. */
+.freepbx-phone input[type="date"] {
+	color-scheme: dark;
+}
+
+.freepbx-alerts {
+	position: fixed;
+	top: 16px;
+	right: 16px;
+	z-index: 1100;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-width: 360px;
+}
+
+.freepbx-alerts__item {
+	padding: 10px 14px;
+	border-left: 4px solid var(--amber-500);
+	border-radius: var(--border-radius-md);
+	background: var(--gray-900);
+	color: var(--gray-100);
+	font-size: var(--text-sm);
+	box-shadow: var(--shadow-2xl);
+}
+
+.freepbx-alerts__item--green {
+	border-left-color: var(--green-500);
+}
+
+.freepbx-alerts__item--red {
+	border-left-color: var(--red-600);
+}

@@ -21,3 +21,5 @@ FREEPBX_E2E_USER=... FREEPBX_E2E_PASSWORD=... FREEPBX_E2E_CUSTOMER="..." yarn e2
 Chromium starts with a fake microphone, so no audio device is needed. It treats the site URL as a secure origin, because the microphone needs one and a dev site is plain http. The far end of an incoming call is a second page running SIP.js straight from `node_modules`.
 
 The no-answer test waits up to 100 seconds for the PBX to stop ringing.
+
+`crm-softphone.spec.js` checks our phone on `/crm`. Point `FREEPBX_E2E_URL` at a site with upstream CRM (see [Run it locally](../../docs/development/run-locally.md)), and run it after every CRM upgrade.
