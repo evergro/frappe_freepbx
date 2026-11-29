@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
-from freepbx.services import call_log, calls_tab, mirror, recent_calls, tasks
+from freepbx.services import call_log, calls_tab, classification, mirror, recent_calls, tasks
 from freepbx.services.numbers import get_match_digits
 
 CRM_CALL_LOG = "CRM Call Log"
@@ -26,9 +26,13 @@ def start_call(number: str, direction: str) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 def update_call(call_id: str, status: str) -> dict:
-	"""Move a call forward: Ringing, In Progress, then a final status."""
+	"""Move a call forward: Ringing, In Progress, then a final status. A call that ended with
+	nobody on the other end also says which number to classify (spec 010)."""
 	call = call_log.get_call_for_user(call_id, frappe.session.user)
-	return call_log.advance_call(call, status)
+	result = call_log.advance_call(call, status)
+	if call.status in call_log.TERMINAL:
+		result["classification"] = classification.ask_to_classify(call)
+	return result
 
 
 @frappe.whitelist(methods=["POST"])

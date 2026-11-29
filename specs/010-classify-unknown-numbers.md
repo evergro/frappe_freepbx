@@ -1,7 +1,7 @@
 # Classify unknown numbers
 
 Date: 2026-11-28
-Status: **Draft.**
+Status: **Building.** Phases 0 and 1 done.
 
 ## Problem
 
@@ -74,3 +74,5 @@ None. Answered on 2026-11-28: A Customer created here gets no portal login. That
 - 2026-11-28: Spec written.
 - 2026-11-28: Review fixes: checked Call Log, CRM Call Log and ERPNext facts on evergro.local and corrected the spec to match (see data-model.md).
 - 2026-11-28: Open question answered: A Customer created here gets no portal login. That stays a separate step in the portal app.
+- 2026-11-29: Phase 0 on `evergro.local`: **Lead** inserts with only a first name and `mobile_no`, with no company or territory. **Customer** and **Supplier** need only a name (type defaults to Company, Customer group and territory default in **Selling Settings**, **Supplier Group** is not required). **Contact** has no required field. CRM is installed too, so **CRM Lead** exists, but decision 5 makes an ERPNext **Lead** when ERPNext is installed.
+- 2026-11-29: Phase 1 built: doctype **FreePBX Call Classification** (named by the match key, readable only by the user asked and managers), `freepbx/services/classification.py`, `freepbx/api/classification.py` (`disregard_number`), `update_call` returning `classification` once a call has a final status, **Classify this number** with **Disregard** on the after-call screen, and **Disregard** on the classification form that the **ToDo** opens. Differences from the plan: the question is made when the call reaches a final status, so a missed call is asked about too (the after-call screen shows only after an answered call, the **ToDo** always). A call that did not match is linked to the classification in its `links` until it is classified. Checks: 7 backend tests (two calls ask once and both link, a missed call asks, disregarded never asks again and the next call is not linked, a known number and a withheld or short number never ask, only the user asked can disregard, each user sees only their own) and 3 Vitest tests. Hand check on `evergro.local` without dialling a stranger: a throwaway agent ended a call to a made-up number through the same API the phone uses, the card showed **Classify this number**, and clicking **Disregard** set **Disregarded**, closed the **ToDo** and showed the message.

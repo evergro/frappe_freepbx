@@ -10,6 +10,7 @@ export function createApi(request) {
 		getTransferTargets: () => request("freepbx.api.softphone.get_transfer_targets", {}, get),
 		setAvailability: (status) => request("freepbx.api.softphone.set_availability", { status }),
 		getRecentCalls: (limit) => request("freepbx.api.call_log.get_my_recent_calls", { limit }, get),
+		disregardNumber: (classification_name) => request("freepbx.api.classification.disregard_number", { classification_name }),
 		saveWrapUp: (call_id, notes, outcome) => request("freepbx.api.call_log.save_wrap_up", { call_id, notes, outcome: outcome || "" }),
 	};
 }

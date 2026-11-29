@@ -91,7 +91,7 @@ Moves a call forward: **Ringing**, **In Progress**, then a final status. A statu
 | `call_id` | string | The name returned by `start_call` |
 | `status` | string | `Queued`, `Ringing`, `In Progress`, `Completed`, `Failed`, `Busy`, `No Answer`, `Canceled` |
 
-Response: `{"name": ..., "status": ...}` with the status the call has after the update.
+Response: `{"name": ..., "status": ...}` with the status the call has after the update. Once the call has a final status, it also has `classification`: the match key of a **FreePBX Call Classification** the user should answer now, because the number matched nobody (spec 010), or `null`.
 
 ### save_wrap_up
 
@@ -174,6 +174,18 @@ Response: `{"name": ..., "status": ...}` with the status the call has after the 
 `crm.integrations.api.is_call_integration_enabled()`, answered by `freepbx.overrides.is_call_integration_enabled`.
 
 Returns CRM's own answer plus `integrations.freepbx`, true when **FreePBX Settings** > **Enabled** is ticked and the session user has an enabled **FreePBX Telephony Agent**. CRM shows its **Make a Call** buttons when any integration is true, so a user without an extension never gets a button that would fall through to Twilio.
+
+### disregard_number
+
+`freepbx.api.classification.disregard_number(classification_name)`
+
+Marks an unknown number **Disregarded**, so it is never asked about again, and closes its **ToDo**. POST. Only the user asked and a **FreePBX Manager**; anyone else gets `PermissionError`. Fails when the number is not **Open**.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `classification_name` | string | The **FreePBX Call Classification**, named by the match key, for example `715550163` |
+
+Response: `{name, status}`.
 
 ### get_recording
 

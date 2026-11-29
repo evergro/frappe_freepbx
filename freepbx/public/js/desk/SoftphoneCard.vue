@@ -166,6 +166,13 @@
 		</p>
 
 		<div v-if="connected || wrapping" class="freepbx-phone__wrap-up">
+			<div v-if="wrapping && state.classification" class="freepbx-phone__classify" role="group" :aria-label="__('Classify this number')">
+				<p class="freepbx-phone__classify-title">{{ __("Classify this number") }}</p>
+				<p class="freepbx-phone__classify-hint">{{ __("{0} is not on any record yet.", [state.number]) }}</p>
+				<div class="freepbx-phone__row">
+					<button class="freepbx-phone__text-button freepbx-phone__secondary" :disabled="classifying" @click="disregard">{{ __("Disregard") }}</button>
+				</div>
+			</div>
 			<select v-if="wrapping && phone.callTypes.length" v-model="state.outcome" class="freepbx-phone__field" :aria-label="__('Call outcome')">
 				<option value="">{{ __("Outcome") }}</option>
 				<option v-for="callType in phone.callTypes" :key="callType" :value="callType">{{ __(callType) }}</option>
@@ -264,6 +271,22 @@ async function saveTask() {
 		if (error instanceof Error) props.notify(error.message, "red");
 	} finally {
 		task.saving = false;
+	}
+}
+
+// Spec 010: a number that matched nobody. Disregard means it is never asked about again.
+const classifying = ref(false);
+
+async function disregard() {
+	classifying.value = true;
+	try {
+		const number = props.state.number;
+		await props.phone.disregardNumber();
+		props.notify(__("{0} will not be asked about again.", [number]), "green");
+	} catch (error) {
+		if (error instanceof Error) props.notify(error.message, "red");
+	} finally {
+		classifying.value = false;
 	}
 }
 
@@ -700,6 +723,27 @@ function startDrag(event) {
 .freepbx-phone__field::placeholder,
 .freepbx-phone__date :deep(.form-control::placeholder) {
 	color: var(--gray-500);
+}
+.freepbx-phone__classify {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 10px;
+	border: 1px solid var(--gray-700);
+	border-radius: var(--border-radius-md);
+}
+.freepbx-phone__classify p {
+	margin: 0;
+}
+.freepbx-phone__classify-title {
+	color: var(--gray-100);
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+.freepbx-phone__classify-hint {
+	color: var(--gray-400);
+	font-size: var(--text-xs);
+	overflow-wrap: anywhere;
 }
 .freepbx-phone__task {
 	display: flex;

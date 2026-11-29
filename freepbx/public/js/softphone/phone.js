@@ -36,6 +36,7 @@ export function createState() {
 		micBlocked: false, // the browser stopped the microphone; unmuting asks for it again
 		contact: null, // { doctype, name, title }: the person with this number
 		party: null, // { doctype, name, title }: the Customer, Supplier or Lead they belong to
+		classification: "", // the number matched nobody, so the user is asked to classify it (spec 010)
 		message: "",
 	};
 }
@@ -195,7 +196,7 @@ export class Softphone {
 		clearTimeout(this.closeTimer);
 		this.flushNotes();
 		Object.assign(this.state, { phase, status: direction === "Outgoing" ? "Queued" : "Ringing" });
-		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, contact: null, party: null });
+		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, contact: null, party: null, classification: "" });
 		Object.assign(this.state, { muted: false, held: false, transferring: "", consult: null, micBlocked: false, endedAt: null, notes: "", outcome: "" });
 		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
 		this.callName = this.api
@@ -284,7 +285,9 @@ export class Softphone {
 		if (next === this.state.status) return;
 		this.state.status = next;
 		this.callName = this.callName.then(async (name) => {
-			if (name) await this.api.updateCall(name, next).catch((error) => this.log(error.message));
+			if (!name) return name;
+			const result = await this.api.updateCall(name, next).catch((error) => this.log(error.message));
+			if (result?.classification) this.state.classification = result.classification;
 			return name;
 		});
 		if (isFinal(next)) this.log(`Call ended: ${next}`);
@@ -317,6 +320,11 @@ export class Softphone {
 		const name = await this.callName;
 		if (!name) throw new Error("The call was not saved, so the task cannot be linked to it.");
 		return this.api.addTask(name, title, dueDate);
+	}
+
+	async disregardNumber() {
+		await this.api.disregardNumber(this.state.classification);
+		this.state.classification = "";
 	}
 
 	async saveAndClose() {

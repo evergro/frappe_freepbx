@@ -45,6 +45,21 @@ A row in **Transfer Targets**.
 | **Label** | `Sales queue` | What staff see in the **Transfer** list |
 | **Number** | `600` | The ring group or queue number on FreePBX. Digits, `*` and `#` only |
 
+## FreePBX Call Classification
+
+One record per number that matched nobody, so the number is asked about once (spec 010). Named by its match key. Opened from the user's **ToDo** **Classify this number: …** (`/app/freepbx-call-classification/<match key>`). Only the user asked and a **FreePBX Manager** can see it. Every field is set by the app.
+
+| Field | What it holds | Notes |
+| :--- | :--- | :--- |
+| **Number** (`display_number`) | The number as FreePBX gave it on the first call | The record's title |
+| **Match Key** (`number`) | The last **Match Digits** digits | Unique |
+| **Asked** (`user`) | Who must classify it | The user on the first call |
+| **Status** (`status`) | **Open**, **Classified** or **Disregarded** | **Disregarded** numbers are never asked about again |
+| **Classified As** (`classified_as`) | **Lead**, **Customer** or **Supplier** | Spec 010 Phase 2 |
+| **Record Type**, **Record** (`reference_doctype`, `reference_name`) | The record that was made or picked | Spec 010 Phase 2 |
+
+Until a number is classified, its calls link to the classification in their **Links** table.
+
 ## FreePBX Telephony Agent
 
 One record per staff user who can make calls. **Desk** > search **FreePBX Telephony Agent** (`/app/freepbx-telephony-agent`). The List view shows each agent's extension and availability. The Report view (`/app/freepbx-telephony-agent/view/report`) shows every field. The record is named by the user.
