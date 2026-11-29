@@ -13,10 +13,26 @@ Returns the SIP details of the logged-in user's own **FreePBX Telephony Agent**.
 | :--- | :--- | :--- |
 | none | | The user comes from the session |
 
-Response: `{"configured": false}` when FreePBX is off, or the user has no enabled agent with a password. Otherwise `configured`, `domain`, `wss_url`, `stun`, `extension`, `password`, `display_name`, `country_code`, `national_prefix`, `international_prefix`, and `call_types`: the names of every **Telephony Call Type** that is not cancelled, oldest first, for the outcome list after a call. `call_types` is empty without ERPNext.
+Response: `{"configured": false}` when FreePBX is off, or the user has no enabled agent with a password. Otherwise `configured`, `domain`, `wss_url`, `stun`, `extension`, `password`, `display_name`, `country_code`, `national_prefix`, `international_prefix`, `availability` (`Available` or `Away`, from the agent), and `call_types`: the names of every **Telephony Call Type** that is not cancelled, oldest first, for the outcome list after a call. `call_types` is empty without ERPNext.
 
 ```js
 const config = await frappe.xcall("freepbx.api.softphone.get_sip_config");
+```
+
+### get_my_recent_calls
+
+`freepbx.api.call_log.get_my_recent_calls(limit=5)`
+
+The session user's own latest calls, newest first, for the phone panel. GET. A user sees only calls where they are the **Employee User Id** on a **Call Log** (or the caller or receiver on a **CRM Call Log** when ERPNext is not installed). Nobody can ask for another user's calls.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `limit` | int | Default 5. Kept between 1 and 20 |
+
+Response: a list of `{"doctype", "name", "direction", "status", "number", "start_time", "title", "needs_outcome"}`. `number` is the other end of the call. `title` is the name of the linked Contact, else the first linked record, else `null`. `needs_outcome` is true for a **Completed** **Call Log** with no **Type Of Call**, and always false on a **CRM Call Log**, which has no outcome.
+
+```js
+const { message } = await frappe.call({ method: "freepbx.api.call_log.get_my_recent_calls", type: "GET", args: { limit: 5 } });
 ```
 
 ### get_transfer_targets

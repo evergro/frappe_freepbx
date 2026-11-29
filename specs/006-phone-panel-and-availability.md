@@ -1,7 +1,7 @@
 # Phone panel and availability
 
 Date: 2026-11-28
-Status: **Draft.**
+Status: **In progress.** Phase 1 done.
 
 ## Problem
 
@@ -24,6 +24,9 @@ Staff cannot tell whether their phone is connected, cannot stop calls ringing wh
 | 3 | Icon | Added to the navbar by the Desk bundle, next to the notifications bell, using Frappe's icon set |
 | 4 | Recent calls | `freepbx.api.call_log.get_my_recent_calls(limit=5)` for the session user only |
 | 5 | Dial pad | Any number typed is cleaned by the dialing rules in **FreePBX Settings** before it is dialed |
+| 6 | No outcome | Marked on a **Completed** **Call Log** with no **Type Of Call** only. A missed or unanswered call never gets the after-call screen, so it never has an outcome to miss. **CRM Call Log** has no outcome, so nothing is marked there (phase 1) |
+| 7 | Panel look | The panel follows the mockup's dropdown and Desk's own light and dark colours (`--fg-color`, `--border-color`), not the dark softphone card, because it is part of the navbar. Its parts: the extension and availability, a number box with a dial pad and **Call**, then **Recent calls**. A row opens its **Call Log**, and a phone icon calls the number again (phase 1) |
+| 8 | Dot state | The dot is worked out in one place, `softphone/availability.js`: grey when this tab's phone is not registered or another tab holds it, else amber for **Away** and green for **Available**. `get_sip_config` now returns `availability` so the dot is right from the first load (phase 1) |
 
 ## Data
 
@@ -35,6 +38,8 @@ Writes `availability` and `availability_reset_on` on **FreePBX Telephony Agent**
 
 - Confirm the DND feature codes on our FreePBX and that they work from a WebRTC extension, read only.
 - Check whether "DND hints" are on (`core show hints` lists `*76305`) and what state a SIP.js subscription to it reports with DND on and off.
+
+Results on 2026-11-29: not run. This server cannot reach the PBX shell (as in spec 005). To check, on the PBX: `asterisk -rx "core show hints" | grep -i dnd` lists `*76305` when DND hints are on, and **Admin** > **Feature Codes** shows the DND codes (default `*76`, `*77`, `*78` toggle). Phase 2 uses the codes in **FreePBX Settings**, so a different code needs no code change. Phase 3 needs the hint result.
 
 ### Phase 1: the icon and the panel
 
@@ -75,3 +80,5 @@ None. Answered on 2026-11-28: **Away** never turns on by itself when the user is
 - 2026-11-28: Away stays on when the browser closes; a new login makes the user Available again.
 - 2026-11-28: Open question answered: **Away** never turns on by itself when the user is idle.
 - 2026-11-28: Away also resets to Available on the first softphone connection each day.
+- 2026-11-29: Phase 0 not run: this server cannot reach the PBX shell. The commands are under Phase 0.
+- 2026-11-29: Phase 1 done. `PhonePanel.vue` mounted in the navbar before the notifications bell, with Espresso's `es-line-call` icon and the dot from `softphone/availability.js`. The panel has the extension and availability, a number box, a dial pad and **Call** (through `phone.call`, so the dialing rules apply), and **Recent calls** from `freepbx.api.call_log.get_my_recent_calls` (`freepbx/services/recent_calls.py`). `get_sip_config` returns `availability`, kept in the phone state when a call closes. 4 backend tests (own calls only, newest first; the other number and the linked name; **No outcome** on answered calls only; the limit kept between 1 and 20) and 4 Vitest tests for the dot. Checked in the browser as a test user with extension 9399, with the PBX WebSocket blocked so nothing reached the PBX: the dot was grey before registering, green with `registered` set, amber with **Away**; typing `30`, pressing **2** on the pad and **Call** dialed `302` and closed the panel; **Enter** dials too; the call-back icon dialed the row's number; a row opened its **Call Log**; **Escape** and a click outside close the panel; at 390 px the panel spans the screen. New guide `docs/guides/phone-panel.md`. Differs from plan: decisions 6 to 8. Not done by hand: the green dot after a real registration, and dialing 302 from the panel (needs the PBX).

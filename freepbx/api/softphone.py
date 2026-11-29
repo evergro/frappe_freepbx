@@ -26,6 +26,7 @@ def get_sip_config():
 		"extension": agent.extension,
 		"password": password,
 		"display_name": agent.user_name or agent.extension,
+		"availability": agent.availability or "Available",
 		"country_code": settings.country_code or "",
 		"national_prefix": settings.national_prefix or "",
 		"international_prefix": settings.international_prefix or "",

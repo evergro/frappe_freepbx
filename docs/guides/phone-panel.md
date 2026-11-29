@@ -1,0 +1,51 @@
+---
+title: Use the phone panel
+---
+The phone panel shows whether your phone is connected, lets you call any number with a dial pad, and lists your last five calls. Open it from the phone icon in the Desk navbar, next to the notifications bell, on any page under `/app`.
+
+## 1. Before you start
+
+- You need a **FreePBX Telephony Agent** record with **Enabled** ticked (see [Set up an extension](set-up-an-extension.md)). Users without one do not see the phone icon.
+- Open `/app` in one tab. The phone connects in the first tab you open.
+
+## 2. Check that your phone is connected
+
+The dot on the phone icon shows the state of your phone:
+
+| Dot | Means |
+| :--- | :--- |
+| Green | Your extension is registered with FreePBX and you are **Available** |
+| Amber | Your extension is registered and you are **Away** |
+| Grey | Your phone is not connected, or it is open in another tab |
+
+Click the phone icon. The top of the panel shows your extension and your availability, for example **Ext 305 · Available**, or **Not connected**, or **Phone is open in another tab**.
+
+## 3. Call a number
+
+1. Click the phone icon.
+2. Type the number or extension, or click it on the dial pad.
+3. Press **Enter** or click **Call**.
+
+The panel closes and the call starts in the phone at the bottom right, the same way as a call from a record (see [Make a call](make-a-call.md)). A number like `+27 82 555 0142` is dialed as `0825550142`, using the dialing rules in **FreePBX Settings**. **Call** is off while the phone is not connected or you are already on a call.
+
+<picture>
+  <source srcset="../images/guides/phone-panel-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../images/guides/phone-panel-light.webp" alt="The Phone panel open under the navbar phone icon, showing Ext 9399 · Available, an empty number box, a dial pad, a Call button, and Recent calls: Thabo Nkosi (test) 5 minutes ago with No outcome, Maria Botha (test) Missed, and two older outgoing calls">
+</picture>
+
+## 4. Your recent calls
+
+**Recent calls** lists your last five calls, newest first. Each row shows the person's name, or the number when nobody has that number, and when the call was. A green arrow is a call you answered, a red one is a missed call, and an arrow pointing up and right is a call you made.
+
+- **No outcome** marks an answered call that was closed without an outcome. Click the row to open its **Call Log**, then set **Type Of Call**.
+- Click the phone icon at the end of a row to call that number again.
+
+The list is read again each time you open the panel, and when a call ends while it is open.
+
+> **Note:** **Available** and **Away** come in spec 006 phase 2. Until then the dot is amber only when **Availability** on your **FreePBX Telephony Agent** is **Away**.
+
+## 5. Related pages
+
+- [Make a call](make-a-call.md)
+- [After a call](after-a-call.md)
+- [API methods](../reference/api.md#get_my_recent_calls)

@@ -17,6 +17,7 @@ export function createState() {
 		registered: false,
 		phase: "idle", // idle | incoming | active | wrap (after an answered call)
 		otherTab: false, // another tab holds the phone (decision 6)
+		availability: "Available", // Available or Away, as the PBX last said (spec 006)
 		status: "", // record status: Queued, Ringing, In Progress, Completed …
 		number: "",
 		callerName: "", // caller ID name from the PBX, for example "Sales: 0825550142"
@@ -54,6 +55,7 @@ export class Softphone {
 		this.config = await this.api.getConfig();
 		if (!this.config?.configured) return false;
 
+		this.state.availability = this.config.availability || "Available";
 		this.stopping = false;
 		unlockAudio();
 		this.remoteAudio = new Audio();
@@ -235,7 +237,8 @@ export class Softphone {
 		if (this.session) return;
 		clearTimeout(this.closeTimer);
 		this.flushNotes();
-		Object.assign(this.state, createState(), { registered: this.state.registered, otherTab: this.state.otherTab });
+		const { registered, otherTab, availability } = this.state;
+		Object.assign(this.state, createState(), { registered, otherTab, availability });
 	}
 
 	// Updates are chained so they reach the server in order.

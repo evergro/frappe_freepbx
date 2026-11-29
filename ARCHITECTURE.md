@@ -15,7 +15,7 @@ The app puts a WebRTC softphone in the browser of every staff user who has an ex
 | Can it be installed alone? | Yes, it needs only Frappe (001). ERPNext and CRM are each optional, and installing this app never installs either |
 | Needs | Frappe v15. A FreePBX with WebRTC extensions |
 | Frappe versions | v15 only for now |
-| Touches Desk (`/app`) | Planned: navbar phone icon, softphone card, click to call, **Calls** tab (002 to 006) |
+| Touches Desk (`/app`) | Navbar phone icon and panel, softphone card, click to call, **Calls** tab (002 to 006) |
 | Touches `/crm` | Planned (008): serves CRM's own page with one extra script. No CRM file changes |
 | Used by | Nothing. Other apps may read **Call Log** |
 
@@ -45,8 +45,8 @@ Scheduler (every 5 min) ── reads FreePBX CDR ──────────�
 
 | Layer | Where | What it does | Status |
 | :--- | :--- | :--- | :--- |
-| Softphone core | `freepbx/public/js/softphone/` | `phone.js` (SIP.js user agent, register, call, hang up, write the call record in order), `status.js` (status order, SIP result to status), `numbers.js` (dial string), `caller.js` (caller line from the PBX name and the match), `tab_lock.js` (one tab holds the phone), `tones.js` (ringback, ringtone). No Desk or CRM code | Today (002) |
-| Desk UI | `freepbx/public/js/desk/` | `SoftphoneCard.vue`: the card at the bottom right. `mobile_call_button.js`: the call icon on Customer and Supplier **Mobile No** (`doctype_js`). `calls_tab.js`: the **Calls** tab on Customer, Supplier, Lead and Contact (`doctype_js`). Click to call elsewhere is ERPNext's own icon, through `frappe.phone_call.handler`. Later: navbar phone panel, **Calls** tab | Today (card), planned 002 to 006 |
+| Softphone core | `freepbx/public/js/softphone/` | `phone.js` (SIP.js user agent, register, call, hang up, write the call record in order), `status.js` (status order, SIP result to status), `numbers.js` (dial string), `caller.js` (caller line from the PBX name and the match), `tab_lock.js` (one tab holds the phone), `tones.js` (ringback, ringtone), `availability.js` (the navbar dot colour). No Desk or CRM code | Today (002) |
+| Desk UI | `freepbx/public/js/desk/` | `SoftphoneCard.vue`: the card at the bottom right. `mobile_call_button.js`: the call icon on Customer and Supplier **Mobile No** (`doctype_js`). `calls_tab.js`: the **Calls** tab on Customer, Supplier, Lead and Contact (`doctype_js`). `PhonePanel.vue`: the phone icon in the navbar with its dot (`softphone/availability.js`), the dial pad and recent calls (006). Click to call elsewhere is ERPNext's own icon, through `frappe.phone_call.handler` | Today |
 | CRM bridge | `freepbx/public/js/crm/` | Mounts the same softphone on `/crm` and points CRM's **Call** buttons at it | Planned 008 |
 | Bundles | `softphone.bundle.js` (every Desk page, through `app_include_js`, under 1 KB) asks `get_sip_config` once and, only for a user with an extension, loads `phone.bundle.js` (SIP.js, Vue, the card) with `frappe.require`. `crm_softphone.bundle.js` (CRM page) | Today (Desk). Planned 008 (CRM) |
 
@@ -57,9 +57,9 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 | Part | Where | What it does | Status |
 | :--- | :--- | :--- | :--- |
 | Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: CRM override, role fixtures, permission hooks, `app_include_js`, `doctype_js` for Customer and Supplier, `boot_session` (`freepbx/boot.py` sets `freepbx_has_phone`) |
-| API | `freepbx/api/softphone.py` (`get_sip_config`, which also lists the call outcomes, and `get_transfer_targets`), `freepbx/api/call_log.py` (`start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls`; `create_call_log`, `update_call_log` on **CRM Call Log**). `freepbx/api/__init__.py` keeps the old paths for the CRM fork | Today (001). Call logs move to ERPNext **Call Log** in 002. Old paths removed in 011 |
+| API | `freepbx/api/softphone.py` (`get_sip_config`, which also lists the call outcomes, and `get_transfer_targets`), `freepbx/api/call_log.py` (`start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls`, `get_my_recent_calls`; `create_call_log`, `update_call_log` on **CRM Call Log**). `freepbx/api/__init__.py` keeps the old paths for the CRM fork | Today (001). Call logs move to ERPNext **Call Log** in 002. Old paths removed in 011 |
 | API (planned) | `freepbx/api/recording.py`, `classify.py` | Thin whitelisted methods | Planned 009, 010 |
-| Services | `freepbx/services/` | Today: `apps.py` (is ERPNext or CRM installed), `call_log.py` (create, link, check who may change it, advance, notes and outcome), `numbers.py` (last `match_digits` digits), `parties.py` (`find_parties`: number to Contact, Lead, Customer, Supplier), `calls_tab.py` (the tab's custom fields and `get_calls`), `tasks.py` (**Add task**: a ToDo or a CRM Task), `transfer.py` (the transfer targets). Planned: `mirror.py`, `cdr.py`, `classify.py` | Today (001, 002), planned 002 to 010 |
+| Services | `freepbx/services/` | Today: `apps.py` (is ERPNext or CRM installed), `call_log.py` (create, link, check who may change it, advance, notes and outcome), `numbers.py` (last `match_digits` digits), `parties.py` (`find_parties`: number to Contact, Lead, Customer, Supplier), `calls_tab.py` (the tab's custom fields and `get_calls`), `tasks.py` (**Add task**: a ToDo or a CRM Task), `transfer.py` (the transfer targets), `recent_calls.py` (the phone panel's last calls). Planned: `mirror.py`, `cdr.py`, `classify.py` | Today (001, 002), planned 002 to 010 |
 | Install | `freepbx/install.py` | Adds the **FreePBX** select option to two CRM fields, only when CRM is installed. With ERPNext: the **Calls** tab fields, read on **Call Log** for agents, and the four starting **Telephony Call Type** records | Today. The CRM part is removed in 008 |
 | CRM page | `freepbx/www/crm.py` (planned) | Renders CRM's built HTML and adds our script | Planned 008 |
 
@@ -97,7 +97,7 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 
 ### Whitelisted methods
 
-**Today:** `freepbx.api.softphone.get_sip_config` and `get_transfer_targets`, `freepbx.api.call_log.start_call`, `update_call`, `save_wrap_up`, `add_task` and `get_calls`, `freepbx.api.call_log.create_call_log` and `update_call_log`, also at their old `freepbx.api.*` paths. `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag. **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
+**Today:** `freepbx.api.softphone.get_sip_config` and `get_transfer_targets`, `freepbx.api.call_log.start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls` and `get_my_recent_calls`, `freepbx.api.call_log.create_call_log` and `update_call_log`, also at their old `freepbx.api.*` paths. `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag. **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
 
 ### Scheduled jobs and doc events
 
@@ -128,6 +128,7 @@ freepbx/
 │   │   ├── calls-tab.md
 │   │   ├── during-a-call.md
 │   │   ├── make-a-call.md
+│   │   ├── phone-panel.md
 │   │   ├── set-up-an-extension.md
 │   │   ├── take-a-call.md
 │   │   └── transfer-a-call.md
@@ -137,6 +138,8 @@ freepbx/
 │   │       ├── calls-tab-light.webp
 │   │       ├── customer-call-icon-dark.webp
 │   │       ├── customer-call-icon-light.webp
+│   │       ├── phone-panel-dark.webp
+│   │       ├── phone-panel-light.webp
 │   │       ├── settings-transfer-targets-dark.webp
 │   │       ├── settings-transfer-targets-light.webp
 │   │       ├── softphone-add-task-dark.webp
@@ -203,6 +206,7 @@ freepbx/
 │   │   ├── calls_tab.py
 │   │   ├── numbers.py
 │   │   ├── parties.py
+│   │   ├── recent_calls.py
 │   │   ├── tasks.py
 │   │   └── transfer.py
 │   ├── templates/
@@ -217,6 +221,7 @@ freepbx/
 │   │   ├── test_calls_tab.py
 │   │   ├── test_move_agents.py
 │   │   ├── test_parties.py
+│   │   ├── test_recent_calls.py
 │   │   ├── test_remove_crm_agent_fields.py
 │   │   ├── test_softphone.py
 │   │   ├── test_tasks.py

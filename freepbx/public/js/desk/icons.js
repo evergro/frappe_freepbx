@@ -23,5 +23,7 @@ export const icons = {
 	),
 	minimize: svg('<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/>'),
 	close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+	incoming: svg('<path d="M17 7 7 17"/><path d="M17 17H7V7"/>'),
+	outgoing: svg('<path d="M7 7h10v10"/><path d="M7 17 17 7"/>'),
 	user: svg('<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>'),
 };

@@ -34,7 +34,7 @@ Call a number from ERPNext Desk (`/app`) in the browser. You need a **FreePBX Te
 
 If the microphone button turns red with **Your microphone stopped**, the browser or the computer stopped your microphone and the other side cannot hear you. Click the microphone button to turn it back on.
 
-A number like `+27 82 555 0142` is dialed as `0825550142`, using the dialing rules in **FreePBX Settings**. To call a number that is not shown in Desk, run `freepbx.softphone.call("302")` in the browser console. The dial pad comes in spec 006.
+A number like `+27 82 555 0142` is dialed as `0825550142`, using the dialing rules in **FreePBX Settings**. To call a number that is not shown in Desk, use the dial pad in the [phone panel](phone-panel.md).
 
 When an answered call ends, the phone asks for the outcome and your notes (see [After a call](after-a-call.md)). A call that was not answered shows **Busy**, **No answer**, **Failed** or **Canceled** for three seconds, then closes. Click the close icon to close it sooner.
 

@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
-from freepbx.services import call_log, calls_tab, tasks
+from freepbx.services import call_log, calls_tab, recent_calls, tasks
 from freepbx.services.numbers import get_match_digits
 from freepbx.services.parties import find_parties
 
@@ -89,3 +89,9 @@ def _link_reference(call, number: str):
 def get_calls(doctype: str, name: str, limit: int = 20, start: int = 0) -> list[dict]:
 	"""Calls for the Calls tab. Everyone who can read the record sees its calls."""
 	return calls_tab.get_calls(doctype, name, limit, start)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_my_recent_calls(limit: int = 5) -> list[dict]:
+	"""The session user's own latest calls, for the phone panel."""
+	return recent_calls.get_recent_calls(frappe.session.user, limit)
