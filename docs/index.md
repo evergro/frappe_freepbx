@@ -13,6 +13,7 @@ The FreePBX app lets Evergro staff call and answer customers, suppliers and lead
 | Make a call from Desk | [Make a call](guides/make-a-call.md) |
 | Answer a call in Desk | [Take a call](guides/take-a-call.md) |
 | Mute, hold, use the keypad and take notes on a call | [During a call](guides/during-a-call.md) |
+| Check your phone is connected, dial any number, see your last calls | [Use the phone panel](guides/phone-panel.md) |
 | Pass a caller on to a colleague or ring group | [Transfer a call](guides/transfer-a-call.md) |
 | Save the outcome of a call | [After a call](guides/after-a-call.md) |
 | See every call with a person | [Calls tab](guides/calls-tab.md) |

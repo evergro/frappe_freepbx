@@ -64,7 +64,8 @@ Everything the app stores or reads. Standard doctypes come first. Every new doct
 | `recording_base_url` | Data | The PBX's HTTPS recordings folder, for example `https://<pbx>/freepbx-recordings/` | 009 |
 | `recording_user`, `recording_password` | Data, Password | The Apache login for that folder. The password is stored encrypted | 009 |
 | `transfer_targets` | Table **FreePBX Transfer Target** (`label`, `number`) | Ring groups offered in **Transfer**, for example **Sales queue**. Config, so not hard-coded | 005 |
-| `dnd_on_code`, `dnd_off_code` | Data | Defaults `*76`, `*77`. Dialed when a user picks **Away** or **Available** | 006 |
+| `dnd_toggle_code` | Data | Default `*76`. Never dialed: FreePBX names each user's DND hint after it (`*76305`), and the phone subscribes to that hint (decision 12 of 006) | 006 |
+| `dnd_on_code`, `dnd_off_code` | Data | Defaults `*78`, `*79`, the **DND Activate** and **DND Deactivate** codes on our FreePBX (`*76` there is the toggle, never used). Dialed when a user picks **Away** or **Available** | 006 |
 
 ### FreePBX Telephony Agent
 

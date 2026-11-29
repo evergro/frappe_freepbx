@@ -13,6 +13,7 @@
   "section_calling",
   "enabled",
   "availability",
+  "availability_reset_on",
   "column_break_calling",
   "call_receiving_device"
  ],
@@ -75,6 +76,13 @@
    "options": "Available\nAway"
   },
   {
+   "description": "The day Away was last reset to Available. Cleared on login, so the next connection resets it.",
+   "fieldname": "availability_reset_on",
+   "fieldtype": "Date",
+   "label": "Availability Reset On",
+   "read_only": 1
+  },
+  {
    "fieldname": "column_break_calling",
    "fieldtype": "Column Break"
   },
@@ -89,7 +97,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-28 10:00:00.000000",
+ "modified": "2026-11-29 06:00:00.000000",
  "modified_by": "Administrator",
  "module": "FreePBX",
  "name": "FreePBX Telephony Agent",

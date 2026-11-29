@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
-from freepbx.services import transfer
+from freepbx.services import availability, transfer
 from freepbx.services.call_log import get_call_types
 
 
@@ -26,6 +26,9 @@ def get_sip_config():
 		"extension": agent.extension,
 		"password": password,
 		"display_name": agent.user_name or agent.extension,
+		"availability": agent.availability or "Available",
+		"reset_availability": availability.take_daily_reset(agent),
+		**availability.get_dnd_codes(),
 		"country_code": settings.country_code or "",
 		"national_prefix": settings.national_prefix or "",
 		"international_prefix": settings.international_prefix or "",
@@ -39,3 +42,12 @@ def get_transfer_targets() -> dict:
 	if not get_session_agent():
 		frappe.throw(_("No FreePBX extension is set for your user."), frappe.PermissionError)
 	return transfer.get_transfer_targets(frappe.session.user)
+
+
+@frappe.whitelist(methods=["POST"])
+def set_availability(status: str) -> dict:
+	"""Available or Away on the session user's own agent, after the PBX accepted the DND code."""
+	agent = get_session_agent()
+	if not agent:
+		frappe.throw(_("No FreePBX extension is set for your user."), frappe.PermissionError)
+	return availability.set_availability(agent, status)

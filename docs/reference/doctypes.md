@@ -19,6 +19,9 @@ A single doctype with the connection to the PBX. **Desk** > **FreePBX Settings**
 | **Match Digits** | `9` | How many trailing digits identify a number, so `+27 82 555 0142` and `082 555 0142` are the same person |
 | **Confirm Before Calling** | On | Asks **Call …?** before a click on a phone number link or call icon in Desk starts a call |
 | **Transfer Targets** | Table of **FreePBX Transfer Target** | Ring groups and queues offered under **Transfer** on a call |
+| **DND On Code** (`dnd_on_code`) | Default `*78` | The FreePBX **DND Activate** feature code, dialed when a user picks **Away**. Never the **DND Toggle** code (`*76` on our PBX): a toggle would turn DND off for someone who already had it on. Digits, `*` and `#` only |
+| **DND Off Code** (`dnd_off_code`) | Default `*79` | The **DND Deactivate** feature code, dialed when a user picks **Available**, and on the first connection each day and after each login |
+| **DND Toggle Code** (`dnd_toggle_code`) | Default `*76` | Never dialed. FreePBX names each user's DND hint after it (`*76305` for 305), and the phone subscribes to that hint to follow DND set on a desk phone |
 
 ### FreePBX Transfer Target
 
@@ -40,7 +43,8 @@ One record per staff user who can make calls. **Desk** > search **FreePBX Teleph
 | **Extension** (`extension`) | The extension the browser registers as, for example `305` | 2 to 8 digits, unique |
 | **Extension Password** (`extension_password`) | The extension's SIP secret | Password field, stored encrypted |
 | **Enabled** (`enabled`) | Whether the browser registers | On by default. Saving an enabled agent gives the user the **FreePBX Agent** role |
-| **Availability** (`availability`) | **Available** or **Away** | Default **Available** |
+| **Availability** (`availability`) | **Available** or **Away** | Default **Available**. Set from the [phone panel](../guides/phone-panel.md), and only after the PBX took the DND code, so it matches the PBX. Other agents see it in **Transfer** |
+| **Availability Reset On** (`availability_reset_on`) | The day the phone last dialed the DND off code to make the user **Available** | Read only. Cleared on each login, so the next connection resets the user |
 | **Call Receiving Device** (`call_receiving_device`) | **Computer** or **Phone** | **Computer**: the browser rings. **Phone**: only the desk phone rings |
 
 Users with **System Manager** or **FreePBX Manager** see and change every agent. A user with only **FreePBX Agent** can read their own record and no one else's.
