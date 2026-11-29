@@ -192,6 +192,9 @@ freepbx/
 │   │   │   ├── remove_crm_agent_fields.py
 │   │   │   ├── set_confirm_before_calling.py
 │   │   │   └── set_dnd_codes.py
+│   │   ├── v0_3/
+│   │   │   ├── __init__.py
+│   │   │   └── copy_crm_call_logs_to_call_log.py
 │   │   └── __init__.py
 │   ├── public/
 │   │   ├── css/
@@ -221,6 +224,7 @@ freepbx/
 │   │   ├── __init__.py
 │   │   ├── demo_data.py
 │   │   ├── test_availability.py
+│   │   ├── test_backfill.py
 │   │   ├── test_call_log.py
 │   │   ├── test_calls_tab.py
 │   │   ├── test_mirror.py

@@ -96,6 +96,8 @@ def copy_to_erpnext(crm_call, method=None):
 		}
 	)
 	if mirror.is_new():
+		# Frappe keeps these only inside a patch, so the backfill keeps the call's own dates.
+		mirror.creation, mirror.owner = crm_call.creation, crm_call.owner
 		link_erpnext_parties(mirror, crm_call)
 	copy_contact_links(crm_call, mirror)
 	with mirroring():

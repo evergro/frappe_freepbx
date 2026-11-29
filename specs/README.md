@@ -14,7 +14,7 @@ The goal of every spec is the one in `AGENTS.md`: staff call and answer anyone f
 | 004 | [Call controls and wrap-up](004-call-controls-and-wrap-up.md) | Mute, hold, keypad, notes, add task, after the call | 002 | Done |
 | 005 | [Transfer](005-transfer.md) | Blind and attended transfer | 004 | Done |
 | 006 | [Phone panel and availability](006-phone-panel-and-availability.md) | Navbar phone icon, Available and Away, recent calls | 002 | Done |
-| 007 | [Call Log mirror](007-call-log-mirror.md) | none | 002, CRM installed | Draft |
+| 007 | [Call Log mirror](007-call-log-mirror.md) | none | 002, CRM installed | Done |
 | 008 | [CRM softphone without a fork](008-crm-softphone-without-fork.md) | `/crm` with our softphone | 007 | Draft |
 | 009 | [FreePBX CDR sync and recordings](009-cdr-sync-and-recordings.md) | Recording player in the **Calls** tab | 003, PBX access | Draft |
 | 010 | [Classify unknown numbers](010-classify-unknown-numbers.md) | **Classify this number** dialog | 009 | Draft |
