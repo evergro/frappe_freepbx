@@ -1,7 +1,7 @@
 # Call Log mirror
 
 Date: 2026-11-28
-Status: **Draft.**
+Status: **In progress.**
 
 ## Problem
 
@@ -19,7 +19,7 @@ ERPNext keeps calls in **Call Log** and CRM keeps them in **CRM Call Log**. A ca
 | :--- | :--- | :--- |
 | 1 | Which is the record | **Call Log** when ERPNext is installed. **CRM Call Log** is a mirror. The mirror runs both ways, so a call created in CRM is copied too (decided 2026-11-28) |
 | 2 | Key | The standard `id` field, which names both doctypes. No custom field |
-| 3 | Trigger | `on_update` and `after_insert` doc events on both doctypes call `freepbx.services.mirror.copy_to_crm` or `copy_to_erpnext`. Same request and transaction, so a failed copy fails the save loudly instead of drifting |
+| 3 | Trigger | An `on_update` doc event (it also runs on insert, Phase 0) on both doctypes call `freepbx.services.mirror.copy_to_crm` or `copy_to_erpnext`. Same request and transaction, so a failed copy fails the save loudly instead of drifting |
 | 4 | Loops | The copy sets `frappe.flags.freepbx_mirroring`. The doc events return early when it is set |
 | 5 | Fields | `id`, `type`, `duration`, `start_time`, `end_time`, `recording_url`, `medium` map one to one. `employee_user_id` ↔ `caller` (outgoing) or `receiver` (incoming). `telephony_medium` is set to **FreePBX** for our calls and copied as is for others |
 | 5a | Status | One to one, except **Queued** on Call Log ↔ **Initiated** on CRM Call Log, because Call Log has no `Initiated` |
@@ -40,6 +40,19 @@ Reads and writes **Call Log** and **CRM Call Log**. No new fields.
 - `links` on **CRM Call Log** is a Table of **Dynamic Link** (checked 2026-11-28). Confirm what CRM puts in it.
 - Count **CRM Call Log** records on `evergro.local` by `telephony_medium`, and check no `id` clashes with a **Call Log** `id`.
 - Confirm CRM's Call Log list and the Lead activity read `reference_doctype` and `reference_docname`, so a mirrored call shows on the CRM Lead.
+
+Results on 2026-11-29 (`evergro.local`):
+
+| Check | Found |
+| :--- | :--- |
+| **CRM Call Log** records | 68: 62 **FreePBX**, 6 **Manual**. Status: 44 Completed, 15 Canceled, 6 Failed, 2 No Answer, 1 In Progress. None has a `note` |
+| **Call Log** records | 36. No `id` is in both doctypes, so the backfill clashes with nothing |
+| `reference_doctype` | **CRM Lead** on all 68 |
+| `links` | **CRM Lead** (57), **CRM Task** (1), **FCRM Note** (1). CRM's own `add_note_to_call_log` puts its note in `links`, not in `note`; our softphone puts it in `note`. CRM's `get_call_log` reads both |
+| CRM activity | `crm.api.activities.get_linked_calls` reads calls by `reference_docname` and by a `links` row, so a mirrored call with `reference_docname` set shows on the CRM Lead |
+| Deal's Customer | CRM's `get_local_customer(deal)` in **ERPNext CRM Settings**: the **Customer** whose `crm_deal` is the deal, else the deal's `erpnext_customer`. The mirror calls it rather than reading the fields itself |
+| Doc events | Neither ERPNext nor CRM hooks **CRM Call Log** or **FCRM Note**. ERPNext's **Call Log** dedupes its `links` in `validate` and links a Contact and a Lead by exact number in `before_insert` |
+| `on_update` on insert | Frappe v15 runs `on_update` after `after_insert` on every insert, so one `on_update` hook covers both (decision 3) |
 
 ### Phase 1: ERPNext to CRM
 
