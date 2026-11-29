@@ -87,6 +87,24 @@ describe("setAvailability", () => {
 		expect(notify).toHaveBeenCalledWith("Could not set Away: the PBX answered 404");
 	});
 
+	it("says when the PBX never answers the code, and cancels the call", async () => {
+		vi.useFakeTimers();
+		try {
+			const { phone, notify } = makePhone();
+			calls.length = 0;
+			const result = phone.setAvailability("Away");
+			await vi.waitFor(() => expect(calls.length).toBe(1));
+			await vi.advanceTimersByTimeAsync(15000);
+			expect(await result).toBe(false);
+			expect(calls[0].cancel).toHaveBeenCalled();
+			expect(notify).toHaveBeenCalledWith(
+				"Could not set Away: the PBX did not answer *78 within 15 seconds. Check that the Do Not Disturb module is enabled on the PBX",
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it("does nothing during a call or when not connected", async () => {
 		const { phone, notify } = makePhone();
 		calls.length = 0;
