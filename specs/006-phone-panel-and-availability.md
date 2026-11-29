@@ -1,7 +1,7 @@
 # Phone panel and availability
 
 Date: 2026-11-28
-Status: **In progress.** Phases 1 and 2 done. Phase 3 waits on Phase 0 (PBX access).
+Status: **In progress.** Phases 0, 1 and 2 done. Phase 3 needs a decision: DND hints are off on the PBX.
 
 ## Problem
 
@@ -17,8 +17,8 @@ Staff cannot tell whether their phone is connected, cannot stop calls ringing wh
 
 | # | Decision | Choice |
 | :--- | :--- | :--- |
-| 1 | Away is DND | **Away** is FreePBX Do Not Disturb, and the user turns it on and off from Frappe (decided 2026-11-28). Picking **Away** dials `dnd_on_code` (`*76`), picking **Available** dials `dnd_off_code` (`*77`), so a desk phone on the same extension stops ringing too |
-| 1a | DND set outside Frappe | When DND is turned on or off on a desk phone, Frappe follows. The browser subscribes to the extension's DND hint on the PBX (SIP SUBSCRIBE, FreePBX "DND hints"), so the dot changes within seconds. If Phase 0 finds the hint is not available, the CDR sync (009) reads `*76` and `*77` calls from that extension instead, within 5 minutes |
+| 1 | Away is DND | **Away** is FreePBX Do Not Disturb, and the user turns it on and off from Frappe (decided 2026-11-28). Picking **Away** dials `dnd_on_code` (`*78`, **DND Activate**), picking **Available** dials `dnd_off_code` (`*79`, **DND Deactivate**), so a desk phone on the same extension stops ringing too |
+| 1a | DND set outside Frappe | When DND is turned on or off on a desk phone, Frappe follows. The browser subscribes to the extension's DND hint on the PBX (SIP SUBSCRIBE, FreePBX "DND hints"), so the dot changes within seconds. If Phase 0 finds the hint is not available, the CDR sync (009) reads `*78`, `*79` and `*76` (toggle) calls from that extension instead, within 5 minutes |
 | 1b | Closing and logging in | **Away** stays on when the tab or browser is closed, because DND lives on the PBX. A new Frappe login, and the first time the softphone connects each day, set the user back to **Available** (decided 2026-11-28), so someone who stays logged in all week does not stay **Away**. An `on_login` hook clears `availability_reset_on` on **FreePBX Telephony Agent**. `get_sip_config` answers `reset_availability: true` when `availability_reset_on` is not today, and sets it to today. The softphone then dials `dnd_off_code` once it registers |
 | 2 | Where it is stored | `availability` on **FreePBX Telephony Agent**, written only from the PBX's answer, so Frappe never says **Available** while the PBX has DND on. Transfer targets (005) and other tabs read it |
 | 3 | Icon | Added to the navbar by the Desk bundle, next to the notifications bell, using Frappe's icon set |
@@ -33,7 +33,7 @@ Staff cannot tell whether their phone is connected, cannot stop calls ringing wh
 
 ## Data
 
-Writes `availability` and `availability_reset_on` on **FreePBX Telephony Agent**. Adds `dnd_on_code` and `dnd_off_code` (Data, defaults `*76`, `*77`) to **FreePBX Settings**. Listed in `data-model.md`.
+Writes `availability` and `availability_reset_on` on **FreePBX Telephony Agent**. Adds `dnd_on_code` and `dnd_off_code` (Data, defaults `*78`, `*79`) to **FreePBX Settings**. Listed in `data-model.md`.
 
 ## Phases
 
@@ -42,7 +42,19 @@ Writes `availability` and `availability_reset_on` on **FreePBX Telephony Agent**
 - Confirm the DND feature codes on our FreePBX and that they work from a WebRTC extension, read only.
 - Check whether "DND hints" are on (`core show hints` lists `*76305`) and what state a SIP.js subscription to it reports with DND on and off.
 
-Results on 2026-11-29: not run. This server cannot reach the PBX shell (as in spec 005). To check, on the PBX: `asterisk -rx "core show hints" | grep -i dnd` lists `*76305` when DND hints are on, and **Admin** > **Feature Codes** shows the DND codes (default `*76`, `*77`, `*78` toggle). Phase 2 uses the codes in **FreePBX Settings**, so a different code needs no code change. Phase 3 needs the hint result.
+Results on 2026-11-29 (read only, run by you on the PBX):
+
+| Check | Found |
+| :--- | :--- |
+| Versions | Asterisk 22.11.0, FreePBX 17 (`core` 17.0.18.54, `webrtc` 17.0.3.2, `cdr`, `callrecording`). The `donotdisturb` module is in the feature codes |
+| DND feature codes | `*78` DND on, `*79` DND off, `*76` DND toggle, all enabled, no custom codes. The spec's `*76` and `*77` were wrong: `*76` would toggle, so **Away** could turn DND off. Defaults changed to `*78` and `*79` |
+| DND hints | Not available. `core show hints` lists only `305@ext-local` (`PJSIP/305&PJSIP/99305,CustomPresence:305`), no `*76305`. There is no `ext-dnd-hints` context, and `DYNAMICHINTS` is `0`. So the browser cannot subscribe to DND today (decision 1a) |
+| DND state | `database show DND` is empty: nobody has DND on |
+| Extension 305 | PJSIP endpoint with `webrtc: yes`, DTLS with the PBX's own certificate, ICE, `rtcp_mux`, AVPF, `dtmf_mode: rfc4733`, `allow_subscribe: yes`, up to 5 contacts. Not registered when checked |
+| WebSocket | Asterisk HTTPS on `0.0.0.0:8089` with `/ws`, and a `wss` transport. Port 8089 is listening |
+| CDR (for 009) | MariaDB `asteriskcdrdb` with `cdr` and `cel`. `cdr` has `linkedid`, `uniqueid`, `recordingfile`, `cnum`, `dst`, `disposition`, `billsec`. MariaDB listens on `127.0.0.1:3306` only, so the Frappe server cannot reach it without a PBX change |
+| Recordings (for 009) | `/var/spool/asterisk/monitor/<year>/…`, WAV. Apache serves 80 and 443 |
+
 
 ### Phase 1: the icon and the panel
 
@@ -59,8 +71,8 @@ Results on 2026-11-29: not run. This server cannot reach the PBX shell (as in sp
 ### Phase 3: follow DND set on a desk phone
 
 - Build: the DND hint subscription from decision 1a, or the CDR fallback.
-- Check automatically: Vitest that a hint state change sets **Away** and **Available**. With the fallback, a backend test that a `*76` CDR row sets **Away**.
-- Check by hand: dial `*76` on the desk phone of extension 305. The browser dot turns amber. Dial `*77`, it turns green.
+- Check automatically: Vitest that a hint state change sets **Away** and **Available**. With the fallback, a backend test that a `*78` CDR row sets **Away**.
+- Check by hand: dial `*78` on the desk phone of extension 305. The browser dot turns amber. Dial `*79`, it turns green.
 
 ## Tests
 
@@ -86,3 +98,4 @@ None. Answered on 2026-11-28: **Away** never turns on by itself when the user is
 - 2026-11-29: Phase 0 not run: this server cannot reach the PBX shell. The commands are under Phase 0.
 - 2026-11-29: Phase 1 done. `PhonePanel.vue` mounted in the navbar before the notifications bell, with Espresso's `es-line-call` icon and the dot from `softphone/availability.js`. The panel has the extension and availability, a number box, a dial pad and **Call** (through `phone.call`, so the dialing rules apply), and **Recent calls** from `freepbx.api.call_log.get_my_recent_calls` (`freepbx/services/recent_calls.py`). `get_sip_config` returns `availability`, kept in the phone state when a call closes. 4 backend tests (own calls only, newest first; the other number and the linked name; **No outcome** on answered calls only; the limit kept between 1 and 20) and 4 Vitest tests for the dot. Checked in the browser as a test user with extension 9399, with the PBX WebSocket blocked so nothing reached the PBX: the dot was grey before registering, green with `registered` set, amber with **Away**; typing `30`, pressing **2** on the pad and **Call** dialed `302` and closed the panel; **Enter** dials too; the call-back icon dialed the row's number; a row opened its **Call Log**; **Escape** and a click outside close the panel; at 390 px the panel spans the screen. New guide `docs/guides/phone-panel.md`. Differs from plan: decisions 6 to 8. Not done by hand: the green dot after a real registration, and dialing 302 from the panel (needs the PBX).
 - 2026-11-29: Phase 2 done. **DND On Code** and **DND Off Code** on **FreePBX Settings** (an **Availability** section, digits, `*` and `#` only) with the patch `set_dnd_codes` storing `*76` and `*77`; **Availability Reset On** on the agent. `freepbx/services/availability.py`: `set_availability`, `take_daily_reset` and the `on_login` hook. `freepbx.api.softphone.set_availability`; `get_sip_config` also returns `dnd_on_code`, `dnd_off_code` and `reset_availability`. In the softphone, `setAvailability` dials the code (decision 9) and saves only after the PBX took it; on the first registration with `reset_availability` it dials the off code. The panel has **Available** and **Away** with **Telling the PBX...** while it works. 8 backend tests (only the session user's record changes, a bad status and a user without an agent refused, the codes and status in `get_sip_config`, the reset once a day, login clears only that user's reset, a code with other characters refused), 5 Vitest tests (`*76` for Away saved only after the PBX hung up, `*77` for Available, a refused code keeps the status with **Could not set Away: the PBX answered 404**, refused during a call and when not connected, the same status dials only when forced), and `tests/e2e/phone-panel.spec.js` (needs the PBX). Checked on evergro.local: a real login cleared **Availability Reset On**, and the next `/app` load got `reset_availability: true` with the codes `*76` and `*77`; the switch was off while not connected; with the PBX call stubbed in the browser, **Away** showed **Telling the PBX...**, kept the dot green until the code call ended, then turned it amber, showed **Ext 9399 · Away**, and saved **Away** on the agent through the real API. Differs from plan: decisions 9 to 11. Not done by hand (needs the PBX): set **Away**, call 305 from a desk phone, neither the browser nor the desk phone rings; set **Available**, it rings. Or run `yarn e2e` with `FREEPBX_E2E_WSS` set for `phone-panel.spec.js`.
+- 2026-11-29: Phase 0 run by you on the PBX, read only (results under Phase 0). Our FreePBX uses `*78` for DND on and `*79` for DND off; `*76` is the toggle, so the phase 2 defaults (`*76`, `*77`) would have toggled DND instead of setting it. Fixed: defaults `*78` and `*79` in **FreePBX Settings** and `DEFAULT_CODES`, and the patch `set_dnd_codes` now also replaces the old `*76` and `*77` (only those exact values), re-run once through its line in `patches.txt`. evergro.local now has `*78` and `*79`. A backend test for the patch fails on the old patch and passes on the fix. DND hints are off (no `*76305` hint, no `ext-dnd-hints`), so phase 3 cannot subscribe to them without a PBX change.

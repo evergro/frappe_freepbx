@@ -25,7 +25,7 @@ Click the phone icon. The top of the panel shows your extension and your availab
 1. Click the phone icon.
 2. Click **Away** when you do not want calls, or **Available** when you do.
 
-The panel shows **Telling the PBX...** for a few seconds while the phone dials the Do Not Disturb code (`*76` for **Away**, `*77` for **Available**, set in **FreePBX Settings**). Then the dot turns amber or green. **Away** is FreePBX Do Not Disturb, so neither the browser nor the desk phone on your extension rings. The buttons are off while the phone is not connected or you are on a call.
+The panel shows **Telling the PBX...** for a few seconds while the phone dials the Do Not Disturb code (`*78` for **Away**, `*79` for **Available**, set in **FreePBX Settings**). Then the dot turns amber or green. **Away** is FreePBX Do Not Disturb, so neither the browser nor the desk phone on your extension rings. The buttons are off while the phone is not connected or you are on a call.
 
 If the PBX does not take the code, you see **Could not set Away: ...** and your status stays as it was.
 

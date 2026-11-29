@@ -48,7 +48,7 @@ class TestSetAvailability(FrappeTestCase):
 		frappe.set_user(ME)
 		config = get_sip_config()
 		self.assertEqual(config["availability"], "Away")
-		self.assertEqual((config["dnd_on_code"], config["dnd_off_code"]), ("*76", "*77"))
+		self.assertEqual((config["dnd_on_code"], config["dnd_off_code"]), ("*78", "*79"))
 
 	def test_reset_is_given_once_a_day(self):
 		frappe.set_user(ME)
@@ -71,9 +71,23 @@ class TestSetAvailability(FrappeTestCase):
 class TestDndCodes(FrappeTestCase):
 	def test_codes_allow_only_digits_star_and_hash(self):
 		settings = frappe.get_single("FreePBX Settings")
-		settings.dnd_on_code = "*76; drop"
+		settings.dnd_on_code = "*78; drop"
 		with self.assertRaises(frappe.ValidationError):
 			settings.validate_dnd_codes()
-		settings.dnd_on_code = " *76 "
+		settings.dnd_on_code = " *78 "
 		settings.validate_dnd_codes()
-		self.assertEqual(settings.dnd_on_code, "*76")
+		self.assertEqual(settings.dnd_on_code, "*78")
+
+
+class TestSetDndCodesPatch(FrappeTestCase):
+	def test_replaces_the_old_toggle_defaults_and_keeps_a_chosen_code(self):
+		from freepbx.patches.v0_2.set_dnd_codes import execute
+
+		frappe.db.set_single_value("FreePBX Settings", {"dnd_on_code": "*76", "dnd_off_code": "*77"})
+		execute()
+		self.assertEqual(frappe.db.get_single_value("FreePBX Settings", "dnd_on_code"), "*78")
+		self.assertEqual(frappe.db.get_single_value("FreePBX Settings", "dnd_off_code"), "*79")
+
+		frappe.db.set_single_value("FreePBX Settings", "dnd_on_code", "*90")
+		execute()
+		self.assertEqual(frappe.db.get_single_value("FreePBX Settings", "dnd_on_code"), "*90")

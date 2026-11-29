@@ -39,7 +39,7 @@ const { message } = await frappe.call({ method: "freepbx.api.call_log.get_my_rec
 
 `freepbx.api.softphone.set_availability(status)`
 
-Saves **Available** or **Away** on the session user's own **FreePBX Telephony Agent**. POST. The phone calls it only after the PBX took the DND code (`*76` or `*77`), so Frappe never says **Available** while DND is on. Fails with `PermissionError` when the user has no enabled agent.
+Saves **Available** or **Away** on the session user's own **FreePBX Telephony Agent**. POST. The phone calls it only after the PBX took the DND code (`*78` or `*79`), so Frappe never says **Available** while DND is on. Fails with `PermissionError` when the user has no enabled agent.
 
 | Argument | Type | Notes |
 | :--- | :--- | :--- |

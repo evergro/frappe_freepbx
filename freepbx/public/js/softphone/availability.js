@@ -12,7 +12,7 @@ export function getPhoneDot({ registered, otherTab, availability }) {
 	return availability === "Away" ? "amber" : "green";
 }
 
-// Calls a feature code such as *76. The PBX answers, sets DND after a second, plays its
+// Calls a feature code such as *78. The PBX answers, sets DND after a second, plays its
 // message and hangs up, so the call counts only once the PBX has ended it after answering.
 // Never a call on the card and never logged (feature-code calls are not logged).
 export function dialFeatureCode(userAgent, uri, sessionOptions) {

@@ -119,8 +119,8 @@
    "label": "Availability"
   },
   {
-   "default": "*76",
-   "description": "Dialed when a user picks Away. FreePBX turns on Do Not Disturb, so neither the browser nor the desk phone rings.",
+   "default": "*78",
+   "description": "Dialed when a user picks Away. Use the DND Activate code, not the toggle. FreePBX turns on Do Not Disturb, so neither the browser nor the desk phone rings.",
    "fieldname": "dnd_on_code",
    "fieldtype": "Data",
    "label": "DND On Code"
@@ -130,8 +130,8 @@
    "fieldtype": "Column Break"
   },
   {
-   "default": "*77",
-   "description": "Dialed when a user picks Available, after a new login, and on the first connection each day.",
+   "default": "*79",
+   "description": "Dialed when a user picks Available (the DND Deactivate code), after a new login, and on the first connection each day.",
    "fieldname": "dnd_off_code",
    "fieldtype": "Data",
    "label": "DND Off Code"
@@ -140,7 +140,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-29 06:00:00.000000",
+ "modified": "2026-11-29 07:00:00.000000",
  "modified_by": "Administrator",
  "module": "FreePBX",
  "name": "FreePBX Settings",

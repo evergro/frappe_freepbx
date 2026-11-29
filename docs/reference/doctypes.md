@@ -19,8 +19,8 @@ A single doctype with the connection to the PBX. **Desk** > **FreePBX Settings**
 | **Match Digits** | `9` | How many trailing digits identify a number, so `+27 82 555 0142` and `082 555 0142` are the same person |
 | **Confirm Before Calling** | On | Asks **Call …?** before a click on a phone number link or call icon in Desk starts a call |
 | **Transfer Targets** | Table of **FreePBX Transfer Target** | Ring groups and queues offered under **Transfer** on a call |
-| **DND On Code** (`dnd_on_code`) | Default `*76` | The FreePBX feature code the phone dials when a user picks **Away**. Digits, `*` and `#` only |
-| **DND Off Code** (`dnd_off_code`) | Default `*77` | Dialed when a user picks **Available**, and on the first connection each day and after each login |
+| **DND On Code** (`dnd_on_code`) | Default `*78` | The FreePBX **DND Activate** feature code, dialed when a user picks **Away**. Never the **DND Toggle** code (`*76` on our PBX): a toggle would turn DND off for someone who already had it on. Digits, `*` and `#` only |
+| **DND Off Code** (`dnd_off_code`) | Default `*79` | The **DND Deactivate** feature code, dialed when a user picks **Available**, and on the first connection each day and after each login |
 
 ### FreePBX Transfer Target
 

@@ -38,7 +38,7 @@ function makePhone() {
 	const api = { setAvailability: vi.fn(async (status) => ({ availability: status })) };
 	const notify = vi.fn();
 	const phone = new Softphone({ api, state: createState(), notify });
-	phone.config = { domain: "pbx.test", dnd_on_code: "*76", dnd_off_code: "*77" };
+	phone.config = { domain: "pbx.test", dnd_on_code: "*78", dnd_off_code: "*79" };
 	phone.state.registered = true;
 	return { phone, api, notify };
 }
@@ -54,7 +54,7 @@ describe("setAvailability", () => {
 		calls.length = 0;
 		const result = phone.setAvailability("Away");
 		const call = await lastCall();
-		expect(call.target).toBe("sip:*76@pbx.test");
+		expect(call.target).toBe("sip:*78@pbx.test");
 		expect(phone.state.availabilityPending).toBe(true);
 		expect(api.setAvailability).not.toHaveBeenCalled();
 
@@ -72,7 +72,7 @@ describe("setAvailability", () => {
 		const result = phone.setAvailability("Available");
 		(await lastCall()).answerAndHangUp();
 		expect(await result).toBe(true);
-		expect(calls[0].target).toBe("sip:*77@pbx.test");
+		expect(calls[0].target).toBe("sip:*79@pbx.test");
 		expect(phone.state.availability).toBe("Available");
 	});
 
@@ -108,6 +108,6 @@ describe("setAvailability", () => {
 		const result = phone.setAvailability("Available", { force: true });
 		(await lastCall()).answerAndHangUp();
 		expect(await result).toBe(true);
-		expect(calls[0].target).toBe("sip:*77@pbx.test");
+		expect(calls[0].target).toBe("sip:*79@pbx.test");
 	});
 });

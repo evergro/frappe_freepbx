@@ -4,7 +4,7 @@ from frappe.utils import getdate, today
 
 AGENT = "FreePBX Telephony Agent"
 STATUSES = ("Available", "Away")
-DEFAULT_CODES = {"dnd_on_code": "*76", "dnd_off_code": "*77"}
+DEFAULT_CODES = {"dnd_on_code": "*78", "dnd_off_code": "*79"}
 
 
 def get_dnd_codes() -> dict:
