@@ -22,7 +22,7 @@ Every **Customer**, **Supplier**, **Lead** and **Contact** in Desk has a **Calls
 | Red arrow, **Missed** | An incoming call nobody answered |
 | **Incoming · 4 min 12 s** | The direction and the talk time. An outgoing call that was not answered shows its status, for example **Outgoing · No Answer** |
 | The number under it | The other person's number |
-| The name and time | The staff member on the call, and when it started |
+| The name and time | The staff member on the call, and when it started, in your own time zone. If the time looks hours out, check **Time Zone** in **My Settings** |
 | Right side | The call's outcome, once spec 004 lets you pick one |
 
 A Customer, Supplier or Lead also shows the calls of its Contacts. The newest call is first. **Load more** shows the next 20.
