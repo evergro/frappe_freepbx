@@ -19,6 +19,22 @@ Response: `{"configured": false}` when FreePBX is off, or the user has no enable
 const config = await frappe.xcall("freepbx.api.softphone.get_sip_config");
 ```
 
+### get_transfer_targets
+
+`freepbx.api.softphone.get_transfer_targets()`
+
+Who a call can be transferred to. GET. Fails with `PermissionError` when the user has no **FreePBX Telephony Agent**.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| none | | The user comes from the session |
+
+Response: `{"ring_groups": [{"label", "number"}], "colleagues": [{"name", "extension", "status"}]}`. `ring_groups` is the **Transfer Targets** table in **FreePBX Settings**. `colleagues` is every other enabled agent, by name. `status` is `On a call` when they have a **Call Log** in **In Progress**, else their **Availability** (`Available` or `Away`). Nothing is read from the PBX, and no password is returned.
+
+```js
+const { message } = await frappe.call({ method: "freepbx.api.softphone.get_transfer_targets", type: "GET" });
+```
+
 ### start_call
 
 `freepbx.api.call_log.start_call(number, direction)`

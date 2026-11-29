@@ -58,6 +58,21 @@
 					<span class="freepbx-phone__hang-up-icon" v-html="icons.phone" />{{ __("Reject") }}
 				</button>
 			</template>
+			<div v-else-if="connected && state.consult" class="freepbx-phone__consult">
+				<p>
+					{{
+						state.consult.connected
+							? __("Speaking to {0}. {1} is on hold.", [state.consult.target, caller])
+							: __("Calling {0}... {1} is on hold.", [state.consult.target, caller])
+					}}
+				</p>
+				<div class="freepbx-phone__row">
+					<button class="freepbx-phone__text-button freepbx-phone__secondary" @click="phone.transfers.back()">{{ __("Back to caller") }}</button>
+					<button class="freepbx-phone__text-button freepbx-phone__green" :disabled="!state.consult.connected || Boolean(state.transferring)" @click="phone.transfers.complete()">
+						{{ __("Complete transfer") }}
+					</button>
+				</div>
+			</div>
 			<template v-else-if="connected">
 				<button
 					class="freepbx-phone__round"
@@ -77,19 +92,28 @@
 				/>
 				<button
 					class="freepbx-phone__round"
-					:class="{ 'freepbx-phone__pressed': keypadOpen }"
+					:class="{ 'freepbx-phone__pressed': panel === 'keypad' }"
 					:title="__('Keypad')"
-					:aria-pressed="keypadOpen"
-					@click="keypadOpen = !keypadOpen"
+					:aria-pressed="panel === 'keypad'"
+					@click="togglePanel('keypad')"
 					v-html="icons.keypad"
 				/>
 				<button
 					class="freepbx-phone__round"
-					:class="{ 'freepbx-phone__pressed': task.open }"
+					:class="{ 'freepbx-phone__pressed': panel === 'transfer' }"
+					:title="__('Transfer')"
+					:aria-pressed="panel === 'transfer'"
+					:disabled="Boolean(state.transferring)"
+					@click="togglePanel('transfer')"
+					v-html="icons.transfer"
+				/>
+				<button
+					class="freepbx-phone__round"
+					:class="{ 'freepbx-phone__pressed': panel === 'task' }"
 					:title="__('Add task')"
 					:aria-label="__('Add task')"
-					:aria-pressed="task.open"
-					@click="task.open = !task.open"
+					:aria-pressed="panel === 'task'"
+					@click="togglePanel('task')"
 					v-html="icons.addTask"
 				/>
 				<button class="freepbx-phone__round freepbx-phone__red freepbx-phone__hang-up-icon" :title="__('Hang up')" @click="phone.hangUp()" v-html="icons.phone" />
@@ -97,11 +121,11 @@
 			<template v-else-if="wrapping">
 				<button
 					class="freepbx-phone__round"
-					:class="{ 'freepbx-phone__pressed': task.open }"
+					:class="{ 'freepbx-phone__pressed': panel === 'task' }"
 					:title="__('Add task')"
 					:aria-label="__('Add task')"
-					:aria-pressed="task.open"
-					@click="task.open = !task.open"
+					:aria-pressed="panel === 'task'"
+					@click="togglePanel('task')"
 					v-html="icons.addTask"
 				/>
 			</template>
@@ -109,7 +133,30 @@
 				<span class="freepbx-phone__hang-up-icon" v-html="icons.phone" />{{ __("Cancel") }}
 			</button>
 		</div>
-		<div v-if="connected && keypadOpen" class="freepbx-phone__keypad" role="group" :aria-label="__('Keypad')">
+		<div v-if="connected && panel === 'transfer'" class="freepbx-phone__transfer" role="group" :aria-label="__('Transfer')">
+			<div class="freepbx-phone__segment">
+				<button :aria-pressed="transfer.mode === 'blind'" @click="transfer.mode = 'blind'">{{ __("Blind") }}</button>
+				<button :aria-pressed="transfer.mode === 'attended'" @click="transfer.mode = 'attended'">{{ __("Attended") }}</button>
+			</div>
+			<p class="freepbx-phone__hint">
+				{{
+					transfer.mode === "blind"
+						? __("Blind sends the caller straight over. You drop off.")
+						: __("Attended lets you speak to them first. The caller waits on hold.")
+				}}
+			</p>
+			<p v-if="transfer.loading" class="freepbx-phone__hint">{{ __("Loading...") }}</p>
+			<p v-else-if="!transfer.ringGroups.length && !transfer.colleagues.length" class="freepbx-phone__hint">
+				{{ __("Nobody to transfer to. Add ring groups in FreePBX Settings.") }}
+			</p>
+			<button v-for="group in transfer.ringGroups" :key="'group-' + group.number" class="freepbx-phone__target" @click="pickTarget(group.number, group.label)">
+				<span>{{ group.label }}</span><small>{{ __("Ring group") }}</small>
+			</button>
+			<button v-for="colleague in transfer.colleagues" :key="colleague.extension" class="freepbx-phone__target" @click="pickTarget(colleague.extension, colleague.name)">
+				<span>{{ colleague.name }}</span><small>{{ __("Ext {0} · {1}", [colleague.extension, __(colleague.status)]) }}</small>
+			</button>
+		</div>
+		<div v-if="connected && panel === 'keypad'" class="freepbx-phone__keypad" role="group" :aria-label="__('Keypad')">
 			<button v-for="key in keys" :key="key" :class="{ 'freepbx-phone__key--pressed': pressedKey === key }" @click="pressKey(key)">
 				{{ key }}
 			</button>
@@ -132,11 +179,11 @@
 				:placeholder="wrapping ? __('Anything to add to the notes?') : __('Notes for this call')"
 				@input="phone.setNotes($event.target.value)"
 			/>
-			<form v-if="task.open" class="freepbx-phone__task" @submit.prevent="saveTask">
+			<form v-if="panel === 'task'" class="freepbx-phone__task" @submit.prevent="saveTask">
 				<input v-model="task.title" class="freepbx-phone__field" required :placeholder="__('What needs doing?')" :aria-label="__('Task')" />
 				<input v-model="task.dueDate" class="freepbx-phone__field" type="date" :aria-label="__('Due date')" />
 				<div class="freepbx-phone__row">
-					<button type="button" class="freepbx-phone__text-button freepbx-phone__secondary" @click="task.open = false">{{ __("Cancel") }}</button>
+					<button type="button" class="freepbx-phone__text-button freepbx-phone__secondary" @click="panel = null">{{ __("Cancel") }}</button>
 					<button type="submit" class="freepbx-phone__text-button freepbx-phone__primary" :disabled="task.saving">{{ __("Add task") }}</button>
 				</div>
 			</form>
@@ -160,12 +207,23 @@ const ticker = setInterval(() => (now.value = Date.now()), 1000);
 onBeforeUnmount(() => clearInterval(ticker));
 
 const minimized = ref(false);
-const keypadOpen = ref(false);
-const task = reactive({ open: false, title: "", dueDate: "", saving: false });
+// The keypad, the transfer list and the task form share the space under the buttons, so only
+// one is open at a time: opening one closes the others.
+const panel = ref(null); // null | "keypad" | "transfer" | "task"
+const task = reactive({ title: "", dueDate: "", saving: false });
 watch(
 	() => props.state.phase,
-	(phase) => phase === "idle" && Object.assign(task, { open: false, title: "", dueDate: "" }),
+	(phase) => {
+		if (phase !== "idle") return;
+		panel.value = null;
+		Object.assign(task, { title: "", dueDate: "" });
+	},
 );
+
+function togglePanel(name) {
+	panel.value = panel.value === name ? null : name;
+	if (panel.value === "transfer") loadTransferTargets();
+}
 
 // A server error already shows Frappe's message, so the form only stays open to try again.
 async function saveTask() {
@@ -174,12 +232,33 @@ async function saveTask() {
 		const result = await props.phone.addTask(task.title, task.dueDate);
 		const message = result.reference_title ? __("Task added to {0}", [result.reference_title]) : __("Task added");
 		frappe.show_alert({ message, indicator: "green" }, 5);
-		Object.assign(task, { open: false, title: "", dueDate: "" });
+		panel.value = null;
+		Object.assign(task, { title: "", dueDate: "" });
 	} catch (error) {
 		if (error instanceof Error) frappe.show_alert({ message: __(error.message), indicator: "red" }, 5);
 	} finally {
 		task.saving = false;
 	}
+}
+
+const transfer = reactive({ mode: "blind", loading: false, ringGroups: [], colleagues: [] });
+
+async function loadTransferTargets() {
+	transfer.loading = true;
+	try {
+		const targets = await props.phone.api.getTransferTargets();
+		Object.assign(transfer, { ringGroups: targets.ring_groups, colleagues: targets.colleagues });
+	} catch {
+		if (panel.value === "transfer") panel.value = null;
+	} finally {
+		transfer.loading = false;
+	}
+}
+
+function pickTarget(number, label) {
+	panel.value = null;
+	if (transfer.mode === "blind") props.phone.transfers.blind(number, label);
+	else props.phone.transfers.consult(number, label);
 }
 
 const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
@@ -202,7 +281,10 @@ function onKeyDown(event) {
 	pressKey(event.key);
 }
 
-watch(keypadOpen, (open) => (open ? window.addEventListener("keydown", onKeyDown) : window.removeEventListener("keydown", onKeyDown)));
+watch(
+	() => panel.value === "keypad",
+	(open) => (open ? window.addEventListener("keydown", onKeyDown) : window.removeEventListener("keydown", onKeyDown)),
+);
 onBeforeUnmount(() => window.removeEventListener("keydown", onKeyDown));
 watch(
 	() => props.state.phase,
@@ -225,6 +307,7 @@ const status = computed(() => {
 	if (ended.value) return __(ENDED_LABELS[value]);
 	if (ringing.value) return __("Incoming call...");
 	if (value === "Ringing") return __("Ringing...");
+	if (value === "In Progress" && props.state.transferring) return __("Transferring to {0}...", [props.state.transferring]);
 	if (value === "In Progress") return props.state.held ? __("On hold") : "";
 	return __("Calling...");
 });
@@ -236,10 +319,13 @@ const callLength = computed(() => {
 	return minutes ? __("{0} min {1} s", [minutes, seconds % 60]) : __("{0} s", [seconds]);
 });
 
-watch(connected, (isConnected) => isConnected || (keypadOpen.value = false));
+// The keypad and transfer need a live call; the task form stays open for the after-call screen.
+watch(connected, (isConnected) => {
+	if (!isConnected && panel.value !== "task") panel.value = null;
+});
 
 const timer = computed(() => {
-	if (!connected.value || !props.state.connectedAt || props.state.held) return "";
+	if (!connected.value || !props.state.connectedAt || props.state.held || props.state.transferring) return "";
 	const seconds = Math.max(0, Math.floor((now.value - props.state.connectedAt) / 1000));
 	return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 });
@@ -310,7 +396,7 @@ function startDrag(event) {
 .freepbx-phone--popup {
 	display: flex;
 	flex-direction: column;
-	width: 240px;
+	width: 280px;
 	padding: 16px;
 }
 .freepbx-phone__drag {
@@ -403,7 +489,7 @@ function startDrag(event) {
 .freepbx-phone__controls {
 	display: flex;
 	justify-content: center;
-	gap: 8px;
+	gap: 6px;
 	margin-top: 8px;
 }
 .freepbx-phone__round {
@@ -468,6 +554,76 @@ function startDrag(event) {
 }
 .freepbx-phone__pressed {
 	background: var(--gray-500);
+}
+.freepbx-phone__transfer {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-top: 12px;
+	max-height: 260px;
+	overflow-y: auto;
+}
+.freepbx-phone__segment {
+	display: flex;
+	overflow: hidden;
+	border: 1px solid var(--gray-700);
+	border-radius: var(--border-radius-md);
+}
+.freepbx-phone__segment button {
+	flex: 1;
+	padding: 4px;
+	border: 0;
+	background: var(--gray-800);
+	color: var(--gray-300);
+}
+.freepbx-phone__segment button[aria-pressed="true"] {
+	background: var(--gray-100);
+	color: var(--gray-900);
+}
+.freepbx-phone__consult {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	text-align: center;
+}
+.freepbx-phone__consult .freepbx-phone__row button {
+	flex: 1;
+	justify-content: center;
+	padding: 6px 8px;
+	white-space: nowrap;
+}
+.freepbx-phone__consult p {
+	margin: 0;
+	color: var(--gray-300);
+	font-size: var(--text-sm);
+}
+.freepbx-phone__text-button:disabled {
+	opacity: 0.5;
+}
+.freepbx-phone__hint {
+	margin: 0;
+	color: var(--gray-400);
+	font-size: var(--text-xs);
+}
+.freepbx-phone__target {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	border: 1px solid var(--gray-700);
+	border-radius: var(--border-radius-md);
+	background: var(--gray-800);
+	color: var(--gray-100);
+	text-align: left;
+}
+.freepbx-phone__target small {
+	color: var(--gray-400);
+	white-space: nowrap;
+}
+.freepbx-phone__target:hover {
+	border-color: var(--gray-500);
 }
 .freepbx-phone__keypad {
 	display: grid;

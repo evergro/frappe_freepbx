@@ -16,6 +16,7 @@ The round buttons under the timer, from left to right:
 | Microphone | Mutes you, so the caller hears nothing. Click again to unmute. It turns red while you are muted |
 | Pause | Puts the caller on hold. They hear the PBX's music and you hear nothing. The top of the phone turns amber and shows **On hold**, and the button becomes a play button. Click it to go back to the caller |
 | Dots | Opens the keypad. Each key sends that digit, for example to pick an option in a menu (**Press 1 for sales**), and plays the key's tone so you hear it went through. While the keypad is open you can also type the digits, `*` and `#` on your computer's keyboard, unless you are typing in **Notes** or another box. Click the button again to close the keypad |
+| Phone with an arrow | Transfers the caller (see [Transfer a call](transfer-a-call.md)) |
 | Clipboard | Opens the form to add a task for yourself (see section 4) |
 | Red phone | Hangs up |
 
@@ -24,7 +25,9 @@ The round buttons under the timer, from left to right:
   <img src="../images/guides/softphone-on-hold-light.webp" alt="The phone card with an amber top showing Maria Botha (test), Supplier: Lawn Pro Equipment (test), 0715550187 and On hold, an amber play button among the round mute, keypad, add task and hang up buttons, the keypad with keys 1 to 9, star, 0 and hash, and Notes with a note about moving Thursday's cut to Friday">
 </picture>
 
-If the PBX does not accept the hold, the phone stays on the call and shows **Could not put the caller on hold:** with the reason. If a digit cannot be sent, it shows **Could not send the tone.**
+The keypad, the transfer list and the task form open in the same place under the buttons, so only one is open at a time: opening one closes the other.
+
+If the PBX does not accept the hold, the phone stays on the call and shows **Could not put the caller on hold:** with the reason, and you can try again. If the phone has lost its connection to the PBX (your internet dropped, or the PBX restarted), it shows **The phone has lost its connection to the PBX, so the caller cannot be put on hold. It is reconnecting.** The call's audio may still work, because it does not go through that connection. If a digit cannot be sent, it shows **Could not send the tone.**
 
 While on hold you stay muted if you were muted before, and you stay on hold if you click the microphone.
 
@@ -55,6 +58,7 @@ The task is a **ToDo** assigned to you. It shows in your **ToDo** list and on th
 
 ## 5. Related pages
 
+- [Transfer a call](transfer-a-call.md)
 - [After a call](after-a-call.md)
 - [Make a call](make-a-call.md)
 - [Take a call](take-a-call.md)

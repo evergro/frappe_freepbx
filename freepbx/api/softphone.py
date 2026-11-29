@@ -1,6 +1,8 @@
 import frappe
+from frappe import _
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
+from freepbx.services import transfer
 from freepbx.services.call_log import get_call_types
 
 
@@ -29,3 +31,11 @@ def get_sip_config():
 		"international_prefix": settings.international_prefix or "",
 		"call_types": get_call_types(),
 	}
+
+
+@frappe.whitelist(methods=["GET"])
+def get_transfer_targets() -> dict:
+	"""Ring groups and colleagues a call can be transferred to. Never includes a password."""
+	if not get_session_agent():
+		frappe.throw(_("No FreePBX extension is set for your user."), frappe.PermissionError)
+	return transfer.get_transfer_targets(frappe.session.user)

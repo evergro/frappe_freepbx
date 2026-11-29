@@ -1,3 +1,5 @@
+import re
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -7,6 +9,7 @@ class FreePBXSettings(Document):
 	def validate(self):
 		self.pbx_domain = (self.pbx_domain or "").strip().lower()
 		self.wss_url = (self.wss_url or "").strip()
+		self.validate_transfer_targets()
 
 		if not self.enabled:
 			return
@@ -27,3 +30,11 @@ class FreePBXSettings(Document):
 			if value and not value.isdigit():
 				frappe.throw(_("{0} must contain digits only.").format(self.meta.get_label(field)))
 			self.set(field, value)
+
+	def validate_transfer_targets(self):
+		for row in self.transfer_targets:
+			row.number = (row.number or "").strip()
+			if not re.fullmatch(r"[0-9*#]+", row.number):
+				frappe.throw(
+					_("Transfer target {0}: the number may contain only digits, * and #.").format(row.label)
+				)

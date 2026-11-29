@@ -12,6 +12,7 @@ Playwright tests against a running site. Each test skips itself when the setting
 | `FREEPBX_E2E_DOMAIN` | incoming call | The PBX domain |
 | `FREEPBX_E2E_EXTENSION` | incoming call | The logged-in user's extension, which the far end calls |
 | `FREEPBX_E2E_CALLER_EXTENSION`, `FREEPBX_E2E_CALLER_PASSWORD` | incoming call | A second WebRTC extension that plays the caller. Its caller ID name shows as `Sales: <extension>` |
+| `FREEPBX_E2E_TRANSFER_TARGET` | transfer | A ring group label or colleague name exactly as the **Transfer** list shows it, safe to ring |
 
 ```sh
 FREEPBX_E2E_USER=... FREEPBX_E2E_PASSWORD=... FREEPBX_E2E_CUSTOMER="..." yarn e2e

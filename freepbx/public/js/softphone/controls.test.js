@@ -56,6 +56,28 @@ describe("hold", () => {
 	});
 });
 
+describe("hold when the PBX does not answer", () => {
+	it("rolls back the offer, so a later hold can still be sent", async () => {
+		const { phone, session, notify } = makePhone({ accept: false });
+		const peerConnection = session.sessionDescriptionHandler.peerConnection;
+		peerConnection.signalingState = "have-local-offer";
+		peerConnection.setLocalDescription = vi.fn(async () => (peerConnection.signalingState = "stable"));
+		await phone.toggleHold();
+		expect(peerConnection.setLocalDescription).toHaveBeenCalledWith({ type: "rollback" });
+		expect(peerConnection.signalingState).toBe("stable");
+		expect(phone.state.held).toBe(false);
+		expect(notify).toHaveBeenCalledWith("Could not put the caller on hold: Not Acceptable Here");
+	});
+
+	it("does not send a hold while the phone has no connection to the PBX", async () => {
+		const { phone, session, notify } = makePhone();
+		phone.userAgent = { isConnected: () => false };
+		await phone.toggleHold();
+		expect(session.invite).not.toHaveBeenCalled();
+		expect(notify).toHaveBeenCalledWith("The phone has lost its connection to the PBX, so the caller cannot be put on hold. It is reconnecting.");
+	});
+});
+
 describe("keypad", () => {
 	it("sends a digit as a telephone event", () => {
 		const { phone, session } = makePhone();

@@ -5,6 +5,7 @@ import { Inviter, Registerer, RegistererState, SessionState, UserAgent } from "s
 import { getAudioProblems, getAudioReport } from "./audio_check";
 import { advanceStatus, getOutcome, isFinal } from "./status";
 import { isDialable, toDialString } from "./numbers";
+import { Transfer } from "./transfer";
 import { playKeyTone, startRingback, startRingtone, stopTones, unlockAudio } from "./tones";
 
 const CLOSE_AFTER_MS = 3000;
@@ -26,6 +27,8 @@ export function createState() {
 		outcome: "", // a Telephony Call Type, picked after the call
 		muted: false, // the user muted the microphone
 		held: false, // the caller is on hold and hears the PBX's music
+		transferring: "", // the target a transfer is going to, while the PBX moves the caller
+		consult: null, // { target, connected }: the colleague called during an attended transfer
 		micBlocked: false, // the browser stopped the microphone; unmuting asks for it again
 		contact: null, // { doctype, name, title }: the person with this number
 		party: null, // { doctype, name, title }: the Customer, Supplier or Lead they belong to
@@ -40,6 +43,7 @@ export class Softphone {
 		this.notify = notify;
 		this.session = null;
 		this.callName = Promise.resolve(null);
+		this.transfers = new Transfer(this);
 	}
 
 	get callTypes() {
@@ -153,7 +157,7 @@ export class Softphone {
 		this.flushNotes();
 		Object.assign(this.state, { phase, status: direction === "Outgoing" ? "Queued" : "Ringing" });
 		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, contact: null, party: null });
-		Object.assign(this.state, { muted: false, held: false, micBlocked: false, endedAt: null, notes: "", outcome: "" });
+		Object.assign(this.state, { muted: false, held: false, transferring: "", consult: null, micBlocked: false, endedAt: null, notes: "", outcome: "" });
 		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
 		this.callName = this.api
 			.startCall(number, direction)
@@ -219,7 +223,8 @@ export class Softphone {
 		clearTimeout(this.audioCheckTimer);
 		this.setStatus(status);
 		this.session = null;
-		Object.assign(this.state, { endedAt: Date.now(), muted: false, held: false });
+		this.transfers.finish();
+		Object.assign(this.state, { endedAt: Date.now(), muted: false, held: false, transferring: "" });
 		if (this.remoteAudio) this.remoteAudio.srcObject = null;
 		if (this.answered) this.state.phase = "wrap";
 		else this.closeTimer = setTimeout(() => this.close(), CLOSE_AFTER_MS);
@@ -313,6 +318,10 @@ export class Softphone {
 		const session = this.session;
 		if (session?.state !== SessionState.Established || this.holdPending) return;
 		const hold = !this.state.held;
+		if (this.userAgent && !this.userAgent.isConnected()) {
+			const action = hold ? "put on hold" : "taken off hold";
+			return this.notify(`The phone has lost its connection to the PBX, so the caller cannot be ${action}. It is reconnecting.`);
+		}
 		this.holdPending = true;
 		session.sessionDescriptionHandlerOptionsReInvite = { ...session.sessionDescriptionHandlerOptionsReInvite, hold };
 		try {
@@ -325,10 +334,20 @@ export class Softphone {
 			this.applyHoldAndMute();
 		} catch (error) {
 			session.sessionDescriptionHandlerOptionsReInvite = { ...session.sessionDescriptionHandlerOptionsReInvite, hold: !hold };
+			await this.rollBackOffer(session);
 			this.notify(hold ? `Could not put the caller on hold: ${error.message}` : `Could not take the caller off hold: ${error.message}`);
 		} finally {
 			this.holdPending = false;
 		}
+	}
+
+	// SIP.js's browser handler has no rollbackDescription, so after a re-INVITE that failed (for
+	// example 408 when the PBX connection dropped) the browser stays in have-local-offer and every
+	// later re-INVITE fails. Rolling back returns it to the call's last agreed audio.
+	async rollBackOffer(session) {
+		const peerConnection = session.sessionDescriptionHandler?.peerConnection;
+		if (peerConnection?.signalingState !== "have-local-offer") return;
+		await peerConnection.setLocalDescription({ type: "rollback" }).catch((error) => this.log(`Could not roll back the offer: ${error.message}`));
 	}
 
 	// While on hold we neither send nor play audio, as SIP.js's own SessionManager does.
