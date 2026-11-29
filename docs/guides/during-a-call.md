@@ -44,12 +44,12 @@ Make a follow-up task for yourself without leaving the call, for example to send
 
 1. Click the clipboard button next to the red hang up button. After the call it is the button under **Call ended**, so you can still add a task before **Save and close**.
 2. Type what needs doing, for example **Send the quote for the back lawn**.
-3. Pick a due date if there is one.
+3. Pick a due date if there is one. Click **Due date** and choose a day in the calendar, the same calendar as every date field in Desk. It opens above the field.
 4. Click **Add task**. A message **Task added to** and the person's name shows, for example **Task added to Lawn Pro Equipment (test)**.
 
 <picture>
   <source srcset="../images/guides/softphone-add-task-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-add-task-light.webp" alt="The phone card on a call with Maria Botha (test), with the clipboard button pressed, Notes, the task Send the quote for the back lawn typed in, the due date 12/01/2026, and Cancel and Add task buttons">
+  <img src="../images/guides/softphone-add-task-light.webp" alt="The phone card on a call with Maria Botha (test) and the task form open: Desk's calendar for December 2026 above the Due date field with 1 December picked, the field showing 01-12-2026, and Cancel and Add task buttons">
 </picture>
 
 The task is a **ToDo** assigned to you. It shows in your **ToDo** list and on the record it is linked to: the Customer, Supplier or Lead the caller belongs to, else their Contact. When nobody in Frappe has the number, the task is linked to the call's **Call Log** and the message says only **Task added**.

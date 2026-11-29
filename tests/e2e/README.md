@@ -5,9 +5,9 @@ Playwright tests against a running site. Each test skips itself when the setting
 | Variable | Needed by | Value |
 | :--- | :--- | :--- |
 | `FREEPBX_E2E_URL` | all | Site URL. Default `http://evergro.local:8000` |
-| `FREEPBX_E2E_USER`, `FREEPBX_E2E_PASSWORD` | all | A user with an enabled **FreePBX Telephony Agent** and read access to Customer |
+| `FREEPBX_E2E_USER`, `FREEPBX_E2E_PASSWORD` | all | A user with an enabled **FreePBX Telephony Agent** and read access to Customer and Supplier. The due date test mocks the SIP details, so it needs no PBX |
 | `FREEPBX_E2E_CUSTOMER` | click to call | A Customer whose primary contact has a mobile number that is safe to ring |
-| `FREEPBX_E2E_SUPPLIER` | Calls tab | A Supplier. The test adds one Call Log to it and deletes it after, so the user needs System Manager |
+| `FREEPBX_E2E_SUPPLIER` | Calls tab | A Supplier. The tests add two Call Logs to it and delete them after, and change the user's own time zone and set it back, so the user needs System Manager |
 | `FREEPBX_E2E_WSS` | tests that make real calls | The PBX WebSocket, for example `wss://pbx.landscapers.evergro.co.za:8089/ws`. Set it only when the user's extension can register with the PBX |
 | `FREEPBX_E2E_DOMAIN` | incoming call | The PBX domain |
 | `FREEPBX_E2E_EXTENSION` | incoming call | The logged-in user's extension, which the far end calls |
