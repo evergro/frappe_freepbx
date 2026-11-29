@@ -11,6 +11,7 @@ from freepbx.services.cdr.browser_calls import CDR_FIELDS, find_browser_call
 from freepbx.services.cdr.legs import CallLeg, group_legs
 from freepbx.services.cdr.reader import fetch_rows
 from freepbx.services.numbers import get_match_digits
+from freepbx.services.recording import get_recording_url
 
 OVERLAP = timedelta(minutes=10)
 FIRST_SYNC_SINCE = datetime(2000, 1, 1)
@@ -72,20 +73,21 @@ class CallHistorySync:
 		return True
 
 	def write_call(self, leg: CallLeg):
-		values = self.get_values(leg)
 		if frappe.db.exists(self.doctype, leg.call_id):
-			update_call(frappe.get_doc(self.doctype, leg.call_id), values)
+			update_call(frappe.get_doc(self.doctype, leg.call_id), self.get_values(leg, leg.call_id))
 			return
 		browser_call = find_browser_call(self.doctype, leg, self.match_digits, self.claimed_browser_calls)
 		if browser_call:
+			values = self.get_values(leg, browser_call)
 			cdr_values = {field: values[field] for field in CDR_FIELDS}
 			update_call(frappe.get_doc(self.doctype, browser_call), cdr_values)
 			return
+		values = self.get_values(leg, leg.call_id)
 		call = frappe.get_doc({"doctype": self.doctype, "id": leg.call_id, **values})
 		link_call(call, leg.remote_number)
 		call.insert(ignore_permissions=True)
 
-	def get_values(self, leg: CallLeg) -> dict:
+	def get_values(self, leg: CallLeg, call_id: str) -> dict:
 		outgoing = leg.direction == "Outgoing"
 		user = self.users.get(leg.extension) or self.settings.fallback_user or "Administrator"
 		# CRM Call Log only takes phone numbers, so a withheld caller is stored as 0 there
@@ -100,6 +102,8 @@ class CallHistorySync:
 			"start_time": leg.start_time,
 			"end_time": leg.end_time,
 			"duration": leg.duration,
+			# an unanswered call can name a file the PBX never wrote
+			"recording_url": get_recording_url(call_id, leg.recording_file) if leg.answered_row else None,
 		}
 
 

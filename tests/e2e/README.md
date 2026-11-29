@@ -13,6 +13,7 @@ Playwright tests against a running site. Each test skips itself when the setting
 | `FREEPBX_E2E_EXTENSION` | incoming call | The logged-in user's extension, which the far end calls |
 | `FREEPBX_E2E_CALLER_EXTENSION`, `FREEPBX_E2E_CALLER_PASSWORD` | incoming call | A second WebRTC extension that plays the caller. Its caller ID name shows as `Sales: <extension>` |
 | `FREEPBX_E2E_TRANSFER_TARGET` | transfer | A ring group label or colleague name exactly as the **Transfer** list shows it, safe to ring |
+| `FREEPBX_E2E_RECORDING_FILE` | recording | A recording file name on the PBX, for example `out-0715550187-305-20261129-074234-1795938154.185.wav`. Needs `FREEPBX_E2E_SUPPLIER` and the **Recordings URL** in **FreePBX Settings** reachable from the site. The test adds a Call Log for the user and deletes it after |
 | `FREEPBX_E2E_CRM_NUMBER` | CRM **Make a Call** | A number that is safe to call from a test CRM lead. `*43`, FreePBX's echo test, rings nobody. The test adds the lead and deletes it and its call after |
 
 ```sh

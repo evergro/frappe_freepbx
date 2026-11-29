@@ -58,8 +58,8 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 | :--- | :--- | :--- | :--- |
 | Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: `scheduler_events` (the CDR sync every 5 minutes, 009), `page_renderer` for `/crm` (008), CRM override, role fixtures, permission hooks, `app_include_js`, `doctype_js` for Customer and Supplier, `boot_session` (`freepbx/boot.py` sets `freepbx_has_phone`), `on_login` (clears the daily **Available** reset, 006) |
 | API | `freepbx/api/softphone.py` (`get_sip_config`, which also lists the call outcomes and the DND codes, `get_transfer_targets` and `set_availability`), `freepbx/api/call_log.py` (`start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls`, `get_my_recent_calls`; `create_call_log`, `update_call_log` on **CRM Call Log**). `freepbx/api/__init__.py` keeps the old paths for the CRM fork | Today (001). Call logs move to ERPNext **Call Log** in 002. Old paths removed in 011 |
-| API (planned) | `freepbx/api/recording.py`, `classify.py` | Thin whitelisted methods | Planned 009, 010 |
-| Services | `freepbx/services/` | Today: `apps.py` (is ERPNext or CRM installed), `call_log.py` (create, link, check who may change it, advance, notes and outcome), `numbers.py` (last `match_digits` digits), `parties.py` (`find_parties`: number to Contact, Lead, Customer, Supplier), `calls_tab.py` (the tab's custom fields and `get_calls`), `tasks.py` (**Add task**: a ToDo or a CRM Task), `transfer.py` (the transfer targets), `recent_calls.py` (the phone panel's last calls), `availability.py` (**Available** and **Away**, the DND codes, the daily reset), `mirror.py` (keeps **Call Log** and **CRM Call Log** in step both ways with the same id, 007), `cdr/` (the CDR sync: `reader.py` reads MySQL, `legs.py` groups rows into calls, `sync.py` writes them, 009). Planned: `classify.py` | Today (001, 002), planned 002 to 010 |
+| API | `freepbx/api/recording.py` (`get_recording`, 009). Planned: `classify.py` | Thin whitelisted methods | 009. Planned 010 |
+| Services | `freepbx/services/` | Today: `apps.py` (is ERPNext or CRM installed), `call_log.py` (create, link, check who may change it, advance, notes and outcome), `numbers.py` (last `match_digits` digits), `parties.py` (`find_parties`: number to Contact, Lead, Customer, Supplier), `calls_tab.py` (the tab's custom fields and `get_calls`), `tasks.py` (**Add task**: a ToDo or a CRM Task), `transfer.py` (the transfer targets), `recent_calls.py` (the phone panel's last calls), `availability.py` (**Available** and **Away**, the DND codes, the daily reset), `mirror.py` (keeps **Call Log** and **CRM Call Log** in step both ways with the same id, 007), `recording.py` (recording links and streaming from the PBX, 009), `cdr/` (the CDR sync: `reader.py` reads MySQL, `legs.py` groups rows into calls, `sync.py` writes them, 009). Planned: `classify.py` | Today (001, 002), planned 002 to 010 |
 | Install | `freepbx/install.py` | Adds the **FreePBX** option to **CRM Call Log** `telephony_medium`, only when CRM is installed. With ERPNext: the **Calls** tab fields, read on **Call Log** for agents, and the four starting **Telephony Call Type** records | Today. The option on **CRM Telephony Agent** `default_medium` was removed in 008 |
 | CRM page | `freepbx/crm_page.py` | A `page_renderer` for the endpoint `crm` (CRM's route rule maps every `/crm/...` to it). Renders CRM's page with CRM's own `TemplatePage` and adds our script before `</body>`. Not a `www/crm.py`, which would clash with CRM's | Today (008) |
 
@@ -96,7 +96,7 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 
 ### Whitelisted methods
 
-**Today:** `freepbx.api.softphone.get_sip_config`, `get_transfer_targets` and `set_availability`, `freepbx.api.call_log.start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls` and `get_my_recent_calls`, `freepbx.api.call_log.create_call_log` and `update_call_log`, also at their old `freepbx.api.*` paths. `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag. **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
+**Today:** `freepbx.api.softphone.get_sip_config`, `get_transfer_targets` and `set_availability`, `freepbx.api.call_log.start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls` and `get_my_recent_calls`, `freepbx.api.call_log.create_call_log` and `update_call_log`, also at their old `freepbx.api.*` paths. `freepbx.api.recording.get_recording` streams a recording from the PBX (009). `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag, and `freepbx.overrides.get_recording_url` overrides CRM's recording proxy for FreePBX calls (009). **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
 
 ### Scheduled jobs and doc events
 
@@ -139,6 +139,8 @@ freepbx/
 │   │       ├── calls-tab-crm-call-light.webp
 │   │       ├── calls-tab-dark.webp
 │   │       ├── calls-tab-light.webp
+│   │       ├── calls-tab-listen-dark.webp
+│   │       ├── calls-tab-listen-light.webp
 │   │       ├── crm-call-button-dark.webp
 │   │       ├── crm-call-button-light.webp
 │   │       ├── crm-call-confirm-dark.webp
@@ -186,6 +188,7 @@ freepbx/
 │   ├── api/
 │   │   ├── __init__.py
 │   │   ├── call_log.py
+│   │   ├── recording.py
 │   │   └── softphone.py
 │   ├── config/
 │   │   └── __init__.py
@@ -237,6 +240,7 @@ freepbx/
 │   │   ├── numbers.py
 │   │   ├── parties.py
 │   │   ├── recent_calls.py
+│   │   ├── recording.py
 │   │   ├── tasks.py
 │   │   └── transfer.py
 │   ├── templates/
@@ -257,6 +261,7 @@ freepbx/
 │   │   ├── test_move_agents.py
 │   │   ├── test_parties.py
 │   │   ├── test_recent_calls.py
+│   │   ├── test_recording.py
 │   │   ├── test_remove_crm_agent_fields.py
 │   │   ├── test_remove_crm_freepbx_medium.py
 │   │   ├── test_softphone.py
@@ -300,6 +305,7 @@ freepbx/
 │       ├── incoming-call.spec.js
 │       ├── phone-panel.spec.js
 │       ├── README.md
+│       ├── recording.spec.js
 │       ├── transfer.spec.js
 │       └── wrap-up.spec.js
 ├── .editorconfig

@@ -47,6 +47,7 @@ page_renderer = ["freepbx.crm_page.CRMPage"]
 
 override_whitelisted_methods = {
 	"crm.integrations.api.is_call_integration_enabled": "freepbx.overrides.is_call_integration_enabled",
+	"crm.integrations.api.get_recording_url": "freepbx.overrides.get_recording_url",
 }
 
 

@@ -11,7 +11,7 @@ from freepbx.services.numbers import get_match_key
 
 MATCH_WINDOW = timedelta(seconds=60)
 # Only these come from the CDR. The browser's record keeps its id, people, notes and owner.
-CDR_FIELDS = ("status", "duration", "end_time")
+CDR_FIELDS = ("status", "duration", "end_time", "recording_url")
 
 
 def find_browser_call(doctype: str, leg: CallLeg, match_digits: int, claimed: set) -> str | None:

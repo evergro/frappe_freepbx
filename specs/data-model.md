@@ -103,7 +103,7 @@ Call Logs for the number link to the classification through their `links` table 
 | `Customer`, `Supplier`, `Lead`, `Contact` | `custom_calls_tab` | Tab Break, label **Calls** | Frappe v15 forms have no API to add a tab from JS. A Tab Break is the standard way. Created in `after_migrate` with `create_custom_fields` only when ERPNext is installed, because Customer, Supplier and Lead do not exist without it | 003 |
 | `Customer`, `Supplier`, `Lead`, `Contact` | `custom_calls_html` | HTML | Holds the call list the form script draws | 003 |
 
-No custom field on **Call Log** or **CRM Call Log**: the mirror and the CDR sync key on the standard `id`, and the recording file path is kept inside `recording_url` (spec 009 decision 8a).
+No custom field on **Call Log** or **CRM Call Log**: the mirror and the CDR sync key on the standard `id`, and the recording file path is kept inside `recording_url` (spec 009 decision 8a). A real link is about 150 characters, longer than **Call Log**'s Data limit of 140, so a property setter makes **Call Log** `recording_url` 255 long. **CRM Call Log**'s is Small Text and needs nothing.
 
 ## Removed
 

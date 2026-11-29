@@ -78,12 +78,31 @@
 				<small class="freepbx-calls__outcome">${escape(call.type_of_call || "")}</small>
 				<div class="freepbx-calls__action"></div>
 			</div>`);
+		if (call.recording_url) addListen(row, call);
 		if (frappe.phone_call.handler && other) {
 			$(`<button class="btn btn-xs btn-default">${__("Call back")}</button>`)
 				.appendTo(row.find(".freepbx-calls__action"))
 				.on("click", () => frappe.phone_call.handler(other));
 		}
 		return row;
+	}
+
+	// The recording streams from FreePBX through Frappe. The URL is only sent to users allowed to
+	// play it, and preload="metadata" fetches just enough to show the length (spec 009).
+	function addListen(row, call) {
+		$(`<button class="btn btn-xs btn-default">${__("Listen")}</button>`)
+			.appendTo(row.find(".freepbx-calls__action"))
+			.on("click", (event) => {
+				const player = row.find(".freepbx-calls__player");
+				if (player.length) return player.remove();
+				$(`<audio class="freepbx-calls__player" controls preload="metadata"></audio>`)
+					.attr("src", call.recording_url)
+					.attr("aria-label", __("Recording of the call with {0}", [call.type === "Incoming" ? call.from : call.to]))
+					.appendTo(row)
+					.get(0)
+					.play();
+				$(event.currentTarget).blur();
+			});
 	}
 
 	function getSummary(call, incoming, answered, missed) {
@@ -105,7 +124,7 @@
 
 	if (!document.getElementById("freepbx-calls-style")) {
 		$(`<style id="freepbx-calls-style">
-			.freepbx-calls__row { display: grid; grid-template-columns: 24px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 10rem) 5.5rem; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border-color); }
+			.freepbx-calls__row { display: grid; grid-template-columns: 24px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 10rem) 10rem; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border-color); }
 			.freepbx-calls__row:first-child { border-top: 0; }
 			.freepbx-calls small { color: var(--text-muted); }
 			.freepbx-calls__icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -113,11 +132,12 @@
 			.freepbx-calls__icon--out { color: var(--blue-500); }
 			.freepbx-calls__icon--missed { color: var(--red-500); }
 			.freepbx-calls__outcome { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-			.freepbx-calls__action { text-align: right; }
+			.freepbx-calls__action { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+			.freepbx-calls__player { grid-column: 1 / -1; width: 100%; height: 36px; }
 			.freepbx-calls__more { margin-top: 12px; }
 			.freepbx-calls__empty { color: var(--text-muted); margin: 0; }
 			@media (max-width: 760px) {
-				.freepbx-calls__row { grid-template-columns: 24px minmax(0, 1fr) 5.5rem; }
+				.freepbx-calls__row { grid-template-columns: 24px minmax(0, 1fr) 10rem; }
 				.freepbx-calls__who, .freepbx-calls__outcome { display: none; }
 			}
 		</style>`).appendTo(document.head);
