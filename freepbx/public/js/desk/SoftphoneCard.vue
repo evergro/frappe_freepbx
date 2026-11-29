@@ -181,7 +181,8 @@
 			/>
 			<form v-if="panel === 'task'" class="freepbx-phone__task" @submit.prevent="saveTask">
 				<input v-model="task.title" class="freepbx-phone__field" required :placeholder="__('What needs doing?')" :aria-label="__('Task')" />
-				<div ref="dueDateField" class="freepbx-phone__date"></div>
+				<div v-if="useDeskDatePicker" ref="dueDateField" class="freepbx-phone__date"></div>
+				<input v-else v-model="task.dueDate" type="date" class="freepbx-phone__field" :aria-label="__('Due date')" />
 				<div class="freepbx-phone__row">
 					<button type="button" class="freepbx-phone__text-button freepbx-phone__secondary" @click="panel = null">{{ __("Cancel") }}</button>
 					<button type="submit" class="freepbx-phone__text-button freepbx-phone__primary" :disabled="task.saving">{{ __("Add task") }}</button>
@@ -200,7 +201,9 @@ import { getCallerLabel } from "../softphone/caller";
 import { ENDED_LABELS, isFinal } from "../softphone/status";
 import { icons } from "./icons";
 
-const props = defineProps({ phone: Object, state: Object, useHere: Function });
+// `notify(message, indicator)` shows a message the page's own way. Desk has a Date control
+// for the due date; /crm does not, so there the card uses the browser's date input.
+const props = defineProps({ phone: Object, state: Object, useHere: Function, notify: Function, useDeskDatePicker: Boolean });
 
 const now = ref(Date.now());
 const ticker = setInterval(() => (now.value = Date.now()), 1000);
@@ -230,7 +233,7 @@ function togglePanel(name) {
 // Date field in Desk (spec 004, decision 6a). Its value is always YYYY-MM-DD.
 const dueDateField = ref(null);
 function mountDueDate() {
-	if (!dueDateField.value) return;
+	if (!props.useDeskDatePicker || !dueDateField.value) return;
 	const control = frappe.ui.form.make_control({
 		parent: dueDateField.value,
 		df: {
@@ -254,11 +257,11 @@ async function saveTask() {
 	try {
 		const result = await props.phone.addTask(task.title, task.dueDate);
 		const message = result.reference_title ? __("Task added to {0}", [result.reference_title]) : __("Task added");
-		frappe.show_alert({ message, indicator: "green" }, 5);
+		props.notify(message, "green");
 		panel.value = null;
 		Object.assign(task, { title: "", dueDate: "" });
 	} catch (error) {
-		if (error instanceof Error) frappe.show_alert({ message: __(error.message), indicator: "red" }, 5);
+		if (error instanceof Error) props.notify(error.message, "red");
 	} finally {
 		task.saving = false;
 	}

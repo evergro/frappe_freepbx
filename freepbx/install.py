@@ -51,7 +51,6 @@ def setup_crm():
 	if not is_crm_installed():
 		return
 
-	add_select_option("CRM Telephony Agent", "default_medium", MEDIUM)
 	add_select_option("CRM Call Log", "telephony_medium", MEDIUM)
 
 

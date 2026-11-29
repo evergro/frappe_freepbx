@@ -8,7 +8,8 @@
 		aria-haspopup="dialog"
 		@click="toggleOpen"
 	>
-		<svg class="es-icon icon-sm"><use href="#es-line-call" /></svg>
+		<svg v-if="useDeskIcon" class="es-icon icon-sm"><use href="#es-line-call" /></svg>
+		<span v-else class="freepbx-nav__icon" v-html="icons.phone" />
 		<span class="freepbx-nav__dot" :class="'freepbx-nav__dot--' + dot" data-testid="phone-dot" />
 	</button>
 
@@ -66,7 +67,7 @@
 				<button class="btn-reset freepbx-panel__call-name" :title="__('Open the call log')" @click="openCall(call)">
 					<span>{{ call.title || call.number }}</span>
 					<small>
-						{{ isMissed(call) ? __("Missed") : prettyDate(call.start_time) }}
+						{{ isMissed(call) ? __("Missed") : formatDate(call.start_time) }}
 						<span v-if="call.needs_outcome" class="freepbx-panel__no-outcome">· {{ __("No outcome") }}</span>
 					</small>
 				</button>
@@ -89,7 +90,15 @@ import { getPhoneDot } from "../softphone/availability";
 import { playKeyTone } from "../softphone/tones";
 import { icons } from "./icons";
 
-const props = defineProps({ phone: Object, state: Object });
+// The page says how to open a recent call and how to show its date: Desk opens the call's form,
+// /crm opens CRM's Call Logs page (spec 008 decision 10). Desk has its own icon sprite.
+const props = defineProps({
+	phone: Object,
+	state: Object,
+	openCall: Function,
+	formatDate: Function,
+	useDeskIcon: Boolean,
+});
 
 const open = ref(false);
 const number = ref("");
@@ -153,15 +162,11 @@ function callNumber(value) {
 
 function openCall(call) {
 	close();
-	frappe.set_route("Form", call.doctype, call.name);
+	props.openCall(call);
 }
 
 function isMissed(call) {
 	return call.direction === "Incoming" && call.status !== "Completed" && call.status !== "In Progress";
-}
-
-function prettyDate(value) {
-	return value ? frappe.datetime.prettyDate(value) : "";
 }
 
 // A call that ends while the panel is open shows up in the list.

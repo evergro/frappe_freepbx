@@ -49,6 +49,7 @@ Every call writes an ERPNext **Call Log** with you in **Employee User Id**, the 
 
 ## 4. Related pages
 
+- [Make a call from CRM](make-a-call-in-crm.md)
 - [During a call](during-a-call.md)
 - [After a call](after-a-call.md)
 - [Set up an extension](set-up-an-extension.md)

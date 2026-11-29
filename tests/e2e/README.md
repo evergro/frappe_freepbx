@@ -13,6 +13,7 @@ Playwright tests against a running site. Each test skips itself when the setting
 | `FREEPBX_E2E_EXTENSION` | incoming call | The logged-in user's extension, which the far end calls |
 | `FREEPBX_E2E_CALLER_EXTENSION`, `FREEPBX_E2E_CALLER_PASSWORD` | incoming call | A second WebRTC extension that plays the caller. Its caller ID name shows as `Sales: <extension>` |
 | `FREEPBX_E2E_TRANSFER_TARGET` | transfer | A ring group label or colleague name exactly as the **Transfer** list shows it, safe to ring |
+| `FREEPBX_E2E_CRM_NUMBER` | CRM **Make a Call** | A number that is safe to call from a test CRM lead. `*43`, FreePBX's echo test, rings nobody. The test adds the lead and deletes it and its call after |
 
 ```sh
 FREEPBX_E2E_USER=... FREEPBX_E2E_PASSWORD=... FREEPBX_E2E_CUSTOMER="..." yarn e2e
@@ -21,3 +22,5 @@ FREEPBX_E2E_USER=... FREEPBX_E2E_PASSWORD=... FREEPBX_E2E_CUSTOMER="..." yarn e2
 Chromium starts with a fake microphone, so no audio device is needed. It treats the site URL as a secure origin, because the microphone needs one and a dev site is plain http. The far end of an incoming call is a second page running SIP.js straight from `node_modules`.
 
 The no-answer test waits up to 100 seconds for the PBX to stop ringing.
+
+`crm-softphone.spec.js` checks our phone on `/crm`. Point `FREEPBX_E2E_URL` at a site with upstream CRM (see [Run it locally](../../docs/development/run-locally.md)), and run it after every CRM upgrade.

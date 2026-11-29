@@ -20,11 +20,25 @@ def _require_agent():
 def start_call(number: str, direction: str) -> dict:
 	"""Create the call record for a call that is starting, linked to whoever has the number."""
 	call = call_log.start_call(_require_agent(), number, direction)
-	parties = find_parties(number)
-	if call.doctype == "Call Log":
-		call_log.link_parties(call, parties)
+	caller = _link_call(call, number)
 	call.insert(ignore_permissions=True)
-	return {"name": call.name, **call_log.get_caller(parties), "match_digits": get_match_digits()}
+	return {"name": call.name, **caller, "match_digits": get_match_digits()}
+
+
+def _link_call(call, number: str) -> dict:
+	"""Link the call to whoever has the number and say who it is for the phone card. Without
+	ERPNext the CRM Call Log points at the CRM Lead or Deal, so the call shows on its activity."""
+	if call.doctype == "Call Log":
+		parties = find_parties(number)
+		call_log.link_parties(call, parties)
+		return call_log.get_caller(parties)
+	party = mirror.find_crm_party(number)
+	if not party:
+		return {"contact": None, "party": None}
+	call.reference_doctype, call.reference_docname = party["doctype"], party["name"]
+	if party["doctype"] == "Contact":
+		return {"contact": party, "party": None}
+	return {"contact": None, "party": party}
 
 
 @frappe.whitelist(methods=["POST"])

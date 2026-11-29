@@ -83,7 +83,6 @@ Added by `freepbx/install.py` on every migrate, only when CRM is installed.
 
 | Doctype | Field | Change |
 | :--- | :--- | :--- |
-| **CRM Telephony Agent** | `default_medium` | Option **FreePBX** added |
 | **CRM Call Log** | `telephony_medium` | Option **FreePBX** added |
 
 ## Related pages

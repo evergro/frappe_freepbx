@@ -173,7 +173,7 @@ Response: `{"name": ..., "status": ...}` with the status the call has after the 
 
 `crm.integrations.api.is_call_integration_enabled()`, answered by `freepbx.overrides.is_call_integration_enabled`.
 
-Returns CRM's own answer plus `integrations.freepbx`, read from **FreePBX Settings** > **Enabled**.
+Returns CRM's own answer plus `integrations.freepbx`, true when **FreePBX Settings** > **Enabled** is ticked and the session user has an enabled **FreePBX Telephony Agent**. CRM shows its **Make a Call** buttons when any integration is true, so a user without an extension never gets a button that would fall through to Twilio.
 
 ## Related pages
 

@@ -165,9 +165,9 @@ def get_note_text(crm_call) -> str:
 	return unescape(strip_html(content or "")).strip()
 
 
-def get_crm_reference(number: str) -> tuple[str, str] | None:
+def find_crm_party(number: str) -> dict | None:
 	"""The CRM Lead or Deal with this number, else its Contact, the way CRM's own Twilio
-	integration finds who a call is with."""
+	integration finds who a call is with. `title` is the person's name, for the phone card."""
 	from crm.integrations.api import get_contact_by_phone_number
 
 	try:
@@ -177,11 +177,16 @@ def get_crm_reference(number: str) -> tuple[str, str] | None:
 		return None
 	if not contact.get("name"):
 		return None
-	if contact.get("lead"):
-		return "CRM Lead", contact.get("lead")
-	if contact.get("deal"):
-		return "CRM Deal", contact.get("deal")
-	return "Contact", contact.get("name")
+	title = contact.get("full_name") or contact.get("name")
+	for doctype, key in (("CRM Lead", "lead"), ("CRM Deal", "deal")):
+		if contact.get(key):
+			return {"doctype": doctype, "name": contact.get(key), "title": title}
+	return {"doctype": "Contact", "name": contact.get("name"), "title": title}
+
+
+def get_crm_reference(number: str) -> tuple[str, str] | None:
+	party = find_crm_party(number)
+	return (party["doctype"], party["name"]) if party else None
 
 
 def link_crm_reference(crm_call, number: str):
