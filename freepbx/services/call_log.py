@@ -5,6 +5,7 @@ from frappe import _
 from frappe.utils import now_datetime, time_diff_in_seconds
 
 from freepbx.services.apps import is_erpnext_installed
+from freepbx.services.call_history import app_write
 from freepbx.services.parties import find_parties
 
 MANAGER_ROLE = "FreePBX Manager"
@@ -133,7 +134,8 @@ def advance_call(call, status: str) -> dict:
 		if status == "Completed" and call.start_time:
 			call.duration = max(0, int(time_diff_in_seconds(now, call.start_time)))
 
-	call.save(ignore_permissions=True)
+	with app_write():
+		call.save(ignore_permissions=True)
 	return {"name": call.name, "status": call.status}
 
 

@@ -37,7 +37,17 @@ Each call is linked to the Customer, Supplier, Lead or Contact with the same num
 
 A call made or taken in the browser already has a record (**ID** `fpbx-…`), and so does a call logged by the old CRM fork. The sync finds it by the same extension, direction and number, started within 60 seconds of the CDR row, and fills in only its **Status**, **Duration** and **End Time**. The browser's record keeps its notes, outcome and links, so the call shows once. When two calls to the same number start within a minute, each CDR row goes to the closest browser call.
 
-## 4. When it does not work
+## 4. Call logs can't be changed
+
+A call log is the record of a call, so:
+
+- Nobody can delete a **Call Log** or its **CRM Call Log** copy. Delete shows **A call log is the record of a call and can't be deleted.** Administrator can still delete one from the server for maintenance, such as test data, and that deletes the copy on the other side too.
+- The facts of a call can't be edited by hand: the numbers, direction, extension, times, duration, status, recording and the staff member. Only the phone and the call history sync change them. Saving a changed fact shows **A call log is the record of a call, so … can't be changed.**
+- Notes, the outcome and the people a call is linked to can still be changed.
+
+Because nothing is deleted, the sync never brings a deleted call back.
+
+## 5. When it does not work
 
 | You see | Fix |
 | :--- | :--- |
@@ -48,7 +58,7 @@ A call made or taken in the browser already has a record (**ID** `fpbx-…`), an
 
 > **Note:** Until 2026-11-29 FreePBX could not write its CDR database, so older calls were only in its CSV log. They were loaded into the database once with `scripts/pbx/backfill_cdr_from_csv.py` (run on the PBX as root, dry run first), and their recordings are linked. To read them again in Frappe, clear **Last Sync**: the next run reads every call.
 
-## 5. Related pages
+## 6. Related pages
 
 - [Calls tab](calls-tab.md)
 - [Doctypes and fields](../reference/doctypes.md)

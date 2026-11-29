@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 import frappe
 from frappe.utils import get_datetime, get_system_timezone, now_datetime
 
+from freepbx.services.call_history import app_write
 from freepbx.services.call_log import clean_number, get_call_doctype, get_owner_values, link_call
 from freepbx.services.cdr.browser_calls import CDR_FIELDS, find_browser_call
 from freepbx.services.cdr.legs import CallLeg, group_legs
@@ -110,4 +111,5 @@ class CallHistorySync:
 def update_call(call, values: dict):
 	"""Save only when something changed, so a second read of the same rows writes nothing."""
 	if any(call.get(field) != value for field, value in values.items()):
-		call.update(values).save(ignore_permissions=True)
+		with app_write():
+			call.update(values).save(ignore_permissions=True)

@@ -32,6 +32,8 @@ A single doctype with the connection to the PBX. **Desk** > **FreePBX Settings**
 | **Recordings URL** (`recording_base_url`) | Production `http://10.0.0.32:8090/`, dev `http://127.0.0.1:18090/` | The PBX's private recordings folder (spec 009) |
 | **Recordings User**, **Recordings Password** (`recording_user`, `recording_password`) | The login for that folder | The password is a Password field, stored encrypted |
 
+Nobody but Administrator can delete a **Call Log** or a FreePBX **CRM Call Log**, and the facts of a call (`id`, `type`, `from`, `to`, `medium`, times, `duration`, `status`, `recording_url`, the owner) can't be edited by hand. See [Sync call history](../guides/call-history.md#4-call-logs-cant-be-changed).
+
 **Call Log** `recording_url` is lengthened to 255 characters by a property setter (`install.py`, `lengthen_recording_url`), because a recording link names the call and the PBX file and is longer than a Data field's 140. It is not a custom field.
 
 ### FreePBX Transfer Target

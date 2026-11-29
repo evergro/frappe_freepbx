@@ -2,7 +2,7 @@
 // out-0715550187-305-20261129-074234-1795938154.185.wav. The test adds a Call Log for the
 // logged-in user that points at it, plays it on the Supplier's Calls tab, and deletes it after.
 const { expect, test } = require("@playwright/test");
-const { logIn, needsLogin } = require("./helpers");
+const { deleteCalls, logIn, needsLogin } = require("./helpers");
 
 const supplier = process.env.FREEPBX_E2E_SUPPLIER;
 const recordingFile = process.env.FREEPBX_E2E_RECORDING_FILE;
@@ -46,14 +46,7 @@ test.describe("Recording on the Calls tab", () => {
 		await page.goto(`/app/supplier/${encodeURIComponent(supplier)}#calls`);
 	});
 
-	test.afterEach(async ({ page }) => {
-		if (!callName) return;
-		// The mirror (spec 007) copied the call to CRM Call Log when CRM is installed; deletes are not mirrored
-		await page.evaluate(async (name) => {
-			await frappe.xcall("frappe.client.delete", { doctype: "Call Log", name });
-			if (frappe.boot.versions.crm) await frappe.xcall("frappe.client.delete", { doctype: "CRM Call Log", name }).catch(() => {});
-		}, callName);
-	});
+	test.afterEach(() => deleteCalls(callName ? [callName] : []));
 
 	test("Listen plays the recording and seeks to the middle", async ({ page }) => {
 		const row = page.locator(".freepbx-calls__row").filter({ has: page.getByRole("button", { name: "Listen" }) }).first();

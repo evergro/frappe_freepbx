@@ -1,3 +1,4 @@
+const { execFileSync } = require("child_process");
 const { expect } = require("@playwright/test");
 
 const user = process.env.FREEPBX_E2E_USER;
@@ -16,4 +17,13 @@ async function logIn(page) {
 	expect(response.ok()).toBeTruthy();
 }
 
-module.exports = { logIn, needsLogin, needsPbx };
+// Staff can't delete call logs (spec 009), so fake calls a test made are deleted as Administrator
+function deleteCalls(names) {
+	if (!names.length) return;
+	const bench = process.env.FREEPBX_E2E_BENCH || `${process.env.HOME}/frappe-bench`;
+	const site = process.env.FREEPBX_E2E_SITE || "evergro.local";
+	const args = ["--site", site, "execute", "freepbx.tests.e2e_cleanup.delete_calls", "--kwargs", JSON.stringify({ names })];
+	execFileSync("bench", args, { cwd: bench, stdio: "pipe" });
+}
+
+module.exports = { deleteCalls, logIn, needsLogin, needsPbx };

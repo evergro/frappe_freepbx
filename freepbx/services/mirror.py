@@ -104,6 +104,17 @@ def copy_to_erpnext(crm_call, method=None):
 		mirror.save(ignore_permissions=True)
 
 
+def delete_copy(call, method=None):
+	"""on_trash on both logs, after `prevent_delete`: only Administrator gets here. A call is one
+	call on both sides, so its copy goes too."""
+	other = "CRM Call Log" if call.doctype == "Call Log" else "Call Log"
+	installed = is_crm_installed() if other == "CRM Call Log" else is_erpnext_installed()
+	if is_mirroring() or not installed or not frappe.db.exists(other, call.name):
+		return
+	with mirroring():
+		frappe.delete_doc(other, call.name, ignore_permissions=True, force=True)
+
+
 def copy_note_to_erpnext(note, method=None):
 	"""FCRM Note on_update: a call note edited in CRM changes the Call Log's summary."""
 	if is_mirroring() or not is_erpnext_installed():
