@@ -55,8 +55,8 @@ One record per number that matched nobody, so the number is asked about once (sp
 | **Match Key** (`number`) | The last **Match Digits** digits | Unique |
 | **Asked** (`user`) | Who must classify it | The user on the first call |
 | **Status** (`status`) | **Open**, **Classified** or **Disregarded** | **Disregarded** numbers are never asked about again |
-| **Classified As** (`classified_as`) | **Lead**, **Customer** or **Supplier** | Spec 010 Phase 2 |
-| **Record Type**, **Record** (`reference_doctype`, `reference_name`) | The record that was made or picked | Spec 010 Phase 2 |
+| **Classified As** (`classified_as`) | **Lead**, **Customer** or **Supplier** | Set by **Classify** |
+| **Record Type**, **Record** (`reference_doctype`, `reference_name`) | The record that was made or picked | A **CRM Lead** on a site without ERPNext |
 
 Until a number is classified, its calls link to the classification in their **Links** table.
 

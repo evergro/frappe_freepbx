@@ -2,7 +2,15 @@ import frappe
 from frappe import _
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
-from freepbx.services import call_log, calls_tab, classification, mirror, recent_calls, tasks
+from freepbx.services import (
+	call_log,
+	calls_tab,
+	classification,
+	classify_records,
+	mirror,
+	recent_calls,
+	tasks,
+)
 from freepbx.services.numbers import get_match_digits
 
 CRM_CALL_LOG = "CRM Call Log"
@@ -32,6 +40,7 @@ def update_call(call_id: str, status: str) -> dict:
 	result = call_log.advance_call(call, status)
 	if call.status in call_log.TERMINAL:
 		result["classification"] = classification.ask_to_classify(call)
+		result["classify_as"] = classify_records.get_choices() if result["classification"] else []
 	return result
 
 

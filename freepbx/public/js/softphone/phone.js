@@ -37,6 +37,7 @@ export function createState() {
 		contact: null, // { doctype, name, title }: the person with this number
 		party: null, // { doctype, name, title }: the Customer, Supplier or Lead they belong to
 		classification: "", // the number matched nobody, so the user is asked to classify it (spec 010)
+		classifyAs: [], // what it can become: Lead, Customer, Supplier (only Lead without ERPNext)
 		message: "",
 	};
 }
@@ -196,7 +197,7 @@ export class Softphone {
 		clearTimeout(this.closeTimer);
 		this.flushNotes();
 		Object.assign(this.state, { phase, status: direction === "Outgoing" ? "Queued" : "Ringing" });
-		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, contact: null, party: null, classification: "" });
+		Object.assign(this.state, { number, callerName: "", direction, connectedAt: null, contact: null, party: null, classification: "", classifyAs: [] });
 		Object.assign(this.state, { muted: false, held: false, transferring: "", consult: null, micBlocked: false, endedAt: null, notes: "", outcome: "" });
 		Object.assign(this, { session, answered: false, endedByUs: false, failureCode: null, ringback: false });
 		this.callName = this.api
@@ -287,7 +288,7 @@ export class Softphone {
 		this.callName = this.callName.then(async (name) => {
 			if (!name) return name;
 			const result = await this.api.updateCall(name, next).catch((error) => this.log(error.message));
-			if (result?.classification) this.state.classification = result.classification;
+			if (result?.classification) Object.assign(this.state, { classification: result.classification, classifyAs: result.classify_as || [] });
 			return name;
 		});
 		if (isFinal(next)) this.log(`Call ended: ${next}`);
@@ -325,6 +326,13 @@ export class Softphone {
 	async disregardNumber() {
 		await this.api.disregardNumber(this.state.classification);
 		this.state.classification = "";
+	}
+
+	// Makes the Lead, Customer or Supplier, or adds the number to an existing one (`existing`).
+	async classifyNumber(classifyAs, { name = "", existing = "" } = {}) {
+		const result = await this.api.classifyNumber(this.state.classification, classifyAs, name, existing);
+		this.state.classification = "";
+		return result;
 	}
 
 	async saveAndClose() {

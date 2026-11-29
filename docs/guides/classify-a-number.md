@@ -12,10 +12,45 @@ When a call's number is on no Customer, Supplier, Lead or Contact, the app asks 
 
 <picture>
   <source srcset="../images/guides/softphone-classify-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/softphone-classify-light.webp" alt="The phone after a 1 min 14 s call from 0715550163, with a box titled Classify this number that says 0715550163 is not on any record yet and a Disregard button, above the outcome, notes and Save and close">
+  <img src="../images/guides/softphone-classify-light.webp" alt="The phone after a 1 min 35 s call from 0715550169, with a box titled Classify this number that says 0715550169 is not on any record yet, and the buttons Lead, Customer, Supplier and Disregard, above the outcome, notes and Save and close">
 </picture>
 
-## 2. Disregard a number
+## 2. Make a Lead, Customer or Supplier
+
+### Before you start
+
+- You need the right to create that record in ERPNext: **Sales User** for a Lead or Customer, **Purchase Master Manager** for a Supplier. Without it you get **Not permitted** and nothing changes.
+- A new Customer goes in the **Default Customer Group** of **Selling Settings**. It must not be a group such as **All Customer Groups**, or you get **Set a Default Customer Group that is not a group in Selling Settings**.
+
+### On the after-call screen
+
+1. Click **Lead**, **Customer** or **Supplier**.
+2. Type the name. For a Customer or Supplier, records with that name show below the box: click **Add to …** to put the number on that record instead of making a new one.
+3. Click **Make Lead** (or **Make Customer**, **Make Supplier**).
+
+### From the ToDo
+
+1. Open the **ToDo** **Classify this number: …**. It opens the number's **FreePBX Call Classification**.
+2. Click **Classify**, then **Lead**, **Customer** or **Supplier**.
+3. For a Customer or Supplier, pick one in **Existing Customer** (or **Existing Supplier**) to add the number to it, or leave it empty and type the new name. For a Lead, type their name.
+4. Click **Save**.
+
+<picture>
+  <source srcset="../images/guides/classification-dialog-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../images/guides/classification-dialog-light.webp" alt="The FreePBX Call Classification for 0715550169 with the dialog Supplier for 0715550169 open, its Existing Supplier field listing the demo suppliers Greenfield Supplies, Irrigation Direct and Lawn Pro Equipment">
+</picture>
+
+### What happens
+
+| You picked | The app |
+| :--- | :--- |
+| **Lead** | Makes a Lead with the number as its mobile number, owned by you |
+| A new **Customer** or **Supplier** | Makes it, and ERPNext makes its primary Contact with the number |
+| An existing **Customer** or **Supplier** | Adds the number to its primary Contact, or makes that Contact if it has none |
+
+Then every call from the number, however it was written, is linked to the record (and its Contact), so they show on its **Calls** tab and timeline. The question is marked **Classified** and the **ToDo** is closed. Later calls from the number match the record, so nobody is asked again. Nothing is unlinked.
+
+## 3. Disregard a number
 
 For a wrong number, or a sales call to us:
 
@@ -24,7 +59,7 @@ For a wrong number, or a sales call to us:
 
 You are never asked about that number again. Its calls stay logged to you, with no person linked.
 
-## 3. Who is asked
+## 4. Who is asked
 
 | The call | Who gets the question |
 | :--- | :--- |
@@ -32,7 +67,7 @@ You are never asked about that number again. Its calls stay logged to you, with 
 
 Only that user and a **FreePBX Manager** can see and answer a number's classification.
 
-## 4. Related pages
+## 5. Related pages
 
 - [After a call](after-a-call.md)
 - [Sync call history](call-history.md)
