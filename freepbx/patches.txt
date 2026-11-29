@@ -8,3 +8,4 @@ freepbx.patches.v0_2.move_agents_to_freepbx_telephony_agent
 freepbx.patches.v0_2.remove_crm_agent_fields
 freepbx.patches.v0_2.set_confirm_before_calling
 freepbx.patches.v0_2.set_dnd_codes #2026-11-29 *78, *79 and the toggle *76
+freepbx.patches.v0_3.copy_crm_call_logs_to_call_log

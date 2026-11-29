@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
-from freepbx.services import call_log, calls_tab, recent_calls, tasks
+from freepbx.services import call_log, calls_tab, mirror, recent_calls, tasks
 from freepbx.services.numbers import get_match_digits
 from freepbx.services.parties import find_parties
 
@@ -66,23 +66,8 @@ def update_call_log(call_id: str, status: str) -> dict:
 
 def _link_reference(call, number: str):
 	"""Link the call to the matching Contact, Lead or Deal, like the Twilio integration does."""
-	from crm.integrations.api import get_contact_by_phone_number
-
-	try:
-		contact = get_contact_by_phone_number(number)
-	except Exception:
-		frappe.log_error(title="FreePBX: contact lookup failed")
-		return
-
-	if not contact.get("name"):
-		return
-
-	doctype, docname = "Contact", contact.get("name")
-	if contact.get("lead"):
-		doctype, docname = "CRM Lead", contact.get("lead")
-	elif contact.get("deal"):
-		doctype, docname = "CRM Deal", contact.get("deal")
-	call.link_with_reference_doc(doctype, docname)
+	if reference := mirror.get_crm_reference(number):
+		call.link_with_reference_doc(*reference)
 
 
 @frappe.whitelist(methods=["GET"])

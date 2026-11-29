@@ -142,9 +142,18 @@ def save_wrap_up(call, notes: str, outcome: str | None = None) -> dict:
 
 
 def save_crm_note(call, notes: str):
-	"""CRM Call Log keeps notes in an FCRM Note, the way CRM's own call notes work."""
+	"""CRM Call Log keeps notes in an FCRM Note, the way CRM's own call notes work. The note
+	points at the call's lead or deal too, so it shows on that record's Notes tab."""
 	if call.note:
 		frappe.db.set_value("FCRM Note", call.note, "content", notes)
 	elif notes:
-		note = frappe.get_doc({"doctype": "FCRM Note", "title": _("Call note"), "content": notes})
+		note = frappe.get_doc(
+			{
+				"doctype": "FCRM Note",
+				"title": _("Call note"),
+				"content": notes,
+				"reference_doctype": call.reference_doctype,
+				"reference_docname": call.reference_docname,
+			}
+		)
 		call.note = note.insert(ignore_permissions=True).name
