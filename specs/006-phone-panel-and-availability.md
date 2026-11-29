@@ -1,7 +1,7 @@
 # Phone panel and availability
 
 Date: 2026-11-28
-Status: **Built.** Phases 0 to 3 done. Phase 3 still needs its hand check on the PBX.
+Status: **Done** (2026-11-29).
 
 ## Problem
 
@@ -105,4 +105,4 @@ None. Answered on 2026-11-28: **Away** never turns on by itself when the user is
 - 2026-11-29: Cause found, read only on the PBX: the FreePBX `donotdisturb` module is not installed. `fwconsole ma list` does not list it, `app-dnd-on` and `app-dnd-off` do not exist, and `*78@from-internal` does not exist; Asterisk logged `305: Call (WSS:…) to extension '*78' rejected because extension not found in context 'from-internal'`. The `*76`, `*78`, `*79` rows in `featurecodes` are left over without the module. The browser side worked: 305 registered over WSS and dialed `*78`. Fix is on the PBX (install and enable `donotdisturb`, then `fwconsole reload`), waiting for your approval. DND hints come from the same module, so phase 3 is checked again after it is on.
 - 2026-11-29: You installed and enabled `donotdisturb` 17.0.2.3 on the PBX and ran `fwconsole reload`. `*78@from-internal` now answers, waits 1 s, sets `DB(DND/<ext>)`, sets the device state, plays the message and hangs up. **Away** now works from the panel (checked by you). Each extension hint now includes `Custom:DND<ext>`, and `_*76X.@ext-dnd-hints` => `Custom:DEVDND${EXTEN:3}` exists, so decision 1a's hint is available.
 - 2026-11-29: Phase 3 done. `softphone/dnd_watch.js` (decisions 12 and 13), started on each registration and stopped with the phone. **DND Toggle Code** (`*76`) on **FreePBX Settings**, stored by the same patch (re-run once). 5 Vitest tests (the `*76305` dialog subscription and its `Accept` header, Asterisk's dialog-info read as **Away** and **Available**, a change on the PBX sets and saves **Away** then **Available**, nothing saved when unchanged or while the panel is changing it, one subscription at a time and a new one after it ended), and the backend test for the codes in `get_sip_config`. Not done by hand (needs the PBX): with 305 open in the browser, turn DND on for 305 outside Frappe; the dot turns amber within seconds; turn it off, it turns green.
-
+- 2026-11-29: Hand checks done by you on the PBX: with **Away**, a call to 305 did not ring; with **Available**, it rang; turning DND on and off for 305 outside Frappe moved the dot to amber and back to green. Spec done.
