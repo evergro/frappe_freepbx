@@ -92,28 +92,28 @@
 				/>
 				<button
 					class="freepbx-phone__round"
-					:class="{ 'freepbx-phone__pressed': keypadOpen }"
+					:class="{ 'freepbx-phone__pressed': panel === 'keypad' }"
 					:title="__('Keypad')"
-					:aria-pressed="keypadOpen"
-					@click="toggleKeypad"
+					:aria-pressed="panel === 'keypad'"
+					@click="togglePanel('keypad')"
 					v-html="icons.keypad"
 				/>
 				<button
 					class="freepbx-phone__round"
-					:class="{ 'freepbx-phone__pressed': transfer.open }"
+					:class="{ 'freepbx-phone__pressed': panel === 'transfer' }"
 					:title="__('Transfer')"
-					:aria-pressed="transfer.open"
+					:aria-pressed="panel === 'transfer'"
 					:disabled="Boolean(state.transferring)"
-					@click="toggleTransfer"
+					@click="togglePanel('transfer')"
 					v-html="icons.transfer"
 				/>
 				<button
 					class="freepbx-phone__round"
-					:class="{ 'freepbx-phone__pressed': task.open }"
+					:class="{ 'freepbx-phone__pressed': panel === 'task' }"
 					:title="__('Add task')"
 					:aria-label="__('Add task')"
-					:aria-pressed="task.open"
-					@click="task.open = !task.open"
+					:aria-pressed="panel === 'task'"
+					@click="togglePanel('task')"
 					v-html="icons.addTask"
 				/>
 				<button class="freepbx-phone__round freepbx-phone__red freepbx-phone__hang-up-icon" :title="__('Hang up')" @click="phone.hangUp()" v-html="icons.phone" />
@@ -121,11 +121,11 @@
 			<template v-else-if="wrapping">
 				<button
 					class="freepbx-phone__round"
-					:class="{ 'freepbx-phone__pressed': task.open }"
+					:class="{ 'freepbx-phone__pressed': panel === 'task' }"
 					:title="__('Add task')"
 					:aria-label="__('Add task')"
-					:aria-pressed="task.open"
-					@click="task.open = !task.open"
+					:aria-pressed="panel === 'task'"
+					@click="togglePanel('task')"
 					v-html="icons.addTask"
 				/>
 			</template>
@@ -133,7 +133,7 @@
 				<span class="freepbx-phone__hang-up-icon" v-html="icons.phone" />{{ __("Cancel") }}
 			</button>
 		</div>
-		<div v-if="connected && transfer.open" class="freepbx-phone__transfer" role="group" :aria-label="__('Transfer')">
+		<div v-if="connected && panel === 'transfer'" class="freepbx-phone__transfer" role="group" :aria-label="__('Transfer')">
 			<div class="freepbx-phone__segment">
 				<button :aria-pressed="transfer.mode === 'blind'" @click="transfer.mode = 'blind'">{{ __("Blind") }}</button>
 				<button :aria-pressed="transfer.mode === 'attended'" @click="transfer.mode = 'attended'">{{ __("Attended") }}</button>
@@ -156,7 +156,7 @@
 				<span>{{ colleague.name }}</span><small>{{ __("Ext {0} · {1}", [colleague.extension, __(colleague.status)]) }}</small>
 			</button>
 		</div>
-		<div v-if="connected && keypadOpen" class="freepbx-phone__keypad" role="group" :aria-label="__('Keypad')">
+		<div v-if="connected && panel === 'keypad'" class="freepbx-phone__keypad" role="group" :aria-label="__('Keypad')">
 			<button v-for="key in keys" :key="key" :class="{ 'freepbx-phone__key--pressed': pressedKey === key }" @click="pressKey(key)">
 				{{ key }}
 			</button>
@@ -179,11 +179,11 @@
 				:placeholder="wrapping ? __('Anything to add to the notes?') : __('Notes for this call')"
 				@input="phone.setNotes($event.target.value)"
 			/>
-			<form v-if="task.open" class="freepbx-phone__task" @submit.prevent="saveTask">
+			<form v-if="panel === 'task'" class="freepbx-phone__task" @submit.prevent="saveTask">
 				<input v-model="task.title" class="freepbx-phone__field" required :placeholder="__('What needs doing?')" :aria-label="__('Task')" />
 				<input v-model="task.dueDate" class="freepbx-phone__field" type="date" :aria-label="__('Due date')" />
 				<div class="freepbx-phone__row">
-					<button type="button" class="freepbx-phone__text-button freepbx-phone__secondary" @click="task.open = false">{{ __("Cancel") }}</button>
+					<button type="button" class="freepbx-phone__text-button freepbx-phone__secondary" @click="panel = null">{{ __("Cancel") }}</button>
 					<button type="submit" class="freepbx-phone__text-button freepbx-phone__primary" :disabled="task.saving">{{ __("Add task") }}</button>
 				</div>
 			</form>
@@ -207,12 +207,23 @@ const ticker = setInterval(() => (now.value = Date.now()), 1000);
 onBeforeUnmount(() => clearInterval(ticker));
 
 const minimized = ref(false);
-const keypadOpen = ref(false);
-const task = reactive({ open: false, title: "", dueDate: "", saving: false });
+// The keypad, the transfer list and the task form share the space under the buttons, so only
+// one is open at a time: opening one closes the others.
+const panel = ref(null); // null | "keypad" | "transfer" | "task"
+const task = reactive({ title: "", dueDate: "", saving: false });
 watch(
 	() => props.state.phase,
-	(phase) => phase === "idle" && Object.assign(task, { open: false, title: "", dueDate: "" }),
+	(phase) => {
+		if (phase !== "idle") return;
+		panel.value = null;
+		Object.assign(task, { title: "", dueDate: "" });
+	},
 );
+
+function togglePanel(name) {
+	panel.value = panel.value === name ? null : name;
+	if (panel.value === "transfer") loadTransferTargets();
+}
 
 // A server error already shows Frappe's message, so the form only stays open to try again.
 async function saveTask() {
@@ -221,7 +232,8 @@ async function saveTask() {
 		const result = await props.phone.addTask(task.title, task.dueDate);
 		const message = result.reference_title ? __("Task added to {0}", [result.reference_title]) : __("Task added");
 		frappe.show_alert({ message, indicator: "green" }, 5);
-		Object.assign(task, { open: false, title: "", dueDate: "" });
+		panel.value = null;
+		Object.assign(task, { title: "", dueDate: "" });
 	} catch (error) {
 		if (error instanceof Error) frappe.show_alert({ message: __(error.message), indicator: "red" }, 5);
 	} finally {
@@ -229,30 +241,22 @@ async function saveTask() {
 	}
 }
 
-const transfer = reactive({ open: false, mode: "blind", loading: false, ringGroups: [], colleagues: [] });
+const transfer = reactive({ mode: "blind", loading: false, ringGroups: [], colleagues: [] });
 
-function toggleKeypad() {
-	keypadOpen.value = !keypadOpen.value;
-	if (keypadOpen.value) transfer.open = false;
-}
-
-async function toggleTransfer() {
-	transfer.open = !transfer.open;
-	if (!transfer.open) return;
-	keypadOpen.value = false;
+async function loadTransferTargets() {
 	transfer.loading = true;
 	try {
 		const targets = await props.phone.api.getTransferTargets();
 		Object.assign(transfer, { ringGroups: targets.ring_groups, colleagues: targets.colleagues });
 	} catch {
-		transfer.open = false;
+		if (panel.value === "transfer") panel.value = null;
 	} finally {
 		transfer.loading = false;
 	}
 }
 
 function pickTarget(number, label) {
-	transfer.open = false;
+	panel.value = null;
 	if (transfer.mode === "blind") props.phone.transfers.blind(number, label);
 	else props.phone.transfers.consult(number, label);
 }
@@ -277,7 +281,10 @@ function onKeyDown(event) {
 	pressKey(event.key);
 }
 
-watch(keypadOpen, (open) => (open ? window.addEventListener("keydown", onKeyDown) : window.removeEventListener("keydown", onKeyDown)));
+watch(
+	() => panel.value === "keypad",
+	(open) => (open ? window.addEventListener("keydown", onKeyDown) : window.removeEventListener("keydown", onKeyDown)),
+);
 onBeforeUnmount(() => window.removeEventListener("keydown", onKeyDown));
 watch(
 	() => props.state.phase,
@@ -312,10 +319,9 @@ const callLength = computed(() => {
 	return minutes ? __("{0} min {1} s", [minutes, seconds % 60]) : __("{0} s", [seconds]);
 });
 
+// The keypad and transfer need a live call; the task form stays open for the after-call screen.
 watch(connected, (isConnected) => {
-	if (isConnected) return;
-	keypadOpen.value = false;
-	transfer.open = false;
+	if (!isConnected && panel.value !== "task") panel.value = null;
 });
 
 const timer = computed(() => {

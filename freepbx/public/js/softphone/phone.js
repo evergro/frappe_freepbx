@@ -318,6 +318,10 @@ export class Softphone {
 		const session = this.session;
 		if (session?.state !== SessionState.Established || this.holdPending) return;
 		const hold = !this.state.held;
+		if (this.userAgent && !this.userAgent.isConnected()) {
+			const action = hold ? "put on hold" : "taken off hold";
+			return this.notify(`The phone has lost its connection to the PBX, so the caller cannot be ${action}. It is reconnecting.`);
+		}
 		this.holdPending = true;
 		session.sessionDescriptionHandlerOptionsReInvite = { ...session.sessionDescriptionHandlerOptionsReInvite, hold };
 		try {
@@ -330,10 +334,20 @@ export class Softphone {
 			this.applyHoldAndMute();
 		} catch (error) {
 			session.sessionDescriptionHandlerOptionsReInvite = { ...session.sessionDescriptionHandlerOptionsReInvite, hold: !hold };
+			await this.rollBackOffer(session);
 			this.notify(hold ? `Could not put the caller on hold: ${error.message}` : `Could not take the caller off hold: ${error.message}`);
 		} finally {
 			this.holdPending = false;
 		}
+	}
+
+	// SIP.js's browser handler has no rollbackDescription, so after a re-INVITE that failed (for
+	// example 408 when the PBX connection dropped) the browser stays in have-local-offer and every
+	// later re-INVITE fails. Rolling back returns it to the call's last agreed audio.
+	async rollBackOffer(session) {
+		const peerConnection = session.sessionDescriptionHandler?.peerConnection;
+		if (peerConnection?.signalingState !== "have-local-offer") return;
+		await peerConnection.setLocalDescription({ type: "rollback" }).catch((error) => this.log(`Could not roll back the offer: ${error.message}`));
 	}
 
 	// While on hold we neither send nor play audio, as SIP.js's own SessionManager does.

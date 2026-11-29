@@ -25,7 +25,9 @@ The round buttons under the timer, from left to right:
   <img src="../images/guides/softphone-on-hold-light.webp" alt="The phone card with an amber top showing Maria Botha (test), Supplier: Lawn Pro Equipment (test), 0715550187 and On hold, an amber play button among the round mute, keypad, add task and hang up buttons, the keypad with keys 1 to 9, star, 0 and hash, and Notes with a note about moving Thursday's cut to Friday">
 </picture>
 
-If the PBX does not accept the hold, the phone stays on the call and shows **Could not put the caller on hold:** with the reason. If a digit cannot be sent, it shows **Could not send the tone.**
+The keypad, the transfer list and the task form open in the same place under the buttons, so only one is open at a time: opening one closes the other.
+
+If the PBX does not accept the hold, the phone stays on the call and shows **Could not put the caller on hold:** with the reason, and you can try again. If the phone has lost its connection to the PBX (your internet dropped, or the PBX restarted), it shows **The phone has lost its connection to the PBX, so the caller cannot be put on hold. It is reconnecting.** The call's audio may still work, because it does not go through that connection. If a digit cannot be sent, it shows **Could not send the tone.**
 
 While on hold you stay muted if you were muted before, and you stay on hold if you click the microphone.
 
