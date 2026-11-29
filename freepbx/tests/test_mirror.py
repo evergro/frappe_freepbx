@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import frappe
+from frappe.model.document import Document
 from frappe.tests.utils import FrappeTestCase
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.test_freepbx_telephony_agent import make_agent
@@ -86,3 +87,95 @@ class TestCopyToCRM(FrappeTestCase):
 		with patch("freepbx.services.mirror.is_crm_installed", return_value=False):
 			call = make_call_log()
 		self.assertFalse(frappe.db.exists("CRM Call Log", call.name))
+
+
+def make_crm_call_log(number=LEAD_NUMBER, direction="Outgoing", **values):
+	outgoing = direction == "Outgoing"
+	return frappe.get_doc(
+		{
+			"doctype": "CRM Call Log",
+			"type": direction,
+			"from": "+27115550100" if outgoing else number,
+			"to": number if outgoing else "+27115550100",
+			"status": "Initiated" if outgoing else "Ringing",
+			"caller": USER if outgoing else None,
+			"receiver": None if outgoing else USER,
+			**values,
+		}
+	).insert(ignore_permissions=True)
+
+
+class TestCopyToERPNext(FrappeTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		if not (is_erpnext_installed() and is_crm_installed()):
+			raise unittest.SkipTest("The mirror needs ERPNext and CRM")
+		frappe.db.set_single_value("FreePBX Settings", "match_digits", 9)
+		make_agent(USER, EXTENSION)
+		cls.customer = frappe.get_doc(
+			{
+				"doctype": "Customer",
+				"customer_name": "Mirror Customer",
+				"customer_group": frappe.db.get_value("Customer Group", {"is_group": 0}),
+				"territory": frappe.db.get_value("Territory", {"is_group": 0}),
+				"mobile_no": "+27 82 555 9872",
+			}
+		).insert(ignore_permissions=True)
+
+	def test_manual_crm_call_writes_call_log(self):
+		crm_call = make_crm_call_log("0825559872", duration=30)
+		call = frappe.get_doc("Call Log", crm_call.name)
+		self.assertEqual(
+			(call.id, call.status, call.type, call.employee_user_id, call.duration),
+			(crm_call.id, "Queued", "Outgoing", USER, 30),
+		)
+		links = {(link.link_doctype, link.link_name) for link in call.links}
+		self.assertIn(("Customer", self.customer.name), links)
+
+	def test_incoming_crm_call_takes_the_receiver(self):
+		crm_call = make_crm_call_log(direction="Incoming")
+		self.assertEqual(frappe.db.get_value("Call Log", crm_call.name, "employee_user_id"), USER)
+
+	def test_one_save_on_each_side(self):
+		crm_call = make_crm_call_log()
+		call = frappe.get_doc("Call Log", crm_call.name)
+		call.status = "Completed"
+		with patch.object(Document, "save", autospec=True, side_effect=Document.save) as save:
+			call.save(ignore_permissions=True)
+		saved = sorted(args[0].doctype for args, _kwargs in save.call_args_list)
+		self.assertEqual(saved, ["CRM Call Log", "Call Log"])
+		self.assertEqual(frappe.db.get_value("CRM Call Log", crm_call.name, "status"), "Completed")
+
+	def test_crm_note_becomes_the_summary(self):
+		note = frappe.get_doc(
+			{"doctype": "FCRM Note", "title": "Call note", "content": "<p>Gate code &amp; dogs</p>"}
+		).insert(ignore_permissions=True)
+		crm_call = make_crm_call_log(note=note.name)
+		self.assertEqual(frappe.db.get_value("Call Log", crm_call.name, "summary"), "Gate code & dogs")
+
+		note.content = "<p>Gate code changed</p>"
+		note.save(ignore_permissions=True)
+		self.assertEqual(frappe.db.get_value("Call Log", crm_call.name, "summary"), "Gate code changed")
+
+	def test_deal_links_its_customer(self):
+		deal = frappe.db.get_value("CRM Deal", {}, "name")
+		if not deal:
+			self.skipTest("No CRM Deal on the site")
+		with patch("freepbx.services.mirror.get_deal_customer", return_value=self.customer.name) as lookup:
+			crm_call = make_crm_call_log("0115550000", reference_doctype="CRM Deal", reference_docname=deal)
+		lookup.assert_called_once_with(deal)
+		links = {
+			(link.link_doctype, link.link_name) for link in frappe.get_doc("Call Log", crm_call.name).links
+		}
+		self.assertEqual(links, {("Customer", self.customer.name)})
+
+	def test_deal_customer_needs_the_erpnext_sync(self):
+		from freepbx.services.mirror import get_deal_customer
+
+		self.assertIsNone(get_deal_customer("CRM-DEAL-ANY"))
+
+	def test_nothing_is_written_without_erpnext(self):
+		with patch("freepbx.services.mirror.is_erpnext_installed", return_value=False):
+			crm_call = make_crm_call_log()
+		self.assertFalse(frappe.db.exists("Call Log", crm_call.name))

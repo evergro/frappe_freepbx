@@ -27,6 +27,8 @@ Every **Customer**, **Supplier**, **Lead** and **Contact** in Desk has a **Calls
 
 A Customer, Supplier or Lead also shows the calls of its Contacts. The newest call is first. **Load more** shows the next 20.
 
+A call logged in Frappe CRM shows here too, when CRM is installed on the same site. It is copied to a **Call Log** with the same id and linked by number, and a deal's call also links the Customer that CRM made for the deal. A note written on the call in CRM becomes the call's notes here.
+
 ## 3. Call back
 
 Click **Call back** on a row, then **Call**. The phone opens as in [Make a call](make-a-call.md). The button shows only when you have an extension.

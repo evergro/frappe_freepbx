@@ -27,6 +27,8 @@ doctype_js = {
 # Call Log and CRM Call Log are kept in step both ways (spec 007). on_update also runs on insert.
 doc_events = {
 	"Call Log": {"on_update": "freepbx.services.mirror.copy_to_crm"},
+	"CRM Call Log": {"on_update": "freepbx.services.mirror.copy_to_erpnext"},
+	"FCRM Note": {"on_update": "freepbx.services.mirror.copy_note_to_erpnext"},
 }
 
 after_install = "freepbx.install.after_install"

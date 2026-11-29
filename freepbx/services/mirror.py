@@ -6,8 +6,9 @@ from html import unescape
 import frappe
 from frappe.utils import strip_html
 
-from freepbx.services.apps import is_crm_installed
+from freepbx.services.apps import is_crm_installed, is_erpnext_installed
 from freepbx.services.call_log import clean_number, save_crm_note
+from freepbx.services.parties import find_parties
 
 SHARED_FIELDS = ("type", "duration", "start_time", "end_time", "recording_url", "medium")
 
@@ -73,10 +74,78 @@ def copy_to_crm(call, method=None):
 		if is_freepbx_call(call):
 			mirror.telephony_medium = "FreePBX"
 	copy_contact_links(call, mirror)
-	if get_note_text(mirror) != (call.summary or ""):
-		save_crm_note(mirror, call.summary or "")
+	with mirroring():
+		if get_note_text(mirror) != (call.summary or ""):
+			save_crm_note(mirror, call.summary or "")
+		mirror.save(ignore_permissions=True)
+
+
+def copy_to_erpnext(crm_call, method=None):
+	"""CRM Call Log on_update: write its Call Log with the same id."""
+	if is_mirroring() or not is_erpnext_installed():
+		return
+	mirror = get_mirror("Call Log", crm_call.name)
+	mirror.update({field: crm_call.get(field) for field in SHARED_FIELDS})
+	mirror.update(
+		{
+			"status": "Queued" if crm_call.status == "Initiated" else crm_call.status,
+			"from": crm_call.get("from"),
+			"to": crm_call.to,
+			"employee_user_id": crm_call.get(get_owner_field(crm_call)),
+			"summary": get_note_text(crm_call),
+		}
+	)
+	if mirror.is_new():
+		link_erpnext_parties(mirror, crm_call)
+	copy_contact_links(crm_call, mirror)
 	with mirroring():
 		mirror.save(ignore_permissions=True)
+
+
+def copy_note_to_erpnext(note, method=None):
+	"""FCRM Note on_update: a call note edited in CRM changes the Call Log's summary."""
+	if is_mirroring() or not is_erpnext_installed():
+		return
+	call_ids = set(frappe.get_all("CRM Call Log", filters={"note": note.name}, pluck="name"))
+	call_ids.update(
+		frappe.get_all(
+			"Dynamic Link",
+			filters={"parenttype": "CRM Call Log", "link_doctype": "FCRM Note", "link_name": note.name},
+			pluck="parent",
+		)
+	)
+	for call_id in call_ids:
+		copy_to_erpnext(frappe.get_doc("CRM Call Log", call_id))
+
+
+def link_erpnext_parties(call_log, crm_call):
+	"""CRM Lead and ERPNext Lead are different records, so the person is found again by number.
+	A deal also links the Customer that CRM's ERPNext sync made for it."""
+	for party in find_parties(get_remote_number(crm_call)):
+		add_link(call_log, party["doctype"], party["name"])
+	for deal in get_deals(crm_call):
+		if customer := get_deal_customer(deal):
+			add_link(call_log, "Customer", customer)
+
+
+def get_deals(crm_call) -> list[str]:
+	deals = [link.link_name for link in crm_call.links if link.link_doctype == "CRM Deal"]
+	if crm_call.reference_doctype == "CRM Deal" and crm_call.reference_docname:
+		deals.append(crm_call.reference_docname)
+	return deals
+
+
+def get_deal_customer(deal: str) -> str | None:
+	"""CRM keeps the deal's Customer only while its ERPNext sync runs on this site, and adds
+	the fields that hold it only then."""
+	settings = frappe.db.get_value(
+		"ERPNext CRM Settings", None, ["enabled", "is_erpnext_in_different_site"], as_dict=True
+	)
+	if not settings.enabled or settings.is_erpnext_in_different_site:
+		return None
+	from crm.fcrm.doctype.erpnext_crm_settings.erpnext_crm_settings import get_local_customer
+
+	return get_local_customer(deal)
 
 
 def is_freepbx_call(call) -> bool:
