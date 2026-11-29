@@ -109,7 +109,7 @@ No custom field on **Call Log** or **CRM Call Log**: the mirror and the CDR sync
 | Doctype | Field or setting | Removed in | Data moves to |
 | :--- | :--- | :--- | :--- |
 | `CRM Telephony Agent` | `freepbx_section`, `freepbx_extension`, `freepbx_password` | 001 (after the patch copies them). The CRM fork also defines `freepbx_extension` and `freepbx_password` in its own doctype, so they show until spec 011 | **FreePBX Telephony Agent** |
-| `CRM Telephony Agent` | Option `FreePBX` on `default_medium` | 008 | Not needed: our softphone handles CRM's **Call** buttons |
+| `CRM Telephony Agent` | Option `FreePBX` on `default_medium` | 008 (patch `remove_crm_freepbx_medium` removes our option and clears saved values where CRM itself does not list it) | Not needed: our softphone handles CRM's **Call** buttons |
 
 ## Roles
 

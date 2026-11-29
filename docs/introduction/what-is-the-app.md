@@ -12,7 +12,7 @@ The FreePBX app turns the browser into a phone on our FreePBX system, so staff c
 
 ## What works today
 
-- Answering calls in Frappe CRM at `/crm` with the same phone card as Desk, served by this app on upstream CRM with no change to CRM's files (spec 008 phase 1). CRM's own **Call** buttons are wired to it in phase 2.
+- Calling and answering in Frappe CRM at `/crm` with the same phone card as Desk. CRM's own **Make a Call** buttons use it. It runs on upstream CRM with no change to CRM's files (spec 008).
 - Each call is saved as a **CRM Call Log** and linked to the matching Contact, CRM Lead or CRM Deal.
 - `evergro.local` still runs our fork of Frappe CRM (`evergro/crm`, branch `freepbx`) until spec 011. Its own phone stands down when ours is on the page.
 

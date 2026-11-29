@@ -1,5 +1,6 @@
 import frappe
 from frappe import _
+from frappe.utils import escape_html
 from frappe.utils.jinja_globals import bundled_asset
 from frappe.website.page_renderers.base_renderer import BaseRenderer
 from frappe.website.page_renderers.template_page import TemplatePage
@@ -32,12 +33,21 @@ class CRMPage(BaseRenderer):
 
 
 def add_softphone(html: str) -> str:
-	tags = (
-		f'<link rel="stylesheet" href="{bundled_asset("crm_softphone_theme.bundle.css")}">'
-		f"{STYLE_SHIM}"
-		f'<script src="{bundled_asset("crm_softphone.bundle.js")}"></script>'
-	)
 	head, body_end, tail = html.rpartition("</body>")
 	if not body_end:
 		frappe.throw(_("FreePBX: CRM's page has no </body>, so the softphone cannot be added"))
-	return head + tags + body_end + tail
+	return head + get_softphone_tags() + body_end + tail
+
+
+def get_softphone_tags() -> str:
+	"""The CRM version goes in the error the bridge logs when CRM's Call buttons cannot be
+	found (decision 5); the confirm setting is the same one Desk's call icons follow."""
+	from crm import __version__ as crm_version
+
+	confirm = int(bool(frappe.get_cached_doc("FreePBX Settings").confirm_before_calling))
+	return (
+		f'<link rel="stylesheet" href="{bundled_asset("crm_softphone_theme.bundle.css")}">'
+		f"{STYLE_SHIM}"
+		f'<script src="{bundled_asset("crm_softphone.bundle.js")}"'
+		f' data-crm-version="{escape_html(crm_version)}" data-confirm-before-calling="{confirm}"></script>'
+	)

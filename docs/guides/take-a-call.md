@@ -44,7 +44,7 @@ Open `/crm` the way you always do. The same phone starts there for a user with a
   <img src="../images/guides/crm-softphone-light.webp" alt="The Leads list in Frappe CRM at /crm, with the dark phone card at the bottom right showing Sales: 0825550142, Incoming call..., and green Accept and red Reject buttons">
 </picture>
 
-Messages from the phone, such as **Task added**, show at the top right of `/crm`, because CRM has no Desk alerts. **Planned (spec 008 phase 2):** CRM's own **Call** buttons on leads, deals and lists call through this phone.
+Messages from the phone, such as **Task added**, show at the top right of `/crm`, because CRM has no Desk alerts. CRM's own **Make a Call** buttons call through this phone too (see [Make a call from CRM](make-a-call-in-crm.md)).
 
 ## 5. What is saved
 

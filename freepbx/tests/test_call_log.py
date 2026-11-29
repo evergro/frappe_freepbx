@@ -40,7 +40,7 @@ class TestCallLog(FrappeTestCase):
 		)
 
 	def test_incoming_call_starts_ringing(self):
-		call = frappe.get_doc("Call Log", self.start("0825550142", "Incoming"))
+		call = frappe.get_doc(call_log.get_call_doctype(), self.start("0825550142", "Incoming"))
 		self.assertEqual((call.status, call.get("from"), call.to), ("Ringing", "0825550142", "9331"))
 
 	def test_user_not_on_call_cannot_update(self):
@@ -69,9 +69,10 @@ class TestCallLog(FrappeTestCase):
 	def test_completed_call_has_talk_duration(self):
 		name = self.start()
 		api.update_call(name, "In Progress")
-		frappe.db.set_value("Call Log", name, "start_time", add_to_date(now_datetime(), seconds=-42))
+		doctype = call_log.get_call_doctype()
+		frappe.db.set_value(doctype, name, "start_time", add_to_date(now_datetime(), seconds=-42))
 		api.update_call(name, "Completed")
-		self.assertAlmostEqual(frappe.db.get_value("Call Log", name, "duration"), 42, delta=2)
+		self.assertAlmostEqual(frappe.db.get_value(doctype, name, "duration"), 42, delta=2)
 
 	def test_rejects_unknown_status_and_direction(self):
 		name = self.start()
@@ -79,6 +80,25 @@ class TestCallLog(FrappeTestCase):
 			api.update_call(name, "Initiated-ish")
 		with self.assertRaises(frappe.ValidationError):
 			api.start_call("302", "Sideways")
+
+	def test_crm_only_call_points_at_the_crm_lead(self):
+		if not is_crm_installed() or is_erpnext_installed():
+			self.skipTest("Needs CRM without ERPNext")
+		lead = frappe.get_doc(
+			{"doctype": "CRM Lead", "first_name": "Thandi", "mobile_no": "0825550191"}
+		).insert()
+		frappe.set_user(CALLER)
+		result = api.start_call("+27 82 555 0191", "Outgoing")
+		self.assertEqual(result["party"], {"doctype": "CRM Lead", "name": lead.name, "title": "Thandi"})
+		call = frappe.get_doc("CRM Call Log", result["name"])
+		self.assertEqual((call.reference_doctype, call.reference_docname), ("CRM Lead", lead.name))
+
+	def test_crm_only_call_to_unknown_number_has_no_party(self):
+		if not is_crm_installed() or is_erpnext_installed():
+			self.skipTest("Needs CRM without ERPNext")
+		frappe.set_user(CALLER)
+		result = api.start_call("0825550999", "Outgoing")
+		self.assertEqual((result["contact"], result["party"]), (None, None))
 
 	def test_fork_path_writes_crm_call_log(self):
 		if not is_crm_installed():

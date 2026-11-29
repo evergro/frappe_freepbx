@@ -24,6 +24,7 @@ class TestCRMPage(FrappeTestCase):
 		if not is_crm_installed():
 			raise unittest.SkipTest("CRM is not installed")
 		cls.was_enabled = frappe.db.get_single_value("FreePBX Settings", "enabled")
+		cls.was_confirming = frappe.db.get_single_value("FreePBX Settings", "confirm_before_calling")
 		cls.agent = None
 		if not frappe.db.exists("FreePBX Telephony Agent", {"user": "Administrator"}):
 			cls.agent = make_agent("Administrator", "9331").name
@@ -40,6 +41,7 @@ class TestCRMPage(FrappeTestCase):
 		super().tearDownClass()
 
 	def tearDown(self):
+		frappe.db.set_single_value("FreePBX Settings", "confirm_before_calling", self.was_confirming)
 		set_calling(1)
 
 	def test_crm_paths_use_our_renderer(self):
@@ -65,8 +67,17 @@ class TestCRMPage(FrappeTestCase):
 
 	def test_adds_before_the_last_body_end(self):
 		html = add_softphone("<html><body><p>&lt;/body&gt;</p></body></html>")
-		self.assertTrue(html.endswith('.js"></script></body></html>'))
+		self.assertTrue(html.endswith("></script></body></html>"))
 		self.assertLess(html.index("frappe.dom"), html.index("crm_softphone.bundle"))
+
+	def test_script_carries_crm_version_and_confirm_setting(self):
+		from crm import __version__
+
+		frappe.db.set_single_value("FreePBX Settings", "confirm_before_calling", 0)
+		frappe.clear_document_cache("FreePBX Settings", "FreePBX Settings")
+		html = add_softphone("<body></body>")
+		self.assertIn(f'data-crm-version="{__version__}"', html)
+		self.assertIn('data-confirm-before-calling="0"', html)
 
 	def test_page_without_body_end_fails_loudly(self):
 		with self.assertRaises(frappe.ValidationError):
