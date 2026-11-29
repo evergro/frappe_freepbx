@@ -6,6 +6,7 @@ When a call's number is on no Customer, Supplier, Lead or Contact, the app asks 
 ## 1. When you are asked
 
 - After a call with a number that matches nobody, the phone shows **Classify this number** on the after-call screen.
+- A call from a desk phone is asked about after the next call history sync, by **ToDo** only.
 - You also get a **ToDo**: **Classify this number: 0715550163**. It is in your **ToDo** list and notifications, and opens the number's **FreePBX Call Classification**.
 - You are asked once per number. Ten calls from the same number make one question, and every one of those calls is linked to it.
 - A withheld number, or an extension, is never asked about.
@@ -63,7 +64,9 @@ You are never asked about that number again. Its calls stay logged to you, with 
 
 | The call | Who gets the question |
 | :--- | :--- |
-| Made or taken in the browser | The user on the call |
+| Made or taken in the browser | The user on the call, when the call ends |
+| Made or taken on a desk phone or another softphone | The extension's user, after the next [call history sync](call-history.md) (within 5 minutes) |
+| On an extension that no **FreePBX Telephony Agent** owns | The **Fallback User** in **FreePBX Settings** (Administrator by default) |
 
 Only that user and a **FreePBX Manager** can see and answer a number's classification.
 

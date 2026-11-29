@@ -11,6 +11,7 @@ from freepbx.services.call_log import clean_number, get_call_doctype, get_owner_
 from freepbx.services.cdr.browser_calls import CDR_FIELDS, find_browser_call
 from freepbx.services.cdr.legs import CallLeg, group_legs
 from freepbx.services.cdr.reader import fetch_rows
+from freepbx.services.classification import ask_to_classify
 from freepbx.services.numbers import get_match_digits
 from freepbx.services.recording import get_recording_url
 
@@ -87,6 +88,8 @@ class CallHistorySync:
 		call = frappe.get_doc({"doctype": self.doctype, "id": leg.call_id, **values})
 		link_call(call, leg.remote_number)
 		call.insert(ignore_permissions=True)
+		# a desk phone call from a number nobody has: its user, or the fallback user, is asked (spec 010)
+		ask_to_classify(call)
 
 	def get_values(self, leg: CallLeg, call_id: str) -> dict:
 		outgoing = leg.direction == "Outgoing"

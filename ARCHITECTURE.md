@@ -311,6 +311,7 @@ freepbx/
 ├── tests/
 │   └── e2e/
 │       ├── calls-tab.spec.js
+│       ├── classify.spec.js
 │       ├── click-to-call.spec.js
 │       ├── crm-softphone.spec.js
 │       ├── far_end.js

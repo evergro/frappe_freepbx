@@ -288,3 +288,51 @@ class TestBrowserCallMerge(FrappeTestCase):
 		self.sync([self.desk_row(linkedid, 0, calldate=pbx_start + timedelta(seconds=5), billsec=33)])
 		self.assertEqual(frappe.db.get_value(self.doctype, call.name, "duration"), 33)
 		self.assertEqual(self.count_cdr_calls(linkedid), 0)
+
+
+class TestCDRClassification(FrappeTestCase):
+	"""Spec 010 Phase 3: an outside call from a number nobody has asks its user, or the fallback user."""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		if not frappe.db.exists("FreePBX Telephony Agent", OWNER):
+			make_agent(OWNER, "9341")
+		make_user(FALLBACK)
+
+	def setUp(self):
+		self.settings = frappe.get_single("FreePBX Settings")
+		self.settings.update({"fallback_user": FALLBACK, "cdr_time_zone": "UTC", "last_cdr_sync": None})
+
+	def sync(self, rows):
+		with patch("freepbx.services.cdr.sync.fetch_rows", return_value=rows):
+			self.assertTrue(CallHistorySync(self.settings).run())
+
+	def unknown(self) -> str:
+		return "08" + frappe.generate_hash(length=8).translate(str.maketrans("abcdef", "123456"))
+
+	def test_extension_without_agent_asks_the_fallback_user(self):
+		number = self.unknown()
+		self.sync([incoming_row(frappe.generate_hash(length=10), "9349", src=number, cnum=number)])
+		key = number[-9:]
+		self.assertEqual(frappe.db.get_value("FreePBX Call Classification", key, "user"), FALLBACK)
+		todo = frappe.db.get_value("ToDo", {"reference_name": key}, ["allocated_to", "status"], as_dict=True)
+		self.assertEqual((todo.allocated_to, todo.status), (FALLBACK, "Open"))
+
+	def test_desk_phone_call_asks_the_extensions_user(self):
+		number = self.unknown()
+		self.sync([outgoing_row(frappe.generate_hash(length=10), dst=number)])
+		self.assertEqual(frappe.db.get_value("FreePBX Call Classification", number[-9:], "user"), OWNER)
+
+	def test_reading_the_call_again_does_not_ask_twice(self):
+		number = self.unknown()
+		rows = [outgoing_row(frappe.generate_hash(length=10), dst=number)]
+		self.sync(rows)
+		self.sync(rows)
+		self.assertEqual(frappe.db.count("ToDo", {"reference_name": number[-9:]}), 1)
+
+	def test_withheld_caller_is_logged_but_not_asked(self):
+		linkedid = frappe.generate_hash(length=10)
+		self.sync([incoming_row(linkedid, src="", cnum="")])
+		self.assertTrue(frappe.db.exists(get_call_doctype(), f"cdr-{linkedid}-9341"))
+		self.assertFalse(frappe.db.exists("FreePBX Call Classification", {"display_number": "Anonymous"}))
