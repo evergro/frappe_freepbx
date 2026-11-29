@@ -10,6 +10,7 @@ class FreePBXSettings(Document):
 		self.pbx_domain = (self.pbx_domain or "").strip().lower()
 		self.wss_url = (self.wss_url or "").strip()
 		self.validate_transfer_targets()
+		self.validate_dnd_codes()
 
 		if not self.enabled:
 			return
@@ -30,6 +31,13 @@ class FreePBXSettings(Document):
 			if value and not value.isdigit():
 				frappe.throw(_("{0} must contain digits only.").format(self.meta.get_label(field)))
 			self.set(field, value)
+
+	def validate_dnd_codes(self):
+		for field in ("dnd_on_code", "dnd_off_code"):
+			code = (self.get(field) or "").strip()
+			if code and not re.fullmatch(r"[0-9*#]+", code):
+				frappe.throw(_("{0} may contain only digits, * and #.").format(_(self.meta.get_label(field))))
+			self.set(field, code)
 
 	def validate_transfer_targets(self):
 		for row in self.transfer_targets:

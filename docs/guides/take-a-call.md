@@ -7,6 +7,7 @@ Answer a call to your extension in ERPNext Desk (`/app`). You need a **FreePBX T
 
 - Keep `/app` open in a tab. Only one tab holds the phone and rings, so your extension registers once.
 - Allow the microphone when the browser asks.
+- Be **Available** in the [phone panel](phone-panel.md). When you are **Away**, FreePBX does not ring you, in the browser or on your desk phone.
 
 ## 2. Answer or decline
 

@@ -3,6 +3,7 @@
 // and `api` (server calls), so the same core runs on /app and, later, on /crm.
 import { Inviter, Registerer, RegistererState, SessionState, UserAgent } from "sip.js";
 import { getAudioProblems, getAudioReport } from "./audio_check";
+import { dialFeatureCode } from "./availability";
 import { advanceStatus, getOutcome, isFinal } from "./status";
 import { isDialable, toDialString } from "./numbers";
 import { Transfer } from "./transfer";
@@ -18,6 +19,7 @@ export function createState() {
 		phase: "idle", // idle | incoming | active | wrap (after an answered call)
 		otherTab: false, // another tab holds the phone (decision 6)
 		availability: "Available", // Available or Away, as the PBX last said (spec 006)
+		availabilityPending: false, // a DND code call is under way
 		status: "", // record status: Queued, Ringing, In Progress, Completed …
 		number: "",
 		callerName: "", // caller ID name from the PBX, for example "Sales: 0825550142"
@@ -56,6 +58,7 @@ export class Softphone {
 		if (!this.config?.configured) return false;
 
 		this.state.availability = this.config.availability || "Available";
+		this.resetAvailability = Boolean(this.config.reset_availability);
 		this.stopping = false;
 		unlockAudio();
 		this.remoteAudio = new Audio();
@@ -66,6 +69,10 @@ export class Softphone {
 		this.registerer.stateChange.addListener((registererState) => {
 			this.state.registered = registererState === RegistererState.Registered;
 			this.log(this.state.registered ? "Ready to make and receive calls!" : "Not registered");
+			if (this.state.registered && this.resetAvailability) {
+				this.resetAvailability = false;
+				this.setAvailability("Available", { force: true });
+			}
 		});
 		await this.registerer.register();
 		return true;
@@ -126,6 +133,32 @@ export class Softphone {
 		} catch (error) {
 			this.notify(`Could not start the call: ${error.message}`);
 			if (this.session === inviter) this.finishCall("Failed");
+		}
+	}
+
+	// Away turns DND on, Available turns it off. Frappe stores the status only after the PBX
+	// took the code, so it never says Available while DND is on (spec 006 decision 2).
+	// `force` dials even when the status looks right, for the daily reset (decision 1b).
+	async setAvailability(status, { force = false } = {}) {
+		if (this.state.availabilityPending || (status === this.state.availability && !force)) return false;
+		const problem = !this.state.registered || this.state.otherTab ? "The phone is not connected yet." : this.session ? "Finish the call first." : "";
+		if (problem) {
+			this.notify(problem);
+			return false;
+		}
+
+		const code = status === "Away" ? this.config.dnd_on_code : this.config.dnd_off_code;
+		this.state.availabilityPending = true;
+		try {
+			await dialFeatureCode(this.userAgent, UserAgent.makeURI(`sip:${code}@${this.config.domain}`), this.getSessionOptions());
+			const result = await this.api.setAvailability(status);
+			this.state.availability = result.availability;
+			return true;
+		} catch (error) {
+			this.notify(`Could not set ${status}: ${error.message}`);
+			return false;
+		} finally {
+			this.state.availabilityPending = false;
 		}
 	}
 
@@ -237,8 +270,8 @@ export class Softphone {
 		if (this.session) return;
 		clearTimeout(this.closeTimer);
 		this.flushNotes();
-		const { registered, otherTab, availability } = this.state;
-		Object.assign(this.state, createState(), { registered, otherTab, availability });
+		const { registered, otherTab, availability, availabilityPending } = this.state;
+		Object.assign(this.state, createState(), { registered, otherTab, availability, availabilityPending });
 	}
 
 	// Updates are chained so they reach the server in order.

@@ -18,6 +18,22 @@
 			<small>{{ dotLabel }}</small>
 		</header>
 
+		<div class="freepbx-panel__availability" role="group" :aria-label="__('Availability')">
+			<button
+				v-for="status in statuses"
+				:key="status"
+				type="button"
+				:aria-pressed="state.availability === status"
+				:disabled="!canChangeAvailability"
+				@click="phone.setAvailability(status)"
+			>
+				{{ __(status) }}
+			</button>
+		</div>
+		<p class="freepbx-panel__muted freepbx-panel__hint">
+			{{ state.availabilityPending ? __("Telling the PBX...") : __("Away stops calls ringing here and on your desk phone.") }}
+		</p>
+
 		<form class="freepbx-panel__dial" @submit.prevent="dial">
 			<input
 				ref="numberInput"
@@ -81,6 +97,7 @@ const toggleButton = ref(null);
 const panel = ref(null);
 const numberInput = ref(null);
 const recent = reactive({ loading: false, calls: [] });
+const statuses = ["Available", "Away"];
 const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
 const dot = computed(() => getPhoneDot(props.state));
@@ -91,6 +108,7 @@ const dotLabel = computed(() => {
 	return __("Ext {0} · {1}", [extension, __(props.state.availability)]);
 });
 const canDial = computed(() => dot.value !== "grey" && props.state.phase === "idle");
+const canChangeAvailability = computed(() => canDial.value && !props.state.availabilityPending);
 
 function toggleOpen() {
 	open.value ? close() : show();
@@ -213,6 +231,36 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onPointerDown,
 .freepbx-panel__muted {
 	color: var(--text-muted);
 	font-size: var(--text-sm);
+}
+.freepbx-panel__availability {
+	display: flex;
+	overflow: hidden;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+}
+.freepbx-panel__availability button {
+	flex: 1;
+	padding: 5px;
+	border: 0;
+	background: var(--control-bg);
+	color: var(--text-color);
+	font-weight: 500;
+}
+.freepbx-panel__availability button[aria-pressed="true"] {
+	background: var(--green-600);
+	color: var(--gray-50);
+}
+.freepbx-panel__availability button[aria-pressed="true"]:last-child {
+	background: var(--amber-500);
+	color: var(--gray-900);
+}
+.freepbx-panel__availability button:disabled {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+.freepbx-panel__hint {
+	margin: 6px 0 10px;
+	font-size: var(--text-xs);
 }
 .freepbx-panel__dial {
 	display: flex;

@@ -17,7 +17,11 @@
   "match_digits",
   "confirm_before_calling",
   "section_transfer",
-  "transfer_targets"
+  "transfer_targets",
+  "section_availability",
+  "dnd_on_code",
+  "column_break_availability",
+  "dnd_off_code"
  ],
  "fields": [
   {
@@ -108,12 +112,35 @@
    "fieldtype": "Table",
    "label": "Transfer Targets",
    "options": "FreePBX Transfer Target"
+  },
+  {
+   "fieldname": "section_availability",
+   "fieldtype": "Section Break",
+   "label": "Availability"
+  },
+  {
+   "default": "*76",
+   "description": "Dialed when a user picks Away. FreePBX turns on Do Not Disturb, so neither the browser nor the desk phone rings.",
+   "fieldname": "dnd_on_code",
+   "fieldtype": "Data",
+   "label": "DND On Code"
+  },
+  {
+   "fieldname": "column_break_availability",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "*77",
+   "description": "Dialed when a user picks Available, after a new login, and on the first connection each day.",
+   "fieldname": "dnd_off_code",
+   "fieldtype": "Data",
+   "label": "DND Off Code"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-28 18:00:00.000000",
+ "modified": "2026-11-29 06:00:00.000000",
  "modified_by": "Administrator",
  "module": "FreePBX",
  "name": "FreePBX Settings",

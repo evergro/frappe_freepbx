@@ -1,7 +1,7 @@
 ---
 title: Use the phone panel
 ---
-The phone panel shows whether your phone is connected, lets you call any number with a dial pad, and lists your last five calls. Open it from the phone icon in the Desk navbar, next to the notifications bell, on any page under `/app`.
+The phone panel shows whether your phone is connected, lets you set yourself **Away** so calls stop ringing, lets you call any number with a dial pad, and lists your last five calls. Open it from the phone icon in the Desk navbar, next to the notifications bell, on any page under `/app`.
 
 ## 1. Before you start
 
@@ -20,7 +20,18 @@ The dot on the phone icon shows the state of your phone:
 
 Click the phone icon. The top of the panel shows your extension and your availability, for example **Ext 305 · Available**, or **Not connected**, or **Phone is open in another tab**.
 
-## 3. Call a number
+## 3. Set yourself Away or Available
+
+1. Click the phone icon.
+2. Click **Away** when you do not want calls, or **Available** when you do.
+
+The panel shows **Telling the PBX...** for a few seconds while the phone dials the Do Not Disturb code (`*76` for **Away**, `*77` for **Available**, set in **FreePBX Settings**). Then the dot turns amber or green. **Away** is FreePBX Do Not Disturb, so neither the browser nor the desk phone on your extension rings. The buttons are off while the phone is not connected or you are on a call.
+
+If the PBX does not take the code, you see **Could not set Away: ...** and your status stays as it was.
+
+**Away** stays on when you close the browser, because it lives on the PBX. You are made **Available** again the next time you log in, and the first time your phone connects each day, so you never stay **Away** all week by mistake.
+
+## 4. Call a number
 
 1. Click the phone icon.
 2. Type the number or extension, or click it on the dial pad.
@@ -30,10 +41,10 @@ The panel closes and the call starts in the phone at the bottom right, the same 
 
 <picture>
   <source srcset="../images/guides/phone-panel-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../images/guides/phone-panel-light.webp" alt="The Phone panel open under the navbar phone icon, showing Ext 9399 · Available, an empty number box, a dial pad, a Call button, and Recent calls: Thabo Nkosi (test) 5 minutes ago with No outcome, Maria Botha (test) Missed, and two older outgoing calls">
+  <img src="../images/guides/phone-panel-light.webp" alt="The Phone panel open under the navbar phone icon with an amber dot, showing Ext 9399 · Away, Away picked in the Available and Away switch, an empty number box, a dial pad, a Call button, and Recent calls: Thabo Nkosi (test) 9 minutes ago with No outcome, Maria Botha (test) Missed, and two older outgoing calls">
 </picture>
 
-## 4. Your recent calls
+## 5. Your recent calls
 
 **Recent calls** lists your last five calls, newest first. Each row shows the person's name, or the number when nobody has that number, and when the call was. A green arrow is a call you answered, a red one is a missed call, and an arrow pointing up and right is a call you made.
 
@@ -42,10 +53,9 @@ The panel closes and the call starts in the phone at the bottom right, the same 
 
 The list is read again each time you open the panel, and when a call ends while it is open.
 
-> **Note:** **Available** and **Away** come in spec 006 phase 2. Until then the dot is amber only when **Availability** on your **FreePBX Telephony Agent** is **Away**.
-
-## 5. Related pages
+## 6. Related pages
 
 - [Make a call](make-a-call.md)
 - [After a call](after-a-call.md)
-- [API methods](../reference/api.md#get_my_recent_calls)
+- [Take a call](take-a-call.md)
+- [API methods](../reference/api.md#set_availability)

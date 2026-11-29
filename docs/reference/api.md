@@ -13,7 +13,7 @@ Returns the SIP details of the logged-in user's own **FreePBX Telephony Agent**.
 | :--- | :--- | :--- |
 | none | | The user comes from the session |
 
-Response: `{"configured": false}` when FreePBX is off, or the user has no enabled agent with a password. Otherwise `configured`, `domain`, `wss_url`, `stun`, `extension`, `password`, `display_name`, `country_code`, `national_prefix`, `international_prefix`, `availability` (`Available` or `Away`, from the agent), and `call_types`: the names of every **Telephony Call Type** that is not cancelled, oldest first, for the outcome list after a call. `call_types` is empty without ERPNext.
+Response: `{"configured": false}` when FreePBX is off, or the user has no enabled agent with a password. Otherwise `configured`, `domain`, `wss_url`, `stun`, `extension`, `password`, `display_name`, `country_code`, `national_prefix`, `international_prefix`, `availability` (`Available` or `Away`, from the agent), `dnd_on_code` and `dnd_off_code` (from **FreePBX Settings**), `reset_availability` (true on the first call each day and the first after a login: the phone then dials `dnd_off_code` once it registers; asking marks the day as done), and `call_types`: the names of every **Telephony Call Type** that is not cancelled, oldest first, for the outcome list after a call. `call_types` is empty without ERPNext.
 
 ```js
 const config = await frappe.xcall("freepbx.api.softphone.get_sip_config");
@@ -33,6 +33,22 @@ Response: a list of `{"doctype", "name", "direction", "status", "number", "start
 
 ```js
 const { message } = await frappe.call({ method: "freepbx.api.call_log.get_my_recent_calls", type: "GET", args: { limit: 5 } });
+```
+
+### set_availability
+
+`freepbx.api.softphone.set_availability(status)`
+
+Saves **Available** or **Away** on the session user's own **FreePBX Telephony Agent**. POST. The phone calls it only after the PBX took the DND code (`*76` or `*77`), so Frappe never says **Available** while DND is on. Fails with `PermissionError` when the user has no enabled agent.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `status` | `"Available"` or `"Away"` | Anything else fails with **Availability must be Available or Away.** |
+
+Response: `{"availability": "Away"}`.
+
+```js
+await frappe.xcall("freepbx.api.softphone.set_availability", { status: "Away" });
 ```
 
 ### get_transfer_targets

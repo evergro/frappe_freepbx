@@ -14,6 +14,9 @@ app_include_js = "softphone.bundle.js"
 
 boot_session = "freepbx.boot.boot_session"
 
+# A new login makes the user Available again on their next connection (spec 006 decision 1b).
+on_login = "freepbx.services.availability.on_login"
+
 doctype_js = {
 	"Customer": ["public/js/desk/mobile_call_button.js", "public/js/desk/calls_tab.js"],
 	"Supplier": ["public/js/desk/mobile_call_button.js", "public/js/desk/calls_tab.js"],

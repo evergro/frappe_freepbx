@@ -11,6 +11,7 @@ const api = {
 	updateCall: (call_id, status) => frappe.xcall("freepbx.api.call_log.update_call", { call_id, status }),
 	addTask: (call_id, title, due_date) => frappe.xcall("freepbx.api.call_log.add_task", { call_id, title, due_date: due_date || "" }),
 	getTransferTargets: () => frappe.call({ method: "freepbx.api.softphone.get_transfer_targets", type: "GET" }).then((r) => r.message),
+	setAvailability: (status) => frappe.xcall("freepbx.api.softphone.set_availability", { status }),
 	getRecentCalls: (limit) => frappe.call({ method: "freepbx.api.call_log.get_my_recent_calls", type: "GET", args: { limit } }).then((r) => r.message),
 	saveWrapUp: (call_id, notes, outcome) => frappe.xcall("freepbx.api.call_log.save_wrap_up", { call_id, notes, outcome: outcome || "" }),
 };
