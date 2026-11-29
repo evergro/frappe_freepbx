@@ -46,8 +46,8 @@ Scheduler (every 5 min) ── reads FreePBX CDR ──────────�
 | Layer | Where | What it does | Status |
 | :--- | :--- | :--- | :--- |
 | Softphone core | `freepbx/public/js/softphone/` | `phone.js` (SIP.js user agent, register, call, hang up, write the call record in order), `status.js` (status order, SIP result to status), `numbers.js` (dial string), `caller.js` (caller line from the PBX name and the match), `tab_lock.js` (one tab holds the phone), `tones.js` (ringback, ringtone), `availability.js` (the navbar dot colour, and dialing a DND feature code), `dnd_watch.js` (follows DND set on a desk phone through the PBX's `*76<ext>` hint). No Desk or CRM code | Today (002) |
-| Desk UI | `freepbx/public/js/desk/` | `SoftphoneCard.vue`: the card at the bottom right. `mobile_call_button.js`: the call icon on Customer and Supplier **Mobile No** (`doctype_js`). `calls_tab.js`: the **Calls** tab on Customer, Supplier, Lead and Contact (`doctype_js`). `PhonePanel.vue`: the phone icon in the navbar with its dot (`softphone/availability.js`), the dial pad and recent calls (006). Click to call elsewhere is ERPNext's own icon, through `frappe.phone_call.handler` | Today |
-| CRM bridge | `freepbx/public/js/crm/` | `request.js` (Frappe's API through `fetch` with CRM's CSRF token), `alert.js` (our messages, since CRM's toasts are inside its bundle), `crm_app.js` (waits for CRM's Vue app). `start_phone.js` starts the same phone and card in Desk and on `/crm`. `bridge.js` points CRM's **Make a Call** buttons at the phone through `setMakeCall` on CRM's `crm-global` store | Today (008) |
+| Desk UI | `freepbx/public/js/desk/` | `SoftphoneCard.vue`: the card at the bottom right. `mobile_call_button.js`: the call icon on Customer and Supplier **Mobile No** (`doctype_js`). `calls_tab.js`: the **Calls** tab on Customer, Supplier, Lead and Contact (`doctype_js`). `PhonePanel.vue`: the phone icon in the navbar with its dot (`softphone/availability.js`), the dial pad and recent calls (006). The page passes how to open a recent call and show its date, so `/crm` uses it too (008). Click to call elsewhere is ERPNext's own icon, through `frappe.phone_call.handler` | Today |
+| CRM bridge | `freepbx/public/js/crm/` | `request.js` (Frappe's API through `fetch` with CRM's CSRF token), `alert.js` (our messages, since CRM's toasts are inside its bundle), `crm_app.js` (waits for CRM's Vue app). `start_phone.js` starts the same phone and card in Desk and on `/crm`. `bridge.js` points CRM's **Make a Call** buttons at the phone through `setMakeCall` on CRM's `crm-global` store, `phone_panel.js` puts the phone panel in CRM's header, `format_date.js` shows a recent call's time | Today (008) |
 | Bundles | `softphone.bundle.js` (every Desk page, through `app_include_js`, under 1 KB) asks `get_sip_config` once and, only for a user with an extension, loads `phone.bundle.js` (SIP.js, Vue, the card) with `frappe.require`. `crm_softphone.bundle.js` and `crm_softphone_theme.bundle.css` (Desk's size tokens, which CRM's theme lacks) on `/crm`, added only for a user with an extension. Frappe's build puts Vue styles in with `frappe.dom.set_style`, so the CRM page defines that one function first | Today |
 
 The softphone core has no Desk or CRM code in it, so one place fixes a call bug in both UIs. Colours come from Frappe's CSS variables (`--primary`, `--red-500` …), never hard-coded, until `evergro_core` has brand tokens.
@@ -140,8 +140,12 @@ freepbx/
 │   │       ├── calls-tab-light.webp
 │   │       ├── crm-call-button-dark.webp
 │   │       ├── crm-call-button-light.webp
+│   │       ├── crm-call-confirm-dark.webp
+│   │       ├── crm-call-confirm-light.webp
 │   │       ├── crm-lead-call-dark.webp
 │   │       ├── crm-lead-call-light.webp
+│   │       ├── crm-phone-panel-dark.webp
+│   │       ├── crm-phone-panel-light.webp
 │   │       ├── crm-softphone-dark.webp
 │   │       ├── crm-softphone-light.webp
 │   │       ├── customer-call-icon-dark.webp

@@ -24,7 +24,13 @@ function mountPhonePanel(phone, state) {
 	const item = document.createElement("li");
 	item.className = "nav-item dropdown freepbx-nav";
 	bell.before(item);
-	const app = createApp(PhonePanel, { phone, state });
+	const app = createApp(PhonePanel, {
+		phone,
+		state,
+		openCall: (call) => frappe.set_route("Form", call.doctype, call.name),
+		formatDate: (value) => (value ? frappe.datetime.prettyDate(value) : ""),
+		useDeskIcon: true,
+	});
 	app.config.globalProperties.__ = window.__;
 	app.mount(item);
 }

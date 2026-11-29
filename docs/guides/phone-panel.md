@@ -1,7 +1,7 @@
 ---
 title: Use the phone panel
 ---
-The phone panel shows whether your phone is connected, lets you set yourself **Away** so calls stop ringing, lets you call any number with a dial pad, and lists your last five calls. Open it from the phone icon in the Desk navbar, next to the notifications bell, on any page under `/app`.
+The phone panel shows whether your phone is connected, lets you set yourself **Away** so calls stop ringing, lets you call any number with a dial pad, and lists your last five calls. Open it from the phone icon in the Desk navbar, next to the notifications bell, on any page under `/app`. In Frappe CRM (`/crm`) the same icon sits at the right of the top header, after the page's own buttons (see [In CRM](#6-in-crm)).
 
 ## 1. Before you start
 
@@ -55,7 +55,20 @@ The panel closes and the call starts in the phone at the bottom right, the same 
 
 The list is read again each time you open the panel, and when a call ends while it is open.
 
-## 6. Related pages
+## 6. In CRM
+
+The panel in `/crm` works the same way and follows CRM's light and dark theme. **Away** and **Available** are the same setting as in Desk, so switching in one shows in the other.
+
+<picture>
+  <source srcset="../images/guides/crm-phone-panel-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../images/guides/crm-phone-panel-light.webp" alt="The CRM lead Sipho Dlamini (test) in /crm with the Phone panel open under the phone icon at the right of the top header: Ext 305 · Available, Available picked, an empty number box, a dial pad, a black Call button, and Recent calls with two outgoing calls to Gomolemo at 09:42 AM and 09:15 AM">
+</picture>
+
+Clicking a recent call opens CRM's **Call Logs** page, because CRM has no page for a single call log.
+
+## 7. Related pages
+
+- [Make a call from CRM](make-a-call-in-crm.md)
 
 - [Make a call](make-a-call.md)
 - [After a call](after-a-call.md)

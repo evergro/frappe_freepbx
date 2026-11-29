@@ -11,7 +11,13 @@ Call a lead or a deal from Frappe CRM (`/crm`) with CRM's own **Make a Call** bu
 ## 2. Call a lead or deal
 
 1. Click the phone icon under the name of a lead or deal (tooltip **Make a Call**), or **Make a Call** in the menu of a lead card in the **Kanban** view. On a deal, CRM calls the mobile number of the primary contact.
-2. Click **OK** in **Call \*43?**. The question follows **Confirm Before Calling** in **FreePBX Settings**, the same as in Desk.
+2. Click **Call** in CRM's **Call \*43?** dialog, or **Cancel** to stop. The question follows **Confirm Before Calling** in **FreePBX Settings**, the same as in Desk.
+
+<picture>
+  <source srcset="../images/guides/crm-call-confirm-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../images/guides/crm-call-confirm-light.webp" alt="CRM's dialog Call *43? over the lead Sipho Dlamini (test), with Cancel and a solid Call button">
+</picture>
+
 3. The phone opens at the bottom right with the person's name, the CRM Lead or CRM Deal they belong to (for example **CRM Lead: CRM-LEAD-2026-00014**), and the number. Everything during and after the call works as in Desk (see [During a call](during-a-call.md)).
 
 <picture>
@@ -19,7 +25,7 @@ Call a lead or a deal from Frappe CRM (`/crm`) with CRM's own **Make a Call** bu
   <img src="../images/guides/crm-call-button-light.webp" alt="The CRM lead Sipho Dlamini (test) in /crm with the dark phone card on a call: Sipho Dlamini (test), CRM Lead: CRM-LEAD-2026-00014, *43, a timer at 00:04, round mute, hold, keypad, transfer, add task and red hang up buttons, and a Notes box">
 </picture>
 
-The list view's phone icon next to **Mobile No.** is only a label in CRM. It does not call.
+The list view's phone icon next to **Mobile No.** is only a label in CRM. It does not call. To call any number, use the dial pad in the [phone panel](phone-panel.md#6-in-crm) at the right of CRM's top header.
 
 ## 3. What is saved
 

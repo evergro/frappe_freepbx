@@ -48,12 +48,15 @@ test.describe("softphone on /crm", () => {
 		try {
 			await page.goto(`/crm/leads/${lead.name}`);
 			await expect.poll(() => page.evaluate(() => window.freepbx?.softphone?.state.registered)).toBe(true);
-			page.on("dialog", (dialog) => dialog.accept());
+			page.on("dialog", (dialog) => {
+				throw new Error(`The browser's own dialog opened: ${dialog.message()}`);
+			});
 			// The first button after the lead's title (the breadcrumb has the name too).
 			const callButton = page.getByText(lead.lead_name, { exact: true }).last().locator("xpath=following::button[1]");
 			await callButton.hover();
 			await expect(page.getByText("Make a Call", { exact: true }).first()).toBeVisible();
 			await callButton.click();
+			await confirmInCrm(page, crmNumber);
 			const card = page.getByRole("region", { name: "Softphone" });
 			await expect(card.locator(".freepbx-phone__name")).toHaveText(lead.lead_name);
 			await expect(card).toContainText(`CRM Lead: ${lead.name}`);
@@ -64,7 +67,39 @@ test.describe("softphone on /crm", () => {
 			await deleteLead(page, lead.name);
 		}
 	});
+
+	test("the phone panel in CRM's header dials a number", async ({ page }) => {
+		test.skip(!crmNumber, "Set FREEPBX_E2E_CRM_NUMBER to a number that is safe to call");
+		const icon = page.getByRole("button", { name: "Open phone panel" });
+		await expect(page.getByTestId("phone-dot")).toHaveClass(/freepbx-nav__dot--green/);
+		await icon.click();
+		const panel = page.getByRole("dialog", { name: "Phone" });
+		await panel.getByRole("textbox", { name: "Number to call" }).fill(crmNumber);
+		await panel.getByRole("button", { name: "Call", exact: true }).click();
+		const card = page.getByRole("region", { name: "Softphone" });
+		await expect(card).toContainText(crmNumber);
+		await card.getByRole("button", { name: /Hang up|Cancel/ }).first().click();
+		await expect.poll(() => getLastCallStatus(page)).toMatch(/Canceled|Completed|Busy|No Answer|Failed/);
+		await deleteLastCall(page);
+	});
 });
+
+// CRM's own dialog asks first when Confirm Before Calling is on (spec 008 decision 8).
+async function confirmInCrm(page, number) {
+	const asks = await page.evaluate(() => document.querySelector("script[data-confirm-before-calling]")?.dataset.confirmBeforeCalling === "1");
+	if (!asks) return;
+	const dialog = page.getByRole("dialog", { name: `Call ${number}?` });
+	await dialog.getByRole("button", { name: "Call", exact: true }).click();
+}
+
+async function deleteLastCall(page) {
+	await page.evaluate(async () => {
+		const response = await fetch("/api/method/freepbx.api.call_log.get_my_recent_calls?limit=1");
+		const [call] = (await response.json()).message;
+		const deleted = await fetch(`/api/resource/${call.doctype}/${call.name}`, { method: "DELETE", headers: { "X-Frappe-CSRF-Token": window.csrf_token } });
+		if (!deleted.ok) throw new Error(`Could not delete the test call ${call.name}: ${deleted.status}`);
+	});
+}
 
 // From inside /crm, so the request carries CRM's CSRF token.
 async function insertLead(page, number) {
