@@ -100,7 +100,7 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 
 ### Scheduled jobs and doc events
 
-**Today:** `freepbx.services.cdr.sync.sync_calls` runs every 5 minutes (cron `*/5 * * * *`) when **Sync Call History** is on. It reads FreePBX's CDR over MySQL (`services/cdr/reader.py`), turns the rows into one call per staff extension (`services/cdr/legs.py`, plain Python) and writes each as a **Call Log** with id `cdr-<linkedid>-<extension>` (009). `on_login` clears `availability_reset_on`, so the next connection makes the user **Available** (006). The **FreePBX Telephony Agent** controller checks the extension. `on_update` on **Call Log** copies it to **CRM Call Log** (`freepbx.services.mirror.copy_to_crm`), `on_update` on **CRM Call Log** copies it back (`copy_to_erpnext`), and `on_update` on **FCRM Note** copies a call note edited in CRM to the Call Log's summary (`copy_note_to_erpnext`). A copy sets `frappe.flags.freepbx_mirroring`, so the copy's own event does not copy it back (007).
+**Today:** `freepbx.services.cdr.sync.sync_calls` runs every 5 minutes (cron `*/5 * * * *`) when **Sync Call History** is on. It reads FreePBX's CDR over MySQL (`services/cdr/reader.py`), turns the rows into one call per staff extension (`services/cdr/legs.py`, plain Python) and writes each as a **Call Log** with id `cdr-<linkedid>-<extension>`, unless `services/cdr/browser_calls.py` finds the browser's own record of the call, which it then fills in (009). `on_login` clears `availability_reset_on`, so the next connection makes the user **Available** (006). The **FreePBX Telephony Agent** controller checks the extension. `on_update` on **Call Log** copies it to **CRM Call Log** (`freepbx.services.mirror.copy_to_crm`), `on_update` on **CRM Call Log** copies it back (`copy_to_erpnext`), and `on_update` on **FCRM Note** copies a call note edited in CRM to the Call Log's summary (`copy_note_to_erpnext`). A copy sets `frappe.flags.freepbx_mirroring`, so the copy's own event does not copy it back (007).
 
 ## Security
 
@@ -124,6 +124,7 @@ freepbx/
 │   │   └── run-locally.md
 │   ├── guides/
 │   │   ├── after-a-call.md
+│   │   ├── call-history.md
 │   │   ├── calls-tab.md
 │   │   ├── during-a-call.md
 │   │   ├── make-a-call-in-crm.md
@@ -223,6 +224,7 @@ freepbx/
 │   ├── services/
 │   │   ├── cdr/
 │   │   │   ├── __init__.py
+│   │   │   ├── browser_calls.py
 │   │   │   ├── legs.py
 │   │   │   ├── reader.py
 │   │   │   └── sync.py

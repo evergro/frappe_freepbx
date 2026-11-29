@@ -35,6 +35,8 @@ The next run starts within 5 minutes. The first run reads every call in the CDR.
 
 Each call is linked to the Customer, Supplier, Lead or Contact with the same number, the same way a browser call is. A call found only in the CDR has an **ID** like `cdr-1795938154.185-305`: the FreePBX call id, then the extension. Reading the same call twice changes nothing.
 
+A call made or taken in the browser already has a record (**ID** `fpbx-…`). The sync finds it by the same extension, direction and number, started within 60 seconds of the CDR row, and fills in only its **Status**, **Duration** and **End Time**. The browser's record keeps its notes, outcome and links, so the call shows once. When two calls to the same number start within a minute, each CDR row goes to the closest browser call.
+
 ## 4. When it does not work
 
 | You see | Fix |

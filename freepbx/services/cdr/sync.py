@@ -7,6 +7,7 @@ import frappe
 from frappe.utils import get_datetime, get_system_timezone, now_datetime
 
 from freepbx.services.call_log import clean_number, get_call_doctype, get_owner_values, link_call
+from freepbx.services.cdr.browser_calls import CDR_FIELDS, find_browser_call
 from freepbx.services.cdr.legs import CallLeg, group_legs
 from freepbx.services.cdr.reader import fetch_rows
 from freepbx.services.numbers import get_match_digits
@@ -32,6 +33,7 @@ class CallHistorySync:
 		self.users = dict(
 			frappe.get_all("FreePBX Telephony Agent", fields=["extension", "user"], as_list=True)
 		)
+		self.claimed_browser_calls: set[str] = set()
 
 	def run(self) -> bool:
 		"""Write every call that ended since the last run. The first call that fails stops the
@@ -72,9 +74,12 @@ class CallHistorySync:
 	def write_call(self, leg: CallLeg):
 		values = self.get_values(leg)
 		if frappe.db.exists(self.doctype, leg.call_id):
-			call = frappe.get_doc(self.doctype, leg.call_id)
-			if any(call.get(field) != value for field, value in values.items()):
-				call.update(values).save(ignore_permissions=True)
+			update_call(frappe.get_doc(self.doctype, leg.call_id), values)
+			return
+		browser_call = find_browser_call(self.doctype, leg, self.match_digits, self.claimed_browser_calls)
+		if browser_call:
+			cdr_values = {field: values[field] for field in CDR_FIELDS}
+			update_call(frappe.get_doc(self.doctype, browser_call), cdr_values)
 			return
 		call = frappe.get_doc({"doctype": self.doctype, "id": leg.call_id, **values})
 		link_call(call, leg.remote_number)
@@ -96,3 +101,9 @@ class CallHistorySync:
 			"end_time": leg.end_time,
 			"duration": leg.duration,
 		}
+
+
+def update_call(call, values: dict):
+	"""Save only when something changed, so a second read of the same rows writes nothing."""
+	if any(call.get(field) != value for field, value in values.items()):
+		call.update(values).save(ignore_permissions=True)

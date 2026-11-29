@@ -1,9 +1,12 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from frappe.utils import get_system_timezone, now_datetime
 
+from freepbx.api import call_log as api
 from freepbx.freepbx.doctype.freepbx_telephony_agent.test_freepbx_telephony_agent import make_agent, make_user
 from freepbx.services.call_log import get_call_doctype
 from freepbx.services.cdr.sync import CallHistorySync
@@ -173,3 +176,93 @@ class TestCDRSync(FrappeTestCase):
 			self.assertFalse(self.sync([outgoing_row(linkedid)]))
 		self.assertEqual(frappe.db.get_single_value("FreePBX Settings", "last_cdr_sync"), before)
 		self.assertTrue(frappe.db.exists("Error Log", {"method": ("like", f"%{linkedid}%")}))
+
+
+BROWSER_USER = "cdr-browser@freepbx.test"
+
+
+class TestBrowserCallMerge(FrappeTestCase):
+	"""A call made in the browser and found again in the CDR is stored once (decision 5)."""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		make_agent(BROWSER_USER, "9351")
+		cls.doctype = get_call_doctype()
+
+	def setUp(self):
+		self.settings = frappe.get_single("FreePBX Settings")
+		self.settings.update(
+			{"fallback_user": "Administrator", "cdr_time_zone": "UTC", "last_cdr_sync": None}
+		)
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def start_browser_call(self, number: str, direction: str = "Outgoing") -> str:
+		frappe.set_user(BROWSER_USER)
+		name = api.start_call(number, direction)["name"]
+		frappe.set_user("Administrator")
+		return name
+
+	def pbx_time(self, seconds_from_now: int) -> datetime:
+		"""Now plus some seconds, in the PBX's time zone (UTC), the way the CDR writes it."""
+		moment = now_datetime() + timedelta(seconds=seconds_from_now)
+		return CallHistorySync.convert(moment, ZoneInfo(get_system_timezone()), ZoneInfo("UTC"))
+
+	def sync(self, rows: list[dict]):
+		with patch("freepbx.services.cdr.sync.fetch_rows", return_value=rows):
+			self.assertTrue(CallHistorySync(self.settings).run())
+
+	def desk_row(self, linkedid: str, seconds_from_now: int, **values) -> dict:
+		browser = {
+			"cnum": "9351",
+			"channel": "PJSIP/9351-00000001",
+			"calldate": self.pbx_time(seconds_from_now),
+		}
+		return outgoing_row(linkedid, **{**browser, **values})
+
+	def count_cdr_calls(self, linkedid: str) -> int:
+		return frappe.db.count(self.doctype, {"id": ("like", f"cdr-{linkedid}-%")})
+
+	def test_cdr_row_20_seconds_later_fills_the_browser_call(self):
+		name = self.start_browser_call("+27 82 555 0177")
+		linkedid = frappe.generate_hash(length=10)
+		self.sync([self.desk_row(linkedid, 20, billsec=42)])
+		call = frappe.get_doc(self.doctype, name)
+		self.assertEqual((call.status, call.duration), ("Completed", 42))
+		self.assertEqual(self.count_cdr_calls(linkedid), 0)
+
+	def test_incoming_browser_call_is_matched_on_the_caller(self):
+		name = self.start_browser_call(CUSTOMER, "Incoming")
+		linkedid = frappe.generate_hash(length=10)
+		self.sync([incoming_row(linkedid, "9351", calldate=self.pbx_time(-5), billsec=15)])
+		self.assertEqual(frappe.db.get_value(self.doctype, name, "duration"), 15)
+		self.assertEqual(self.count_cdr_calls(linkedid), 0)
+
+	def test_row_outside_the_window_is_a_new_call(self):
+		name = self.start_browser_call(CUSTOMER)
+		linkedid = frappe.generate_hash(length=10)
+		self.sync([self.desk_row(linkedid, 90)])
+		self.assertEqual(self.count_cdr_calls(linkedid), 1)
+		self.assertNotEqual(frappe.db.get_value(self.doctype, name, "status"), "Completed")
+
+	def test_read_twice_still_one_record(self):
+		name = self.start_browser_call(CUSTOMER)
+		linkedid = frappe.generate_hash(length=10)
+		rows = [self.desk_row(linkedid, 10, billsec=7)]
+		self.sync(rows)
+		self.sync(rows)
+		self.assertEqual(frappe.db.get_value(self.doctype, name, "duration"), 7)
+		self.assertEqual(self.count_cdr_calls(linkedid), 0)
+
+	def test_quick_redial_gives_each_call_its_own_cdr_row(self):
+		first, second = self.start_browser_call(CUSTOMER), self.start_browser_call(CUSTOMER)
+		self.sync(
+			[
+				self.desk_row(frappe.generate_hash(length=10), 1, billsec=11),
+				self.desk_row(frappe.generate_hash(length=10), 30, billsec=22),
+			]
+		)
+		durations = {frappe.db.get_value(self.doctype, name, "duration") for name in (first, second)}
+		self.assertEqual(durations, {11, 22})
