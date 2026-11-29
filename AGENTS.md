@@ -30,6 +30,7 @@ The phone card looks like the CRM fork's popup (`FreePBXCallUI.vue`): dark, drag
 | Repo | GitHub `evergro/frappe_freepbx` |
 | Frappe app / module | `freepbx` / `FreePBX`. The app keeps the name `freepbx` without the `evergro_` prefix |
 | PBX | `pbx.landscapers.evergro.co.za`, WebSocket `wss://<domain>:8089/ws`. Test extension 305 |
+| PBX shell | `ssh -i ~/.ssh/evergrolandscapers ubuntu@92.4.158.99` (Ubuntu 24.04, passwordless `sudo`). Read freely. Ask before any change, as the rules below say |
 | Frontend | JS bundles with small Vue 3 components in `freepbx/public/js/`, built by `bench build --app freepbx` (spec 002). SIP.js does the WebRTC |
 | API | `freepbx.api.*` (planned layout in `ARCHITECTURE.md`) |
 | Specs | `specs/`. Every doctype and custom field is listed in `specs/data-model.md` |

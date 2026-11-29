@@ -1,7 +1,7 @@
 # FreePBX CDR sync and recordings
 
 Date: 2026-11-28
-Status: **Draft.** Needs PBX access agreed first (open question 1 in `README.md`).
+Status: **Phase 0 checked, waiting for approval of PBX changes A to D.**
 
 ## Problem
 
@@ -66,6 +66,77 @@ Adds the CDR and recording settings to **FreePBX Settings** (`data-model.md`). W
 - Check automatically: tests that `recording_url` is the same on **Call Log** and **CRM Call Log**, that a user who was not on the call gets `PermissionError` from both `get_recording` and CRM's `get_recording_url`, that a **FreePBX Manager** gets the audio, that a `Range: bytes=0-99` request answers 206 with 100 bytes, and that a Twilio call still goes to CRM's own function.
 - Check by hand: play the same recorded call in the Desk **Calls** tab, on the **Call Log** form and in CRM's call activity, and seek to the middle.
 
+## Phase 0 findings (2026-11-29)
+
+Read over SSH (`AGENTS.md`, PBX shell). Nothing on the PBX was changed.
+
+| Check | Found |
+| :--- | :--- |
+| Versions | FreePBX 17.0.33, Asterisk 22.11, MariaDB 10.11, Apache 2.4, Ubuntu 24.04 |
+| CDR in MySQL | **`asteriskcdrdb.cdr` is empty (0 rows), and so is `cel`.** Asterisk's Adaptive ODBC backend cannot connect: no MariaDB ODBC driver is installed (`/etc/odbcinst.ini` is empty, package `odbc-mariadb` missing), and `/etc/odbc.ini` points at `/var/lib/mysql/mysql.sock`, but the socket is `/run/mysqld/mysqld.sock`. Only the CSV backend works: `/var/log/asterisk/cdr-csv/Master.csv`, 308 rows since 2026-10-16. The CSV has no `linkedid`, `recordingfile` or `cnum` columns, so it cannot replace the table |
+| Columns | The table has the FreePBX 17 columns: `calldate`, `src`, `dst`, `channel`, `dstchannel`, `lastapp`, `billsec`, `disposition`, `uniqueid`, `linkedid`, `recordingfile`, `cnum`, `did`, `sequence`. Indexed on `calldate`, `linkedid`, `uniqueid`, `dst`, `dstchannel` |
+| Outgoing calls | `src` holds the trunk's caller ID (`087…399`), **not** the extension. The extension is in `channel` (`PJSIP/305-000000b8`) and, once the table fills, in `cnum`. Decision 4 must read the extension from `cnum` or `channel`, not `src` |
+| Incoming calls | Every inbound DID goes straight to extension 305 (`incoming`: one route, `from-did-direct,305,1`). There are no ring groups. Follow-me adds `followme-check` rows. The answering extension is in `dstchannel` (`PJSIP/305-…`) |
+| Missed calls | "Log unanswered calls" is off, but a `Dial` that is not answered still writes a `NO ANSWER` row. A call that falls to voicemail writes an extra `ANSWERED` row with `lastapp = VoiceMail` and the same `linkedid` (the `uniqueid` column in the CSV). Decision 6 must treat a call whose only answered leg is `VoiceMail` as **No Answer**, not **Completed** |
+| Feature codes | `*78` and `*79` (DND on and off) write `ANSWERED` rows with `dst = *78` or `*79`, as decision 8e expects |
+| Recordings | 94 files, 24 MB, in `/var/spool/asterisk/monitor/YYYY/MM/DD/`. Names look like `out-<number>-305-20261129-074256-<uniqueid>.wav` and `external-305-<number>-…wav`. Format WAV, 16-bit mono 8 kHz, about 0.94 MB a minute. Some files are 44 bytes (header only, no audio) |
+| `linkedid` in the browser | Possible only for calls the PBX sends to the browser, by adding a header in a pre-dial handler in `extensions_custom.conf` (empty today). An outgoing browser call would still not learn it. Kept: decision 5 matches on time, no dialplan change |
+| CRM override | Upstream CRM `main` `CRMCallLog.as_dict` sends every recording that is not a site file to `crm.integrations.api.get_recording_url`. `override_whitelisted_methods` already overrides another method in the same module, so decision 8b works with no CRM change |
+| Network | MariaDB listens on `127.0.0.1` only, with TLS off (`have_ssl = DISABLED`). Firewall is plain `iptables` with `netfilter-persistent` (`/etc/iptables/rules.v4`). Open to all: 22, 80, 443, 8089, 8003, 5060/udp, RTP. FreePBX's own firewall module is not installed |
+| Apache | One vhost, `000-default.conf`, on 80 and 443 for `pbx.landscapers.evergro.co.za`. `ssl`, `alias`, `auth_basic` and `authn_file` are enabled. Apache runs as `asterisk`, so it can already read the recordings |
+| Frappe server | Dev leaves from `105.245.24.183` behind NAT. It looks like a dynamic address, so an IP allow-list would break when it changes |
+
+### Drafted PBX changes (not applied, waiting for approval)
+
+**A. Make Asterisk write CDR to MySQL.** Without this, Phase 1 has nothing to read.
+
+```sh
+sudo apt-get install -y odbc-mariadb
+# /etc/odbcinst.ini: register the driver under the name odbc.ini already uses
+printf '[MySQL]\nDescription=MariaDB ODBC\nDriver=/usr/lib/x86_64-linux-gnu/odbc/libmaodbc.so\n' | sudo tee /etc/odbcinst.ini
+# /etc/odbc.ini: point at the real socket
+sudo sed -i 's|^Socket=/var/lib/mysql/mysql.sock|Socket=/run/mysqld/mysqld.sock|' /etc/odbc.ini
+sudo asterisk -rx 'module reload res_odbc.so'
+sudo asterisk -rx 'module reload cdr_adaptive_odbc.so'
+sudo asterisk -rx 'module reload cel_odbc.so'
+```
+
+Check: `odbc show all` shows 1 active connection, and a test call adds rows to `asteriskcdrdb.cdr`. Calls before the fix stay only in the CSV and are not backfilled.
+
+**B. Read-only MySQL user** (decision 1). The password comes from the password manager.
+
+```sql
+CREATE USER 'frappe_cdr'@'<frappe-ip>' IDENTIFIED BY '<password>';
+GRANT SELECT ON asteriskcdrdb.cdr TO 'frappe_cdr'@'<frappe-ip>';
+```
+
+Plus `bind-address = 0.0.0.0` in `/etc/mysql/mariadb.conf.d/50-server.cnf`, a MariaDB restart, and TLS for MariaDB, because the CDR holds customers' phone numbers and would otherwise cross the internet in clear text.
+
+**C. Firewall rule**, saved to `/etc/iptables/rules.v4`:
+
+```sh
+sudo iptables -I INPUT -p tcp -s <frappe-ip> --dport 3306 -j ACCEPT
+sudo netfilter-persistent save
+```
+
+**D. Apache recordings folder**, added inside the `*:443` vhost in `000-default.conf`:
+
+```apache
+Alias /frappe-recordings /var/spool/asterisk/monitor
+<Directory /var/spool/asterisk/monitor>
+    Options -Indexes
+    AuthType Basic
+    AuthName "Recordings"
+    AuthUserFile /etc/apache2/frappe-recordings.htpasswd
+    <RequireAll>
+        Require valid-user
+        Require ip <frappe-ip>
+    </RequireAll>
+</Directory>
+```
+
+With `sudo htpasswd -c /etc/apache2/frappe-recordings.htpasswd frappe` and `sudo apache2ctl configtest && sudo systemctl reload apache2`. Port 443 is already open, so D needs no firewall change.
+
 ## Tests
 
 - Unit: grouping, direction, status map, matching window, run twice, permissions on recordings.
@@ -86,3 +157,4 @@ None.
 - 2026-11-28: Updated with your answers (Calls tab doctypes, Away follows DND both ways, recordings as private files, playable by users on the call and FreePBX Manager).
 - 2026-11-28: Recordings are streamed from FreePBX on every play, not copied into Frappe. CRM plays them through an override of its `get_recording_url`.
 - 2026-11-28: Recordings fetched over HTTPS from the PBX's Apache, file path kept in `recording_url`, CDR read through a read-only MySQL user, withheld and feature-code calls handled.
+- 2026-11-29: Phase 0 checked on the PBX over SSH (findings above). The CDR table is empty because Asterisk's ODBC driver is missing, so change A is needed before Phase 1. Decisions 4 and 6 need the corrections noted in the findings. Changes A to D are drafted and wait for approval, and the Frappe server's fixed IP is needed for B, C and D.
