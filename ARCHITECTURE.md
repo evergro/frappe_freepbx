@@ -134,8 +134,12 @@ freepbx/
 │   │   └── transfer-a-call.md
 │   ├── images/
 │   │   └── guides/
+│   │       ├── calls-tab-crm-call-dark.webp
+│   │       ├── calls-tab-crm-call-light.webp
 │   │       ├── calls-tab-dark.webp
 │   │       ├── calls-tab-light.webp
+│   │       ├── crm-lead-call-dark.webp
+│   │       ├── crm-lead-call-light.webp
 │   │       ├── customer-call-icon-dark.webp
 │   │       ├── customer-call-icon-light.webp
 │   │       ├── phone-panel-dark.webp
@@ -242,7 +246,8 @@ freepbx/
 │   ├── install.py
 │   ├── modules.txt
 │   ├── overrides.py
-│   └── patches.txt
+│   ├── patches.txt
+│   └── shot_tmp.py
 ├── scripts/
 │   └── generate_tree.py
 ├── specs/
