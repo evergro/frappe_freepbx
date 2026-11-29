@@ -35,7 +35,7 @@ The next run starts within 5 minutes. The first run reads every call in the CDR.
 
 Each call is linked to the Customer, Supplier, Lead or Contact with the same number, the same way a browser call is. A call found only in the CDR has an **ID** like `cdr-1795938154.185-305`: the FreePBX call id, then the extension. Reading the same call twice changes nothing.
 
-A call made or taken in the browser already has a record (**ID** `fpbx-…`). The sync finds it by the same extension, direction and number, started within 60 seconds of the CDR row, and fills in only its **Status**, **Duration** and **End Time**. The browser's record keeps its notes, outcome and links, so the call shows once. When two calls to the same number start within a minute, each CDR row goes to the closest browser call.
+A call made or taken in the browser already has a record (**ID** `fpbx-…`), and so does a call logged by the old CRM fork. The sync finds it by the same extension, direction and number, started within 60 seconds of the CDR row, and fills in only its **Status**, **Duration** and **End Time**. The browser's record keeps its notes, outcome and links, so the call shows once. When two calls to the same number start within a minute, each CDR row goes to the closest browser call.
 
 ## 4. When it does not work
 
@@ -46,7 +46,7 @@ A call made or taken in the browser already has a record (**ID** `fpbx-…`). Th
 | `Access denied for user 'frappe_cdr'` | Wrong password, or the Frappe server's address is not one the PBX allows (`127.0.0.1` through the tunnel, `10.0.0.187` in production) |
 | Call times are 2 hours off | **PBX Time Zone** does not match the PBX. Check with `timedatectl` on the PBX |
 
-> **Note:** Calls before 2026-11-29 are not in the PBX's CDR database, because FreePBX could not write to it until then. They exist only in the PBX's CSV log and are not imported.
+> **Note:** Until 2026-11-29 FreePBX could not write its CDR database, so older calls were only in its CSV log. They were loaded into the database once with `scripts/pbx/backfill_cdr_from_csv.py` (run on the PBX as root, dry run first), and their recordings are linked. To read them again in Frappe, clear **Last Sync**: the next run reads every call.
 
 ## 5. Related pages
 

@@ -266,3 +266,25 @@ class TestBrowserCallMerge(FrappeTestCase):
 		)
 		durations = {frappe.db.get_value(self.doctype, name, "duration") for name in (first, second)}
 		self.assertEqual(durations, {11, 22})
+
+	def test_call_copied_from_the_crm_fork_is_matched_on_its_start_time(self):
+		"""Copied on a later day, so `creation` is far from the call. Its id is a plain hash."""
+		started = datetime(2026, 11, 3, 10, 58, 49)
+		call = frappe.get_doc(
+			{
+				"doctype": self.doctype,
+				"id": frappe.generate_hash(length=12),
+				"type": "Outgoing",
+				"status": "Completed",
+				"medium": "9351",
+				"from": "9351",
+				"to": CUSTOMER,
+				"start_time": started,
+				**({"employee_user_id": BROWSER_USER} if self.doctype == "Call Log" else {}),
+			}
+		).insert(ignore_permissions=True)
+		linkedid = frappe.generate_hash(length=10)
+		pbx_start = CallHistorySync.convert(started, ZoneInfo(get_system_timezone()), ZoneInfo("UTC"))
+		self.sync([self.desk_row(linkedid, 0, calldate=pbx_start + timedelta(seconds=5), billsec=33)])
+		self.assertEqual(frappe.db.get_value(self.doctype, call.name, "duration"), 33)
+		self.assertEqual(self.count_cdr_calls(linkedid), 0)

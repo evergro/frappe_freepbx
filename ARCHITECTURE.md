@@ -277,6 +277,8 @@ freepbx/
 │   ├── overrides.py
 │   └── patches.txt
 ├── scripts/
+│   ├── pbx/
+│   │   └── backfill_cdr_from_csv.py
 │   └── generate_tree.py
 ├── specs/
 │   ├── 001-standalone-app-and-freepbx-telephony.md
