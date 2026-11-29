@@ -20,7 +20,7 @@ A call never passes through the Frappe server. The browser talks to FreePBX dire
 3. The user clicks **Call**. The browser asks Frappe to create a call log, then sends the call to FreePBX.
 4. As the call rings, is answered and ends, the browser tells Frappe the new status. Frappe takes the times from its own clock and never moves a call back to an earlier status.
 
-**Today** the call log is a **CRM Call Log** and the UI is in our CRM fork. **Planned:** an ERPNext **Call Log** kept in step with **CRM Call Log** (spec 007), and a scheduled job that also logs calls made on desk phones (spec 009).
+The call log is an ERPNext **Call Log**, or a **CRM Call Log** on a site without ERPNext. With both apps installed, every **Call Log** is copied to a **CRM Call Log** with the same id, so the call shows on the CRM Lead or Deal with that number too (spec 007). **Planned:** a scheduled job that also logs calls made on desk phones (spec 009).
 
 ## What happens in CRM today
 
