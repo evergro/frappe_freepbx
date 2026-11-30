@@ -1,7 +1,7 @@
 # Transfer
 
 Date: 2026-11-28
-Status: **Done** (2026-11-29). Merged before the hand checks with the PBX, which the user will run later (listed in Progress).
+Status: **Done** (2026-11-29). A blind transfer of a real outside call was checked against the PBX on 2026-11-30. The attended transfer by hand is still open (listed in Progress).
 
 ## Problem
 
@@ -83,3 +83,4 @@ None. Answered on 2026-11-28: Ring groups are typed into **FreePBX Settings**, n
 - 2026-11-29: One panel at a time (decision 12). Checked in the browser: transfer, then task, then keypad each closed the one before.
 - Still to check by hand, with the PBX: (1) Phase 0's command and your ring group numbers in **FreePBX Settings** > **Transfer Targets**; (2) call 305 from a desk phone, answer in the browser, blind transfer to 302: 302 rings and talks to the caller, and the card shows the after-call screen; (3) the same call, attended to 302, speak to 302, **Complete transfer**; then again with **Back to caller**. Or run `yarn e2e` with `FREEPBX_E2E_TRANSFER_TARGET` for the blind one.
 - 2026-11-29: Merged at the user's request before a real transfer was tested: there was no second phone to test with. The hand checks above are still open.
+- 2026-11-30: Blind transfer checked against the PBX by `tests/e2e/transfer.spec.js` (spec 011's e2e run): an outside call to the owner's line, answered, then blind-transferred from the browser on 302 to 303, which answered. It passed twice (18:33 and 18:35 UTC, PBX CDR shows the 303 leg each time), and the Call Log notes say **Transferred to Test desk (test).** Still open by hand: Phase 0's ring group numbers in **Transfer Targets**, and the attended transfer with **Complete transfer** and **Back to caller**.

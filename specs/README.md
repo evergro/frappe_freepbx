@@ -18,7 +18,7 @@ The goal of every spec is the one in `AGENTS.md`: staff call and answer anyone f
 | 008 | [CRM softphone without a fork](008-crm-softphone-without-fork.md) | `/crm` with our softphone and phone panel | 007 | Done |
 | 009 | [FreePBX CDR sync and recordings](009-cdr-sync-and-recordings.md) | Recording player in the **Calls** tab | 003, PBX access | Built, hand checks of real outside calls open |
 | 010 | [Classify unknown numbers](010-classify-unknown-numbers.md) | **Classify this number** dialog | 009 | Done |
-| 011 | [Retire the CRM fork](011-retire-crm-fork.md) | none | 008 | Draft |
+| 011 | [Retire the CRM fork](011-retire-crm-fork.md) | none | 008 | Done on dev |
 
 [`data-model.md`](data-model.md) lists every doctype, custom field and setting the specs create. Read it before you build anything that stores data.
 
