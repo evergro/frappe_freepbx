@@ -44,8 +44,35 @@ async function callFrom(page, target) {
 	);
 }
 
+// Registers the caller extension and answers the first call that reaches it. Resolves once it is registered.
+async function answerAtFarEnd(page) {
+	const env = {
+		wss: process.env.FREEPBX_E2E_WSS,
+		domain: process.env.FREEPBX_E2E_DOMAIN,
+		extension: process.env.FREEPBX_E2E_CALLER_EXTENSION,
+		password: process.env.FREEPBX_E2E_CALLER_PASSWORD,
+	};
+	await page.evaluate(async (env) => {
+		const { Registerer, UserAgent } = window.SIP;
+		const userAgent = new UserAgent({
+			uri: UserAgent.makeURI(`sip:${env.extension}@${env.domain}`),
+			authorizationUsername: env.extension,
+			authorizationPassword: env.password,
+			transportOptions: { server: env.wss },
+			delegate: {
+				onInvite: (invitation) => {
+					window.farCall = invitation;
+					invitation.accept();
+				},
+			},
+		});
+		await userAgent.start();
+		await new Registerer(userAgent).register();
+	}, env);
+}
+
 async function hangUpFarEnd(page) {
 	await page.evaluate(() => window.farCall?.state === "Established" ? window.farCall.bye() : window.farCall?.cancel());
 }
 
-module.exports = { callFrom, hangUpFarEnd, openFarEnd };
+module.exports = { answerAtFarEnd, callFrom, hangUpFarEnd, openFarEnd };

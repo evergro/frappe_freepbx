@@ -12,6 +12,15 @@ function needsPbx(test) {
 	test.skip(!process.env.FREEPBX_E2E_WSS, "Set FREEPBX_E2E_WSS to run tests that make real calls");
 }
 
+// The one outside number a test may dial: the owner's business line, which he answers. Tests never dial any other outside number.
+function getOutsideNumber() {
+	return process.env.FREEPBX_E2E_OUTSIDE_NUMBER;
+}
+
+function needsOutsideNumber(test) {
+	test.skip(!getOutsideNumber(), "Set FREEPBX_E2E_OUTSIDE_NUMBER to a number that is safe to call");
+}
+
 async function logIn(page) {
 	const response = await page.request.post("/api/method/login", { data: { usr: user, pwd: password } });
 	expect(response.ok()).toBeTruthy();
@@ -22,7 +31,26 @@ function runAsAdministrator(method, kwargs) {
 	const bench = process.env.FREEPBX_E2E_BENCH || `${process.env.HOME}/frappe-bench`;
 	const site = process.env.FREEPBX_E2E_SITE || "evergro.local";
 	const args = ["--site", site, "execute", `freepbx.tests.e2e_cleanup.${method}`, "--kwargs", JSON.stringify(kwargs)];
-	execFileSync("bench", args, { cwd: bench, stdio: "pipe" });
+	return execFileSync("bench", args, { cwd: bench, stdio: "pipe" }).toString();
+}
+
+// A Customer or Supplier ending in "(test)" whose primary mobile is `number`, the outside number by default. Returns its name.
+function makeParty(doctype, number = getOutsideNumber()) {
+	// bench execute prints the return value as the last line of JSON
+	const lines = runAsAdministrator("make_party", { doctype, number }).trim().split("\n");
+	return JSON.parse(lines.pop());
+}
+
+function deleteParty(doctype, name) {
+	if (name) runAsAdministrator("delete_party", { doctype, name });
+}
+
+function addTransferTarget(label, number) {
+	runAsAdministrator("add_transfer_target", { label, number });
+}
+
+function removeTransferTarget(label) {
+	runAsAdministrator("remove_transfer_target", { label });
 }
 
 function deleteCalls(names) {
@@ -34,4 +62,16 @@ function deleteClassification(key) {
 	if (key) runAsAdministrator("delete_classification", { key });
 }
 
-module.exports = { deleteCalls, deleteClassification, logIn, needsLogin, needsPbx };
+module.exports = {
+	addTransferTarget,
+	deleteCalls,
+	deleteClassification,
+	deleteParty,
+	getOutsideNumber,
+	logIn,
+	makeParty,
+	needsLogin,
+	needsOutsideNumber,
+	needsPbx,
+	removeTransferTarget,
+};

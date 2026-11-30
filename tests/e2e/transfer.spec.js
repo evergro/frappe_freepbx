@@ -1,29 +1,35 @@
-// The far end calls the logged-in user, who blind-transfers it to FREEPBX_E2E_TRANSFER_TARGET,
-// a ring group label or colleague name from the Transfer list. See README.md.
+// The user calls the outside number (FREEPBX_E2E_OUTSIDE_NUMBER, answered by a person), blind-transfers the call to the
+// caller extension, and the caller extension answers it. The test adds a ring group row for that extension to FreePBX
+// Settings and removes it after. See README.md.
 const { expect, test } = require("@playwright/test");
-const { callFrom, hangUpFarEnd, openFarEnd } = require("./far_end");
-const { logIn, needsLogin, needsPbx } = require("./helpers");
+const { answerAtFarEnd, hangUpFarEnd, openFarEnd } = require("./far_end");
+const { addTransferTarget, getOutsideNumber, logIn, needsLogin, needsOutsideNumber, needsPbx, removeTransferTarget } = require("./helpers");
 
-const extension = process.env.FREEPBX_E2E_EXTENSION;
-const target = process.env.FREEPBX_E2E_TRANSFER_TARGET;
+const TARGET_LABEL = "Test desk (test)";
 
-test("blind transfer passes the caller on and ends our call", async ({ page, context }) => {
-	needsLogin(test);
-	needsPbx(test);
-	test.skip(!extension || !process.env.FREEPBX_E2E_CALLER_EXTENSION || !target, "Set the extensions and the transfer target");
-	await logIn(page);
-	await page.goto("/app");
-	await expect.poll(() => page.evaluate(() => window.freepbx?.softphone?.state.registered)).toBe(true);
+test.describe("transfer", () => {
+	test.afterEach(() => removeTransferTarget(TARGET_LABEL));
 
-	const farEnd = await openFarEnd(context);
-	await callFrom(farEnd, extension);
-	const card = page.getByRole("region", { name: "Softphone" });
-	await card.getByRole("button", { name: "Accept" }).click();
-	await card.getByRole("button", { name: "Transfer" }).click();
-	await card.getByRole("button", { name: target }).click();
+	test("blind transfer passes the call on and ends our call", async ({ page, context }) => {
+		needsLogin(test);
+		needsPbx(test);
+		needsOutsideNumber(test);
+		test.skip(!process.env.FREEPBX_E2E_CALLER_EXTENSION, "Set the caller extension");
+		addTransferTarget(TARGET_LABEL, process.env.FREEPBX_E2E_CALLER_EXTENSION);
+		await logIn(page);
+		await page.goto("/app");
+		await expect.poll(() => page.evaluate(() => window.freepbx?.softphone?.state.registered)).toBe(true);
 
-	await expect(card).toContainText("Call ended ·", { timeout: 15000 });
-	await expect(card.getByRole("textbox", { name: "Notes" })).toHaveValue(`Transferred to ${target}.`);
-	expect(await farEnd.evaluate(() => window.farCall.state)).toBe("Established");
-	await hangUpFarEnd(farEnd);
+		const farEnd = await openFarEnd(context);
+		await answerAtFarEnd(farEnd);
+		await page.evaluate((number) => window.freepbx.softphone.call(number), getOutsideNumber());
+		const card = page.getByRole("region", { name: "Softphone" });
+		await card.getByRole("button", { name: "Transfer" }).click({ timeout: 60000 });
+		await card.getByRole("button", { name: TARGET_LABEL }).click();
+
+		await expect(card).toContainText("Call ended ·", { timeout: 15000 });
+		await expect(card.getByRole("textbox", { name: "Notes" })).toHaveValue(`Transferred to ${TARGET_LABEL}.`);
+		await expect.poll(() => farEnd.evaluate(() => window.farCall?.state), { timeout: 15000 }).toBe("Established");
+		await hangUpFarEnd(farEnd);
+	});
 });

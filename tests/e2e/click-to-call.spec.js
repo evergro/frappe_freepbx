@@ -1,18 +1,21 @@
-// The user must have an enabled FreePBX Telephony Agent. FREEPBX_E2E_CUSTOMER names a Customer
-// whose primary contact has a mobile number that is safe to ring.
+// The user must have an enabled FreePBX Telephony Agent. The tests make a Customer "(test)" whose mobile is
+// FREEPBX_E2E_OUTSIDE_NUMBER, and delete it and its calls after.
 const { expect, test } = require("@playwright/test");
-const { logIn, needsLogin, needsPbx } = require("./helpers");
-
-const customer = process.env.FREEPBX_E2E_CUSTOMER;
+const { deleteParty, logIn, makeParty, needsLogin, needsOutsideNumber, needsPbx } = require("./helpers");
 
 test.describe("click to call a customer", () => {
+	let customer;
+
 	test.beforeEach(async ({ page }) => {
 		needsLogin(test);
-		test.skip(!customer, "Set FREEPBX_E2E_CUSTOMER");
+		needsOutsideNumber(test);
+		customer = makeParty("Customer");
 		await logIn(page);
 		await page.goto(`/app/customer/${encodeURIComponent(customer)}`);
 		await page.getByRole("tab", { name: "Address & Contact" }).click();
 	});
+
+	test.afterEach(() => deleteParty("Customer", customer));
 
 	test("shows a call icon next to the mobile number", async ({ page }) => {
 		await expect(page.locator('[data-fieldname="mobile_no"] .phone-btn')).toBeVisible();
@@ -26,6 +29,9 @@ test.describe("click to call a customer", () => {
 
 		const card = page.getByRole("region", { name: "Softphone" });
 		await expect(card).toContainText(`Customer: ${customer}`);
+		// The person who owns the number answers, and the call runs a few seconds so the PBX records it.
+		await expect(card.getByRole("button", { name: "Transfer" })).toBeEnabled({ timeout: 60000 });
+		await page.waitForTimeout(6000);
 		await card.getByRole("button", { name: "Hang up" }).click();
 	});
 });
