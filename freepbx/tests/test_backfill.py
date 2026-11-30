@@ -48,3 +48,11 @@ class TestBackfill(FrappeTestCase):
 		self.assertEqual(
 			frappe.db.get_value("Call Log", names[0], ["summary", "modified"]), ("Edited in Desk", modified)
 		)
+
+	def test_a_link_to_a_deleted_contact_does_not_stop_the_backfill(self):
+		name = self.make_old_crm_calls(1)[0]
+		crm_call = frappe.get_doc("CRM Call Log", name)
+		crm_call.append("links", {"link_doctype": "Contact", "link_name": "Deleted Contact (test)"})
+		crm_call.db_update_all()
+		run_patch()
+		self.assertTrue(frappe.db.exists("Call Log", name))
