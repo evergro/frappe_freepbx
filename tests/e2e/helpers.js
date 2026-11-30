@@ -53,6 +53,11 @@ function removeTransferTarget(label) {
 	runAsAdministrator("remove_transfer_target", { label });
 }
 
+// The Call Log the softphone made for its latest call, so the test can delete that one and no other
+function getCallName(page) {
+	return page.evaluate(() => window.freepbx.softphone.callName);
+}
+
 function deleteCalls(names) {
 	if (names.length) runAsAdministrator("delete_calls", { names });
 }
@@ -67,6 +72,7 @@ module.exports = {
 	deleteCalls,
 	deleteClassification,
 	deleteParty,
+	getCallName,
 	getOutsideNumber,
 	logIn,
 	makeParty,

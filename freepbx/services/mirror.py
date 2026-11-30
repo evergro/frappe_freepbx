@@ -51,7 +51,7 @@ def add_link(doc, doctype: str, name: str):
 def copy_contact_links(source, target):
 	"""Contact is shared by ERPNext and CRM, so the same record links on both sides."""
 	for link in source.links:
-		if link.link_doctype == "Contact":
+		if link.link_doctype == "Contact" and frappe.db.exists("Contact", link.link_name):
 			add_link(target, "Contact", link.link_name)
 
 

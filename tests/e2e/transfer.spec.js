@@ -3,12 +3,18 @@
 // Settings and removes it after. See README.md.
 const { expect, test } = require("@playwright/test");
 const { answerAtFarEnd, hangUpFarEnd, openFarEnd } = require("./far_end");
-const { addTransferTarget, getOutsideNumber, logIn, needsLogin, needsOutsideNumber, needsPbx, removeTransferTarget } = require("./helpers");
+const { addTransferTarget, deleteCalls, getCallName, getOutsideNumber, logIn, needsLogin, needsOutsideNumber, needsPbx, removeTransferTarget } = require("./helpers");
 
 const TARGET_LABEL = "Test desk (test)";
 
 test.describe("transfer", () => {
-	test.afterEach(() => removeTransferTarget(TARGET_LABEL));
+	let callNames = [];
+
+	test.afterEach(() => {
+		deleteCalls(callNames);
+		callNames = [];
+		removeTransferTarget(TARGET_LABEL);
+	});
 
 	test("blind transfer passes the call on and ends our call", async ({ page, context }) => {
 		needsLogin(test);
@@ -24,6 +30,7 @@ test.describe("transfer", () => {
 		await answerAtFarEnd(farEnd);
 		await page.evaluate((number) => window.freepbx.softphone.call(number), getOutsideNumber());
 		const card = page.getByRole("region", { name: "Softphone" });
+		callNames.push(await getCallName(page));
 		await card.getByRole("button", { name: "Transfer" }).click({ timeout: 60000 });
 		await card.getByRole("button", { name: TARGET_LABEL }).click();
 
