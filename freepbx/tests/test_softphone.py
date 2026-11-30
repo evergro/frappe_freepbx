@@ -35,8 +35,3 @@ class TestGetSipConfig(FrappeTestCase):
 		frappe.db.set_value("FreePBX Telephony Agent", "caller@freepbx.test", "enabled", 0)
 		frappe.set_user("caller@freepbx.test")
 		self.assertEqual(get_sip_config(), {"configured": False})
-
-	def test_old_path_still_works(self):
-		from freepbx import api
-
-		self.assertIs(api.get_sip_config, get_sip_config)

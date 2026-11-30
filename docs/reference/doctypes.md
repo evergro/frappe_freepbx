@@ -86,7 +86,7 @@ Users with **System Manager** or **FreePBX Manager** see and change every agent.
 
 ## CRM Telephony Agent
 
-This app no longer adds fields to **CRM Telephony Agent**. A patch copied each extension and password to **FreePBX Telephony Agent**, then removed the custom fields and the old stored passwords. Our CRM fork still defines **FreePBX Extension** and **FreePBX Extension Password** on this doctype itself, so they still show in CRM's telephony settings until spec 011. Nothing reads them: set extensions on **FreePBX Telephony Agent**.
+This app no longer adds fields to **CRM Telephony Agent**. A patch copied each extension and password to **FreePBX Telephony Agent**, then removed the custom fields and the old stored passwords. Set extensions on **FreePBX Telephony Agent**.
 
 ## Calls tab (custom fields)
 

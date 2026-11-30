@@ -5,6 +5,7 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_to_date, now_datetime
 
 from freepbx.api import call_log as api
+from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import get_session_agent
 from freepbx.freepbx.doctype.freepbx_telephony_agent.test_freepbx_telephony_agent import make_agent, make_user
 from freepbx.services import call_log
 from freepbx.services.apps import is_crm_installed, is_erpnext_installed
@@ -12,6 +13,13 @@ from freepbx.services.apps import is_crm_installed, is_erpnext_installed
 CALLER = "call-owner@freepbx.test"
 STRANGER = "call-stranger@freepbx.test"
 MANAGER = "call-manager@freepbx.test"
+
+
+def make_crm_call_log(number="302"):
+	"""A CRM Call Log for the session user, the way CRM's own lead and deal pages get one."""
+	call = call_log.start_call(get_session_agent(), number, "Outgoing", doctype="CRM Call Log")
+	call.insert(ignore_permissions=True)
+	return call
 
 
 class TestCallLog(FrappeTestCase):
@@ -100,17 +108,11 @@ class TestCallLog(FrappeTestCase):
 		result = api.start_call("0825550999", "Outgoing")
 		self.assertEqual((result["contact"], result["party"]), (None, None))
 
-	def test_fork_path_writes_crm_call_log(self):
-		if not is_crm_installed():
-			self.skipTest("CRM is not installed")
-		frappe.set_user(CALLER)
-		name = api.create_call_log("302", "Outgoing")
-		call = frappe.get_doc("CRM Call Log", name)
-		self.assertEqual((call.status, call.caller, call.telephony_medium), ("Initiated", CALLER, "FreePBX"))
-		self.assertEqual(api.update_call_log(name, "Ringing")["status"], "Ringing")
-		frappe.set_user(STRANGER)
-		with self.assertRaises(frappe.PermissionError):
-			api.update_call_log(name, "Completed")
+	def test_the_old_fork_paths_are_gone(self):
+		for method in ("get_sip_config", "create_call_log", "update_call_log"):
+			with self.assertRaises(AttributeError):
+				frappe.get_attr(f"freepbx.api.{method}")
+		self.assertFalse(hasattr(api, "create_call_log") or hasattr(api, "update_call_log"))
 
 
 class TestWrapUp(FrappeTestCase):
@@ -167,7 +169,7 @@ class TestWrapUp(FrappeTestCase):
 		if not is_crm_installed():
 			self.skipTest("CRM is not installed")
 		frappe.set_user(CALLER)
-		call = frappe.get_doc("CRM Call Log", api.create_call_log("302", "Outgoing"))
+		call = make_crm_call_log()
 		call_log.save_wrap_up(call, "Call back on Monday")
 		call_log.save_wrap_up(call, "Call back on Tuesday")
 		self.assertEqual(

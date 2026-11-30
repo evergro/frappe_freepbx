@@ -11,37 +11,37 @@ How to get the app running on your own bench with Frappe v15, and make a test ca
 
 ## 2. Install the apps
 
-Today the softphone UI lives in our CRM fork, so CRM comes from the fork's `freepbx` branch.
+CRM comes from upstream `frappe/crm`, with no fork and no change to its files. The app installs without CRM too.
 
 ```bash
 # ~/frappe-bench
-bench get-app https://github.com/evergro/crm --branch freepbx
+bench get-app https://github.com/frappe/crm --branch main
 bench get-app https://github.com/evergro/frappe_freepbx
 bench --site evergro.local install-app crm
 bench --site evergro.local install-app freepbx
 bench --site evergro.local migrate
-bench build --app crm
+bench build --app crm --app freepbx
 ```
 
 If the CRM build fails with `Could not load ../../frappe/ui/src`, update Frappe v15 (`cd apps/frappe && git pull`) and build again.
 
-> **Note:** **Planned (specs 001 and 011):** the app installs without CRM, and CRM comes from upstream `frappe/crm` with no fork.
+If your bench still has the old fork (`apps/crm` on branch `freepbx` of `evergro/crm`), switch it as spec 011 did on `evergro.local`: back up the site, `git remote add frappe https://github.com/frappe/crm.git`, `git fetch frappe`, `git checkout -b upstream-main frappe/main`, then `yarn install`, `bench build --app crm` and `bench --site <site> migrate`. Switch back with `git checkout freepbx`.
 
 ## 3. Configure and call
 
 1. Follow [Set up an extension](../guides/set-up-an-extension.md) for your own user.
-2. Open `/crm` and check the console shows **Ready to make and receive calls!**.
+2. Open `/crm` or Desk and check the phone icon shows the green **Available** dot.
 3. Call another extension, for example `302`. It rings, and a **CRM Call Log** with medium **FreePBX** appears when you hang up.
 
-## 4. Test against upstream CRM
+## 4. Test on a CRM-only site
 
-`evergro.local` runs our CRM fork, whose own phone hides problems in our `/crm` page. Spec 008 is tested on a second v15 bench with upstream CRM and no ERPNext, which also covers a CRM-only site. It has its own ports (web 8002), so both benches run at once.
+`evergro.local` has ERPNext and CRM. To check a site with CRM and no ERPNext, use a second v15 bench with its own ports (web 8002), so both benches run at once.
 
 ```bash
 # ~
 bench init frappe-bench-crm --frappe-branch version-15
 cd frappe-bench-crm
-bench get-app --branch main crm https://github.com/evergro/crm
+bench get-app --branch main crm https://github.com/frappe/crm
 bench new-site crm.localhost --install-app crm
 ```
 
@@ -79,7 +79,7 @@ Start it with `systemctl --user enable --now pbx-tunnel` and `loginctl enable-li
 | Lint | `ruff check . && ruff format --check .` |
 | Backend tests | `bench --site evergro.local run-tests --app freepbx` |
 | File tree in `ARCHITECTURE.md` | `python3 scripts/generate_tree.py --check` |
-| `/crm` end to end | `FREEPBX_E2E_URL=http://crm.localhost:8002 yarn e2e tests/e2e/crm-softphone.spec.js`, with the variables in `tests/e2e/README.md` |
+| `/crm` end to end | `yarn e2e tests/e2e/crm-softphone.spec.js`, with the variables in `tests/e2e/README.md`. Add `FREEPBX_E2E_URL=http://crm.localhost:8002` for the CRM-only bench. Run it after every CRM upgrade |
 
 ## 7. When it does not work
 

@@ -6,6 +6,7 @@ from frappe.tests.utils import FrappeTestCase
 from freepbx.api import call_log as api
 from freepbx.freepbx.doctype.freepbx_telephony_agent.test_freepbx_telephony_agent import make_agent
 from freepbx.services.apps import is_crm_installed, is_erpnext_installed
+from freepbx.tests.test_call_log import make_crm_call_log
 
 USER = "task-owner@freepbx.test"
 STRANGER = "task-stranger@freepbx.test"
@@ -77,13 +78,11 @@ class TestAddTask(FrappeTestCase):
 
 		frappe.set_user(USER)
 		with self.assertRaises(frappe.PermissionError):
-			tasks.add_task(
-				frappe.get_doc("CRM Call Log", api.create_call_log("303", "Outgoing")), USER, "No rights"
-			)
+			tasks.add_task(make_crm_call_log("303"), USER, "No rights")
 		frappe.set_user("Administrator")
 		frappe.get_doc("User", USER).add_roles("Sales User")
 		frappe.set_user(USER)
-		call = frappe.get_doc("CRM Call Log", api.create_call_log("302", "Outgoing"))
+		call = make_crm_call_log()
 		task = tasks.add_task(call, USER, "Call back", "2026-12-02")
 		crm_task = frappe.get_doc("CRM Task", task["name"])
 		self.assertEqual((crm_task.assigned_to, crm_task.status), (USER, "Todo"))

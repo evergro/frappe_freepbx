@@ -34,8 +34,6 @@ CRM's `/crm` page runs the same phone as Desk, without any change to CRM's files
 | Phone panel | `crm/phone_panel.js` puts the Desk phone panel (`PhonePanel.vue`) right after CRM's `#app-header`, and puts it back when CRM draws its layout again. The page passes how to open a recent call (CRM's **Call Logs** page) and how to show its date. The confirm before a call is CRM's own `$dialog` |
 | Calls | Incoming calls ring in `/crm`, and the card, call record, notes and tasks work as in Desk. One phone serves all Desk and CRM tabs. On a site without ERPNext, `start_call` points the **CRM Call Log** at the CRM Lead or Deal with the number, found with CRM's own `get_contact_by_phone_number` |
 
-Until spec 011, `evergro.local` still runs our CRM fork. Its own phone (`FreePBXCallUI.vue`) stands down when ours is on the page, so the extension is never registered twice.
-
 > **Note:** Browsers allow the microphone only on HTTPS or on `localhost`. On another plain HTTP address the browser never asks for the microphone, and calls fail.
 
 ## Related pages
