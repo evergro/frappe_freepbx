@@ -2,7 +2,7 @@
 // out-<number>-302-20261129-074234-1795938154.185.wav. The test adds a Call Log for the
 // logged-in user that points at it, plays it on a Supplier "(test)" Calls tab, and deletes both after. The call is to FREEPBX_E2E_OUTSIDE_NUMBER.
 const { expect, test } = require("@playwright/test");
-const { deleteCalls, deleteParty, getOutsideNumber, logIn, makeParty, needsLogin, needsOutsideNumber } = require("./helpers");
+const { deleteCalls, deleteParty, getOutsideNumber, logIn, makeParty, needsLogin } = require("./helpers");
 
 // A made up number that nobody dials, so the Calls tab shows the number of the call and not this Supplier's name.
 const SUPPLIER_NUMBER = "0115550199";
@@ -20,7 +20,6 @@ test.describe("Recording on the Calls tab", () => {
 
 	test.beforeEach(async ({ page }) => {
 		needsLogin(test);
-		needsOutsideNumber(test);
 		test.skip(!recordingFile, "Set FREEPBX_E2E_RECORDING_FILE");
 		supplier = makeParty("Supplier", SUPPLIER_NUMBER);
 		await logIn(page);

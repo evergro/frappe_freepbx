@@ -9,7 +9,6 @@ test.describe("click to call a customer", () => {
 
 	test.beforeEach(async ({ page }) => {
 		needsLogin(test);
-		needsOutsideNumber(test);
 		customer = makeParty("Customer");
 		await logIn(page);
 		await page.goto(`/app/customer/${encodeURIComponent(customer)}`);
@@ -27,6 +26,7 @@ test.describe("click to call a customer", () => {
 	});
 
 	test("opens the softphone with the customer's name", async ({ page }) => {
+		needsOutsideNumber(test);
 		needsPbx(test);
 		await expect.poll(() => page.evaluate(() => window.freepbx?.softphone?.state.registered)).toBe(true);
 		await page.locator('[data-fieldname="mobile_no"] .phone-btn').click();

@@ -13,12 +13,15 @@ function needsPbx(test) {
 }
 
 // The one outside number a test may dial: the owner's business line, which he answers. Tests never dial any other outside number.
+// Tests that only show data use a made up number. Only tests that call `needsOutsideNumber` may dial.
+const MADE_UP_OUTSIDE_NUMBER = "0115550123";
+
 function getOutsideNumber() {
-	return process.env.FREEPBX_E2E_OUTSIDE_NUMBER;
+	return process.env.FREEPBX_E2E_OUTSIDE_NUMBER || MADE_UP_OUTSIDE_NUMBER;
 }
 
 function needsOutsideNumber(test) {
-	test.skip(!getOutsideNumber(), "Set FREEPBX_E2E_OUTSIDE_NUMBER to a number that is safe to call");
+	test.skip(!process.env.FREEPBX_E2E_OUTSIDE_NUMBER, "Set FREEPBX_E2E_OUTSIDE_NUMBER to a number that is safe to call");
 }
 
 async function logIn(page) {

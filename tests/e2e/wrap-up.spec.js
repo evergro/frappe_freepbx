@@ -61,7 +61,8 @@ test("the task due date uses Desk's date picker", async ({ page }) => {
 	await card.getByLabel("Due date").click();
 	const calendar = page.locator(".datepicker.active");
 	await expect(calendar).toBeVisible();
+	// The picker opens on Desk's today (the system time zone, which can be a day ahead of the browser's), and every month has a 15th.
+	const shown = await page.evaluate(() => frappe.datetime.str_to_user(moment(frappe.datetime.get_today()).date(15).format("YYYY-MM-DD")));
 	await calendar.locator(".datepicker--cell-day:not(.-other-month-)", { hasText: /^15$/ }).click();
-	const shown = await page.evaluate(() => frappe.datetime.str_to_user(moment().date(15).format("YYYY-MM-DD")));
 	await expect(card.getByLabel("Due date")).toHaveValue(shown);
 });

@@ -46,7 +46,6 @@ test.describe("Calls tab on a Supplier", () => {
 
 	test.beforeEach(async ({ page }) => {
 		needsLogin(test);
-		needsOutsideNumber(test);
 		supplier = makeParty("Supplier", SUPPLIER_NUMBER);
 		await logIn(page);
 		await page.goto("/app");
@@ -92,6 +91,7 @@ test.describe("Calls tab on a Supplier", () => {
 	});
 
 	test("Call back opens the softphone", async ({ page }) => {
+		needsOutsideNumber(test);
 		needsPbx(test);
 		await expect.poll(() => page.evaluate(() => window.freepbx?.softphone?.state.registered)).toBe(true);
 		await getMissedRow(page).getByRole("button", { name: "Call back" }).click();
