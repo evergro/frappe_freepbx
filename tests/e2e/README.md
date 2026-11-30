@@ -11,7 +11,7 @@ Playwright tests against a running site. Each test skips itself when the setting
 | `FREEPBX_E2E_WSS` | tests that make real calls | The PBX WebSocket, for example `wss://pbx.landscapers.evergro.co.za:8089/ws`. Set it only when the user's extension can register with the PBX |
 | `FREEPBX_E2E_DOMAIN` | incoming call | The PBX domain |
 | `FREEPBX_E2E_EXTENSION` | incoming call | The logged-in user's extension, which the far end calls |
-| `FREEPBX_E2E_CALLER_EXTENSION`, `FREEPBX_E2E_CALLER_PASSWORD` | incoming call | A second WebRTC extension that plays the caller. Its caller ID name shows as `Sales: <extension>` |
+| `FREEPBX_E2E_CALLER_EXTENSION`, `FREEPBX_E2E_CALLER_PASSWORD` | incoming call | A second WebRTC extension that plays the caller. The card shows the caller ID name the PBX holds for it, or `Sales: <extension>` when the PBX keeps the SIP name |
 | `FREEPBX_E2E_TRANSFER_TARGET` | transfer | A ring group label or colleague name exactly as the **Transfer** list shows it, safe to ring |
 | `FREEPBX_E2E_RECORDING_FILE` | recording | A recording file name on the PBX, for example `out-0715550187-305-20261129-074234-1795938154.185.wav`. Needs `FREEPBX_E2E_SUPPLIER` and the **Recordings URL** in **FreePBX Settings** reachable from the site. The test adds a Call Log for the user and deletes it after |
 | (none more) | classify | `classify.spec.js` needs only the login. The user needs **Sales User** to make a Lead. It makes no real call, and deletes the Lead, its Contact, the calls and the question after |
@@ -21,6 +21,8 @@ Playwright tests against a running site. Each test skips itself when the setting
 ```sh
 FREEPBX_E2E_USER=... FREEPBX_E2E_PASSWORD=... FREEPBX_E2E_CUSTOMER="..." yarn e2e
 ```
+
+The tests run one at a time (`workers: 1`), because they all register one extension. A cold page takes up to 10 seconds to register, so `expect` waits 20 seconds. Recent Chromium ignores `--unsafely-treat-insecure-origin-as-secure` for `evergro.local`, so set `FREEPBX_E2E_URL=http://localhost:8000`, which Chromium treats as secure and Frappe serves as the only site.
 
 Chromium starts with a fake microphone, so no audio device is needed. It treats the site URL as a secure origin, because the microphone needs one and a dev site is plain http. The far end of an incoming call is a second page running SIP.js straight from `node_modules`.
 

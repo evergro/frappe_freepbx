@@ -6,7 +6,7 @@ How the FreePBX app is built. Each section says what exists **today** and what a
 
 The app puts a WebRTC softphone in the browser of every staff user who has an extension. The browser registers with FreePBX over a secure WebSocket (SIP.js), so audio goes straight between the browser and the PBX. Frappe only hands out each user's SIP details, writes the call record, links it to the right person, and later reconciles it against FreePBX's own call records (CDR).
 
-**Today:** the app needs only Frappe (`required_apps = ["frappe"]`). Each user's extension lives on **FreePBX Telephony Agent**. Calls are still written to **CRM Call Log**, and the softphone itself lives in our CRM fork (`evergro/crm`, branch `freepbx`, about 1,500 lines: `FreePBXCallUI.vue`, `freepbxTones.js`, a settings page and edits to `CallUI.vue`). Nothing works in ERPNext Desk. **Planned:** everything lives in this app and works with ERPNext, CRM or both (specs 001 to 011).
+**Today:** the app needs only Frappe (`required_apps = ["frappe"]`). Each user's extension lives on **FreePBX Telephony Agent**. The softphone lives in this app and works in ERPNext Desk and in upstream Frappe CRM, which runs unchanged (the old fork `evergro/crm`, branch `freepbx`, is retired by spec 011 and kept only as a branch). Calls are written to **Call Log** and mirrored to **CRM Call Log** when CRM is installed.
 
 ## Boundaries
 
@@ -57,7 +57,7 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 | Part | Where | What it does | Status |
 | :--- | :--- | :--- | :--- |
 | Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: `scheduler_events` (the CDR sync every 5 minutes, 009), `page_renderer` for `/crm` (008), CRM override, role fixtures, permission hooks, `app_include_js`, `doctype_js` for Customer and Supplier, `boot_session` (`freepbx/boot.py` sets `freepbx_has_phone`), `on_login` (clears the daily **Available** reset, 006) |
-| API | `freepbx/api/softphone.py` (`get_sip_config`, which also lists the call outcomes and the DND codes, `get_transfer_targets` and `set_availability`), `freepbx/api/call_log.py` (`start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls`, `get_my_recent_calls`; `create_call_log`, `update_call_log` on **CRM Call Log**). `freepbx/api/__init__.py` keeps the old paths for the CRM fork | Today (001). Call logs move to ERPNext **Call Log** in 002. Old paths removed in 011 |
+| API | `freepbx/api/softphone.py` (`get_sip_config`, which also lists the call outcomes and the DND codes, `get_transfer_targets` and `set_availability`), `freepbx/api/call_log.py` (`start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls`, `get_my_recent_calls`). The old fork paths `freepbx.api.get_sip_config`, `create_call_log` and `update_call_log` were removed in 011 | Today |
 | API | `freepbx/api/recording.py` (`get_recording`, 009), `freepbx/api/classification.py` (`disregard_number`, `classify_number`, `find_records`, 010) | Thin whitelisted methods | 009, 010 |
 | Services | `freepbx/services/` | Today: `apps.py` (is ERPNext or CRM installed), `call_log.py` (create, link, check who may change it, advance, notes and outcome), `numbers.py` (last `match_digits` digits), `parties.py` (`find_parties`: number to Contact, Lead, Customer, Supplier), `calls_tab.py` (the tab's custom fields and `get_calls`), `tasks.py` (**Add task**: a ToDo or a CRM Task), `transfer.py` (the transfer targets), `recent_calls.py` (the phone panel's last calls), `availability.py` (**Available** and **Away**, the DND codes, the daily reset), `mirror.py` (keeps **Call Log** and **CRM Call Log** in step both ways with the same id, 007), `recording.py` (recording links and streaming from the PBX, 009), `call_history.py` (call logs can't be deleted or have their facts edited by hand, 009), `cdr/` (the CDR sync: `reader.py` reads MySQL, `legs.py` groups rows into calls, `sync.py` writes them, 009). `classification.py` (ask once per unknown number, disregard, 010), `classify_records.py` (make the Lead, Customer or Supplier and link the number's calls, 010) | Today (001 to 010) |
 | Install | `freepbx/install.py` | Adds the **FreePBX** option to **CRM Call Log** `telephony_medium`, only when CRM is installed. With ERPNext: the **Calls** tab fields, read on **Call Log** for agents, and the four starting **Telephony Call Type** records | Today. The option on **CRM Telephony Agent** `default_medium` was removed in 008 |
@@ -96,7 +96,7 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 
 ### Whitelisted methods
 
-**Today:** `freepbx.api.softphone.get_sip_config`, `get_transfer_targets` and `set_availability`, `freepbx.api.call_log.start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls` and `get_my_recent_calls`, `freepbx.api.call_log.create_call_log` and `update_call_log`, also at their old `freepbx.api.*` paths. `freepbx.api.recording.get_recording` streams a recording from the PBX (009). `freepbx.api.classification.disregard_number`, `classify_number` and `find_records` answer the question about an unknown number (010). `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag, and `freepbx.overrides.get_recording_url` overrides CRM's recording proxy for FreePBX calls (009). **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
+**Today:** `freepbx.api.softphone.get_sip_config`, `get_transfer_targets` and `set_availability`, `freepbx.api.call_log.start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls` and `get_my_recent_calls`. `freepbx.api.recording.get_recording` streams a recording from the PBX (009). `freepbx.api.classification.disregard_number`, `classify_number` and `find_records` answer the question about an unknown number (010). `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag, and `freepbx.overrides.get_recording_url` overrides CRM's recording proxy for FreePBX calls (009). **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
 
 ### Scheduled jobs and doc events
 
@@ -308,6 +308,8 @@ freepbx/
 │   ├── _template.md
 │   ├── data-model.md
 │   └── README.md
+├── test-results/
+│   └── .last-run.json
 ├── tests/
 │   └── e2e/
 │       ├── calls-tab.spec.js

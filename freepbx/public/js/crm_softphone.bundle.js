@@ -9,10 +9,6 @@ import { startPhone } from "./start_phone";
 
 const options = document.currentScript?.dataset || {};
 
-// Until spec 011 retires our CRM fork, its own phone would register the same extension. Its
-// setup stops when this flag is set, and this script runs before CRM's app.
-window.__freepbxActive = true;
-
 waitForCrmApp()
 	.then(start)
 	.catch((error) => console.error("FreePBX: the phone did not start on /crm", error));

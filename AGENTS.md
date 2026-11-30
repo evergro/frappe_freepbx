@@ -10,7 +10,7 @@ Everything in `specs/` serves that goal.
 
 ## What it is
 
-One Frappe app, `freepbx`, that replaces two things: our fork of Frappe CRM (branch `freepbx` on `evergro/crm`) and the planned `erpnext_telephony` app. It must work on a site with ERPNext only, with CRM only, or with both.
+One Frappe app, `freepbx`, that replaces two things: our old fork of Frappe CRM (branch `freepbx` on `evergro/crm`, retired, kept as a branch) and the planned `erpnext_telephony` app. It must work on a site with ERPNext only, with CRM only, or with both.
 
 | Where | Who | What the app adds |
 | :--- | :--- | :--- |
@@ -19,7 +19,7 @@ One Frappe app, `freepbx`, that replaces two things: our fork of Frappe CRM (bra
 | Scheduler | System | Pulls the call records (CDR) from FreePBX, links each call to a user and a person, and asks the user to classify unknown numbers |
 | FreePBX | PBX | Asterisk with WebRTC (PJSIP over WSS). Not changed by this app |
 
-The phone card looks like the CRM fork's popup (`FreePBXCallUI.vue`): dark, draggable, a large avatar, **Accept** and **Reject**, round mute and hang up buttons, and a minimised bar (decided 2026-11-28). The mockup at `https://claude.ai/artifact/M17tA4RYM3DUfuubjXTTWr` still sets the other screens and states (transfer, after the call, phone panel, Calls tab). Its WhatsApp tab belongs to `frappe_whatsapp`, not to this app.
+The phone card looks like the old CRM fork's popup: dark, draggable, a large avatar, **Accept** and **Reject**, round mute and hang up buttons, and a minimised bar (decided 2026-11-28). The mockup at `https://claude.ai/artifact/M17tA4RYM3DUfuubjXTTWr` still sets the other screens and states (transfer, after the call, phone panel, Calls tab). Its WhatsApp tab belongs to `frappe_whatsapp`, not to this app.
 
 ## Where things are
 
@@ -57,7 +57,7 @@ The phone card looks like the CRM fork's popup (`FreePBXCallUI.vue`): dark, drag
 ## Related apps
 
 - `erpnext`: owns **Call Log**, **Telephony Call Type**, **Lead**, **Customer**, **Supplier** and the call timeline. Optional.
-- `crm`: owns **CRM Call Log**, **CRM Lead**, **CRM Deal** and the `/crm` page. Optional. Today it runs our fork, spec 011 moves it back to upstream.
+- `crm`: owns **CRM Call Log**, **CRM Lead**, **CRM Deal** and the `/crm` page. Optional. Runs upstream `frappe/crm` with no local changes (spec 011).
 - `telephony` (`frappe/telephony`, Twilio and Exotel): not used. **FreePBX Telephony Agent** copies the shape of its **TP Telephony Agent**, nothing more.
 - `frappe_whatsapp`: WhatsApp chats. Its tab sits next to our **Calls** tab, but this app does not build it.
 - `evergro_core` (planned): brand tokens. Until it exists the softphone uses Frappe's own CSS variables.

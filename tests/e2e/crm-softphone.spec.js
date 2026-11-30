@@ -2,7 +2,7 @@
 // again after every CRM upgrade. The incoming call uses the same far end as incoming-call.spec.js.
 const { expect, test } = require("@playwright/test");
 const { callFrom, openFarEnd } = require("./far_end");
-const { logIn, needsLogin, needsPbx } = require("./helpers");
+const { deleteCalls, logIn, needsLogin, needsPbx } = require("./helpers");
 
 const extension = process.env.FREEPBX_E2E_EXTENSION;
 const crmNumber = process.env.FREEPBX_E2E_CRM_NUMBER;
@@ -48,6 +48,7 @@ test.describe("softphone on /crm", () => {
 		try {
 			await page.goto(`/crm/leads/${lead.name}`);
 			await expect.poll(() => page.evaluate(() => window.freepbx?.softphone?.state.registered)).toBe(true);
+			await closeGettingStarted(page);
 			page.on("dialog", (dialog) => {
 				throw new Error(`The browser's own dialog opened: ${dialog.message()}`);
 			});
@@ -58,8 +59,12 @@ test.describe("softphone on /crm", () => {
 			await callButton.click();
 			await confirmInCrm(page, crmNumber);
 			const card = page.getByRole("region", { name: "Softphone" });
-			await expect(card.locator(".freepbx-phone__name")).toHaveText(lead.lead_name);
-			await expect(card).toContainText(`CRM Lead: ${lead.name}`);
+			if (isMatchable(crmNumber)) {
+				await expect(card.locator(".freepbx-phone__name")).toHaveText(lead.lead_name);
+				await expect(card).toContainText(`CRM Lead: ${lead.name}`);
+			} else {
+				await expect(card).toContainText(crmNumber);
+			}
 			await card.getByRole("button", { name: /Hang up|Cancel/ }).first().click();
 			// The phone saves the final status after the hang up; clean up only once it has.
 			await expect.poll(() => getLastCallStatus(page)).toMatch(/Canceled|Completed|Busy|No Answer|Failed/);
@@ -84,6 +89,18 @@ test.describe("softphone on /crm", () => {
 	});
 });
 
+// A feature code such as *43 is too short to match a lead, so the card shows it as dialled.
+function isMatchable(number) {
+	return number.replace(/\D/g, "").length >= 9;
+}
+
+// Upstream CRM shows a "Getting started" panel over the lead's buttons until it is closed.
+async function closeGettingStarted(page) {
+	const close = page.getByRole("button", { name: "Close", exact: true });
+	// It opens a moment after the page loads, and not at all once the user closed it.
+	await close.waitFor({ timeout: 5000 }).then(() => close.click(), () => {});
+}
+
 // CRM's own dialog asks first when Confirm Before Calling is on (spec 008 decision 8).
 async function confirmInCrm(page, number) {
 	const asks = await page.evaluate(() => document.querySelector("script[data-confirm-before-calling]")?.dataset.confirmBeforeCalling === "1");
@@ -92,13 +109,13 @@ async function confirmInCrm(page, number) {
 	await dialog.getByRole("button", { name: "Call", exact: true }).click();
 }
 
+// Staff can't delete call logs, so the call goes through the Administrator helper.
 async function deleteLastCall(page) {
-	await page.evaluate(async () => {
+	const call = await page.evaluate(async () => {
 		const response = await fetch("/api/method/freepbx.api.call_log.get_my_recent_calls?limit=1");
-		const [call] = (await response.json()).message;
-		const deleted = await fetch(`/api/resource/${call.doctype}/${call.name}`, { method: "DELETE", headers: { "X-Frappe-CSRF-Token": window.csrf_token } });
-		if (!deleted.ok) throw new Error(`Could not delete the test call ${call.name}: ${deleted.status}`);
+		return (await response.json()).message[0];
 	});
+	deleteCalls([call.name]);
 }
 
 // From inside /crm, so the request carries CRM's CSRF token.
@@ -116,15 +133,13 @@ async function insertLead(page, number) {
 
 // The call log points at the lead, so it goes first or Frappe refuses to delete the lead.
 async function deleteLead(page, name) {
-	await page.evaluate(async (lead) => {
-		const headers = { "X-Frappe-CSRF-Token": window.csrf_token };
+	const calls = await page.evaluate(async (lead) => {
 		const filters = JSON.stringify([["reference_docname", "=", lead]]);
-		const { data } = await (await fetch(`/api/resource/CRM Call Log?filters=${encodeURIComponent(filters)}`)).json();
-		for (const { name } of data) {
-			const response = await fetch(`/api/resource/CRM Call Log/${name}`, { method: "DELETE", headers });
-			if (!response.ok) throw new Error(`Could not delete the test call ${name}: ${response.status}`);
-		}
-		const response = await fetch(`/api/resource/CRM Lead/${lead}`, { method: "DELETE", headers });
+		return (await (await fetch(`/api/resource/CRM Call Log?filters=${encodeURIComponent(filters)}`)).json()).data;
+	}, name);
+	deleteCalls(calls.map((call) => call.name));
+	await page.evaluate(async (lead) => {
+		const response = await fetch(`/api/resource/CRM Lead/${lead}`, { method: "DELETE", headers: { "X-Frappe-CSRF-Token": window.csrf_token } });
 		if (!response.ok) throw new Error(`Could not delete the test lead ${lead}: ${response.status}`);
 	}, name);
 }

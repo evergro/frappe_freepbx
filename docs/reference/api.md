@@ -7,7 +7,7 @@ The whitelisted methods the app has today. All need a logged-in user, and all wo
 
 `freepbx.api.softphone.get_sip_config()`
 
-Returns the SIP details of the logged-in user's own **FreePBX Telephony Agent**. POST. The old path `freepbx.api.get_sip_config` still works for the CRM fork until spec 011.
+Returns the SIP details of the logged-in user's own **FreePBX Telephony Agent**. POST.
 
 | Argument | Type | Notes |
 | :--- | :--- | :--- |
@@ -142,32 +142,6 @@ The calls for the **Calls** tab: every **Call Log** linked to the record, plus t
 | `limit`, `start` | int | Paging. `limit` is at most 100 |
 
 Response: a list of `{name, type, status, duration, start_time, from, to, employee_user_id, user_name, type_of_call, recording_url}`. `recording_url` is empty unless the user was on the call or is a **FreePBX Manager**.
-
-### create_call_log
-
-`freepbx.api.call_log.create_call_log(number, direction)`, also at the old path `freepbx.api.create_call_log`
-
-Used by the CRM fork until spec 011. Always creates a **CRM Call Log** and links it to the matching Contact, CRM Lead or CRM Deal. POST. Fails with **No FreePBX extension is set for your user.** when the user has no enabled agent.
-
-| Argument | Type | Notes |
-| :--- | :--- | :--- |
-| `number` | string | The other person's number. Cleaned to digits and `+*#()-. `, at most 20 characters |
-| `direction` | `"Incoming"` or `"Outgoing"` | Anything else fails with **Invalid call direction** |
-
-Response: the call log name.
-
-### update_call_log
-
-`freepbx.api.call_log.update_call_log(call_id, status)`, also at the old path `freepbx.api.update_call_log`
-
-Used by the CRM fork until spec 011. Same rules as `update_call`, for a **CRM Call Log**. Only the caller, the receiver or a **FreePBX Manager** may update it.
-
-| Argument | Type | Notes |
-| :--- | :--- | :--- |
-| `call_id` | string | The name returned by `create_call_log` |
-| `status` | string | `Initiated`, `Queued`, `Ringing`, `In Progress`, `Completed`, `Failed`, `Busy`, `No Answer`, `Canceled` |
-
-Response: `{"name": ..., "status": ...}` with the status the call has after the update.
 
 ### is_call_integration_enabled (override)
 

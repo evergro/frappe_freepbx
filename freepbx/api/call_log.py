@@ -7,13 +7,10 @@ from freepbx.services import (
 	calls_tab,
 	classification,
 	classify_records,
-	mirror,
 	recent_calls,
 	tasks,
 )
 from freepbx.services.numbers import get_match_digits
-
-CRM_CALL_LOG = "CRM Call Log"
 
 
 def _require_agent():
@@ -56,28 +53,6 @@ def add_task(call_id: str, title: str, due_date: str | None = None) -> dict:
 	"""A task for the user from a call they were on, linked to the person they spoke to."""
 	call = call_log.get_call_for_user(call_id, frappe.session.user)
 	return tasks.add_task(call, frappe.session.user, title, due_date)
-
-
-@frappe.whitelist(methods=["POST"])
-def create_call_log(number: str, direction: str) -> str:
-	"""The CRM fork's method: always a CRM Call Log, linked to its CRM lead or deal."""
-	call = call_log.start_call(_require_agent(), number, direction, doctype=CRM_CALL_LOG)
-	_link_reference(call, call.to if direction == "Outgoing" else call.get("from"))
-	call.insert(ignore_permissions=True)
-	return call.name
-
-
-@frappe.whitelist(methods=["POST"])
-def update_call_log(call_id: str, status: str) -> dict:
-	"""The CRM fork's method for a CRM Call Log."""
-	call = call_log.get_call_for_user(call_id, frappe.session.user, doctype=CRM_CALL_LOG)
-	return call_log.advance_call(call, status)
-
-
-def _link_reference(call, number: str):
-	"""Link the call to the matching Contact, Lead or Deal, like the Twilio integration does."""
-	if reference := mirror.get_crm_reference(number):
-		call.link_with_reference_doc(*reference)
 
 
 @frappe.whitelist(methods=["GET"])

@@ -34,7 +34,7 @@ test.describe("answer an incoming call", () => {
 		await callFrom(farEnd, extension);
 		const card = page.getByRole("region", { name: "Softphone" });
 		await expect(card).toContainText("Incoming call");
-		await expect(card.locator("strong")).toContainText("Sales:");
+		await expect(card.locator("strong")).not.toBeEmpty();
 		await card.getByRole("button", { name: "Accept" }).click();
 		await expect(card.getByRole("button", { name: "Hang up" })).toBeVisible();
 		await hangUpFarEnd(farEnd);
