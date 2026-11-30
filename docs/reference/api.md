@@ -91,7 +91,7 @@ Moves a call forward: **Ringing**, **In Progress**, then a final status. A statu
 | `call_id` | string | The name returned by `start_call` |
 | `status` | string | `Queued`, `Ringing`, `In Progress`, `Completed`, `Failed`, `Busy`, `No Answer`, `Canceled` |
 
-Response: `{"name": ..., "status": ...}` with the status the call has after the update.
+Response: `{"name": ..., "status": ...}` with the status the call has after the update. Once the call has a final status, it also has `classification`: the match key of a **FreePBX Call Classification** the user should answer now, because the number matched nobody (spec 010), or `null`, and `classify_as`: what it can become (`Lead`, `Customer`, `Supplier`, or only `Lead` without ERPNext).
 
 ### save_wrap_up
 
@@ -174,6 +174,41 @@ Response: `{"name": ..., "status": ...}` with the status the call has after the 
 `crm.integrations.api.is_call_integration_enabled()`, answered by `freepbx.overrides.is_call_integration_enabled`.
 
 Returns CRM's own answer plus `integrations.freepbx`, true when **FreePBX Settings** > **Enabled** is ticked and the session user has an enabled **FreePBX Telephony Agent**. CRM shows its **Make a Call** buttons when any integration is true, so a user without an extension never gets a button that would fall through to Twilio.
+
+### disregard_number
+
+`freepbx.api.classification.disregard_number(classification_name)`
+
+Marks an unknown number **Disregarded**, so it is never asked about again, and closes its **ToDo**. POST. Only the user asked and a **FreePBX Manager**; anyone else gets `PermissionError`. Fails when the number is not **Open**.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `classification_name` | string | The **FreePBX Call Classification**, named by the match key, for example `715550163` |
+
+Response: `{name, status}`.
+
+### classify_number
+
+`freepbx.api.classification.classify_number(classification_name, classify_as, name="", existing="")`
+
+Makes a **Lead**, **Customer** or **Supplier** for an unknown number, or adds the number to an existing Customer or Supplier, then links every call from the number to it and closes the **ToDo**. POST. Only the user asked and a **FreePBX Manager**. The record is made with the user's own permissions, so a user who can't create a Supplier in Desk gets `PermissionError` here too. Without ERPNext only `Lead` is allowed, and it makes a **CRM Lead**.
+
+| Argument | Type | Notes |
+| :--- | :--- | :--- |
+| `classification_name` | string | The match key, for example `715550167` |
+| `classify_as` | string | `Lead`, `Customer` or `Supplier` |
+| `name` | string | The new record's name. Required unless `existing` is given |
+| `existing` | string | A Customer or Supplier to add the number to |
+
+Response: `{doctype, name, title, calls}`, where `calls` is how many calls were linked.
+
+### find_records
+
+`freepbx.api.classification.find_records(doctype, text)`
+
+Up to 6 Customers or Suppliers the user can read whose name contains `text`, for **Add to …** on the phone. GET.
+
+Response: a list of `{name, title}`.
 
 ### get_recording
 

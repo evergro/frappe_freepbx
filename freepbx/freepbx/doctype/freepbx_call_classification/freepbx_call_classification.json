@@ -1,0 +1,150 @@
+{
+ "actions": [],
+ "autoname": "field:number",
+ "creation": "2026-11-29 22:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "display_number",
+  "number",
+  "column_break_number",
+  "user",
+  "status",
+  "section_result",
+  "classified_as",
+  "column_break_result",
+  "reference_doctype",
+  "reference_name"
+ ],
+ "fields": [
+  {
+   "fieldname": "display_number",
+   "fieldtype": "Data",
+   "label": "Number",
+   "in_list_view": 1,
+   "read_only": 1,
+   "description": "The number as FreePBX gave it on the first call."
+  },
+  {
+   "fieldname": "number",
+   "fieldtype": "Data",
+   "label": "Match Key",
+   "unique": 1,
+   "reqd": 1,
+   "read_only": 1,
+   "description": "The last Match Digits digits, so every way of writing the number is one classification."
+  },
+  {
+   "fieldname": "column_break_number",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "Asked",
+   "options": "User",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "description": "The user on the first call, or the Fallback User in FreePBX Settings."
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nClassified\nDisregarded",
+   "default": "Open",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_result",
+   "fieldtype": "Section Break",
+   "label": "Result",
+   "depends_on": "eval:doc.status==='Classified'"
+  },
+  {
+   "fieldname": "classified_as",
+   "fieldtype": "Select",
+   "label": "Classified As",
+   "options": "\nLead\nCustomer\nSupplier",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_result",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Link",
+   "label": "Record Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Record",
+   "options": "reference_doctype",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-29 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FreePBX",
+ "name": "FreePBX Call Classification",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "FreePBX Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "All"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "title": "Open",
+   "color": "Orange"
+  },
+  {
+   "title": "Classified",
+   "color": "Green"
+  },
+  {
+   "title": "Disregarded",
+   "color": "Gray"
+  }
+ ],
+ "title_field": "display_number",
+ "show_title_field_in_link": 1,
+ "track_changes": 1
+}

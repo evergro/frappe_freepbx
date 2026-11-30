@@ -71,8 +71,10 @@ fixtures = [
 
 permission_query_conditions = {
 	"FreePBX Telephony Agent": "freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent.get_permission_query_conditions",
+	"FreePBX Call Classification": "freepbx.freepbx.doctype.freepbx_call_classification.freepbx_call_classification.get_permission_query_conditions",
 }
 
 has_permission = {
 	"FreePBX Telephony Agent": "freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent.has_permission",
+	"FreePBX Call Classification": "freepbx.freepbx.doctype.freepbx_call_classification.freepbx_call_classification.has_permission",
 }

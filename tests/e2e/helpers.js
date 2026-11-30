@@ -18,12 +18,20 @@ async function logIn(page) {
 }
 
 // Staff can't delete call logs (spec 009), so fake calls a test made are deleted as Administrator
-function deleteCalls(names) {
-	if (!names.length) return;
+function runAsAdministrator(method, kwargs) {
 	const bench = process.env.FREEPBX_E2E_BENCH || `${process.env.HOME}/frappe-bench`;
 	const site = process.env.FREEPBX_E2E_SITE || "evergro.local";
-	const args = ["--site", site, "execute", "freepbx.tests.e2e_cleanup.delete_calls", "--kwargs", JSON.stringify({ names })];
+	const args = ["--site", site, "execute", `freepbx.tests.e2e_cleanup.${method}`, "--kwargs", JSON.stringify(kwargs)];
 	execFileSync("bench", args, { cwd: bench, stdio: "pipe" });
 }
 
-module.exports = { deleteCalls, logIn, needsLogin, needsPbx };
+function deleteCalls(names) {
+	if (names.length) runAsAdministrator("delete_calls", { names });
+}
+
+// A number a test classified, with the record it made and every call from the number
+function deleteClassification(key) {
+	if (key) runAsAdministrator("delete_classification", { key });
+}
+
+module.exports = { deleteCalls, deleteClassification, logIn, needsLogin, needsPbx };

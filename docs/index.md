@@ -17,6 +17,7 @@ The FreePBX app lets Evergro staff call and answer customers, suppliers and lead
 | Check your phone is connected, dial any number, see your last calls | [Use the phone panel](guides/phone-panel.md) |
 | Pass a caller on to a colleague or ring group | [Transfer a call](guides/transfer-a-call.md) |
 | Save the outcome of a call | [After a call](guides/after-a-call.md) |
+| Say who an unknown caller was | [Classify an unknown number](guides/classify-a-number.md) |
 | See every call with a person | [Calls tab](guides/calls-tab.md) |
 | Log desk phone calls from FreePBX | [Sync call history](guides/call-history.md) |
 | Run it on your computer | [Run it locally](development/run-locally.md) |

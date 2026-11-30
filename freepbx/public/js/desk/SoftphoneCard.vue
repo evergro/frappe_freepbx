@@ -166,6 +166,48 @@
 		</p>
 
 		<div v-if="connected || wrapping" class="freepbx-phone__wrap-up">
+			<div v-if="wrapping && state.classification" class="freepbx-phone__classify" role="group" :aria-label="__('Classify this number')">
+				<p class="freepbx-phone__classify-title">{{ __("Classify this number") }}</p>
+				<p class="freepbx-phone__classify-hint">{{ __("{0} is not on any record yet.", [state.number]) }}</p>
+				<form v-if="classify.as" class="freepbx-phone__task" @submit.prevent="makeRecord">
+					<input
+						v-model="classify.name"
+						class="freepbx-phone__field"
+						:placeholder="classify.as === 'Lead' ? __('Their name') : __('{0} name', [__(classify.as)])"
+						:aria-label="__('{0} name', [__(classify.as)])"
+						required
+						@input="findRecords"
+					/>
+					<button
+						v-for="record in classify.matches"
+						:key="record.name"
+						type="button"
+						class="freepbx-phone__text-button freepbx-phone__secondary"
+						:disabled="classifying"
+						@click="addToRecord(record)"
+					>
+						{{ __("Add to {0}", [record.title]) }}
+					</button>
+					<div class="freepbx-phone__row">
+						<button type="button" class="freepbx-phone__text-button freepbx-phone__secondary" @click="classify.as = ''">{{ __("Back") }}</button>
+						<button type="submit" class="freepbx-phone__text-button freepbx-phone__primary" :disabled="classifying">
+							{{ __("Make {0}", [__(classify.as)]) }}
+						</button>
+					</div>
+				</form>
+				<div v-else class="freepbx-phone__choices">
+					<button
+						v-for="choice in state.classifyAs"
+						:key="choice"
+						class="freepbx-phone__text-button freepbx-phone__secondary"
+						:disabled="classifying"
+						@click="startClassify(choice)"
+					>
+						{{ __(choice) }}
+					</button>
+					<button class="freepbx-phone__text-button freepbx-phone__secondary" :disabled="classifying" @click="disregard">{{ __("Disregard") }}</button>
+				</div>
+			</div>
 			<select v-if="wrapping && phone.callTypes.length" v-model="state.outcome" class="freepbx-phone__field" :aria-label="__('Call outcome')">
 				<option value="">{{ __("Outcome") }}</option>
 				<option v-for="callType in phone.callTypes" :key="callType" :value="callType">{{ __(callType) }}</option>
@@ -264,6 +306,60 @@ async function saveTask() {
 		if (error instanceof Error) props.notify(error.message, "red");
 	} finally {
 		task.saving = false;
+	}
+}
+
+// Spec 010: a number that matched nobody becomes a Lead, Customer or Supplier, or is disregarded.
+const classifying = ref(false);
+const classify = reactive({ as: "", name: "", matches: [] });
+let findTimer = null;
+
+function startClassify(choice) {
+	Object.assign(classify, { as: choice, name: "", matches: [] });
+}
+
+// A Customer or Supplier may already exist: typing its name offers to add the number to it.
+function findRecords() {
+	clearTimeout(findTimer);
+	if (classify.as === "Lead" || classify.name.trim().length < 2) return (classify.matches = []);
+	const doctype = classify.as;
+	findTimer = setTimeout(async () => {
+		const matches = await props.phone.api.findRecords(doctype, classify.name.trim()).catch(() => []);
+		if (classify.as === doctype) classify.matches = matches;
+	}, 300);
+}
+
+function makeRecord() {
+	return runClassify(() => props.phone.classifyNumber(classify.as, { name: classify.name.trim() }));
+}
+
+function addToRecord(record) {
+	return runClassify(() => props.phone.classifyNumber(classify.as, { existing: record.name }));
+}
+
+async function runClassify(action) {
+	classifying.value = true;
+	try {
+		const result = await action();
+		props.notify(__("{0} {1} now has this number and its calls", [__(result.doctype), result.title]), "green");
+		Object.assign(classify, { as: "", name: "", matches: [] });
+	} catch (error) {
+		if (error instanceof Error) props.notify(error.message, "red");
+	} finally {
+		classifying.value = false;
+	}
+}
+
+async function disregard() {
+	classifying.value = true;
+	try {
+		const number = props.state.number;
+		await props.phone.disregardNumber();
+		props.notify(__("{0} will not be asked about again.", [number]), "green");
+	} catch (error) {
+		if (error instanceof Error) props.notify(error.message, "red");
+	} finally {
+		classifying.value = false;
 	}
 }
 
@@ -700,6 +796,32 @@ function startDrag(event) {
 .freepbx-phone__field::placeholder,
 .freepbx-phone__date :deep(.form-control::placeholder) {
 	color: var(--gray-500);
+}
+.freepbx-phone__classify {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 10px;
+	border: 1px solid var(--gray-700);
+	border-radius: var(--border-radius-md);
+}
+.freepbx-phone__classify p {
+	margin: 0;
+}
+.freepbx-phone__classify-title {
+	color: var(--gray-100);
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+.freepbx-phone__classify-hint {
+	color: var(--gray-400);
+	font-size: var(--text-xs);
+	overflow-wrap: anywhere;
+}
+.freepbx-phone__choices {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 6px;
 }
 .freepbx-phone__task {
 	display: flex;

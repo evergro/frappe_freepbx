@@ -58,8 +58,8 @@ The softphone core has no Desk or CRM code in it, so one place fixes a call bug 
 | :--- | :--- | :--- | :--- |
 | Hooks | `freepbx/hooks.py` | Includes, doc events, scheduler, page override | Today: `scheduler_events` (the CDR sync every 5 minutes, 009), `page_renderer` for `/crm` (008), CRM override, role fixtures, permission hooks, `app_include_js`, `doctype_js` for Customer and Supplier, `boot_session` (`freepbx/boot.py` sets `freepbx_has_phone`), `on_login` (clears the daily **Available** reset, 006) |
 | API | `freepbx/api/softphone.py` (`get_sip_config`, which also lists the call outcomes and the DND codes, `get_transfer_targets` and `set_availability`), `freepbx/api/call_log.py` (`start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls`, `get_my_recent_calls`; `create_call_log`, `update_call_log` on **CRM Call Log**). `freepbx/api/__init__.py` keeps the old paths for the CRM fork | Today (001). Call logs move to ERPNext **Call Log** in 002. Old paths removed in 011 |
-| API | `freepbx/api/recording.py` (`get_recording`, 009). Planned: `classify.py` | Thin whitelisted methods | 009. Planned 010 |
-| Services | `freepbx/services/` | Today: `apps.py` (is ERPNext or CRM installed), `call_log.py` (create, link, check who may change it, advance, notes and outcome), `numbers.py` (last `match_digits` digits), `parties.py` (`find_parties`: number to Contact, Lead, Customer, Supplier), `calls_tab.py` (the tab's custom fields and `get_calls`), `tasks.py` (**Add task**: a ToDo or a CRM Task), `transfer.py` (the transfer targets), `recent_calls.py` (the phone panel's last calls), `availability.py` (**Available** and **Away**, the DND codes, the daily reset), `mirror.py` (keeps **Call Log** and **CRM Call Log** in step both ways with the same id, 007), `recording.py` (recording links and streaming from the PBX, 009), `call_history.py` (call logs can't be deleted or have their facts edited by hand, 009), `cdr/` (the CDR sync: `reader.py` reads MySQL, `legs.py` groups rows into calls, `sync.py` writes them, 009). Planned: `classify.py` | Today (001, 002), planned 002 to 010 |
+| API | `freepbx/api/recording.py` (`get_recording`, 009), `freepbx/api/classification.py` (`disregard_number`, `classify_number`, `find_records`, 010) | Thin whitelisted methods | 009, 010 |
+| Services | `freepbx/services/` | Today: `apps.py` (is ERPNext or CRM installed), `call_log.py` (create, link, check who may change it, advance, notes and outcome), `numbers.py` (last `match_digits` digits), `parties.py` (`find_parties`: number to Contact, Lead, Customer, Supplier), `calls_tab.py` (the tab's custom fields and `get_calls`), `tasks.py` (**Add task**: a ToDo or a CRM Task), `transfer.py` (the transfer targets), `recent_calls.py` (the phone panel's last calls), `availability.py` (**Available** and **Away**, the DND codes, the daily reset), `mirror.py` (keeps **Call Log** and **CRM Call Log** in step both ways with the same id, 007), `recording.py` (recording links and streaming from the PBX, 009), `call_history.py` (call logs can't be deleted or have their facts edited by hand, 009), `cdr/` (the CDR sync: `reader.py` reads MySQL, `legs.py` groups rows into calls, `sync.py` writes them, 009). `classification.py` (ask once per unknown number, disregard, 010), `classify_records.py` (make the Lead, Customer or Supplier and link the number's calls, 010) | Today (001 to 010) |
 | Install | `freepbx/install.py` | Adds the **FreePBX** option to **CRM Call Log** `telephony_medium`, only when CRM is installed. With ERPNext: the **Calls** tab fields, read on **Call Log** for agents, and the four starting **Telephony Call Type** records | Today. The option on **CRM Telephony Agent** `default_medium` was removed in 008 |
 | CRM page | `freepbx/crm_page.py` | A `page_renderer` for the endpoint `crm` (CRM's route rule maps every `/crm/...` to it). Renders CRM's page with CRM's own `TemplatePage` and adds our script before `</body>`. Not a `www/crm.py`, which would clash with CRM's | Today (008) |
 
@@ -96,7 +96,7 @@ Fields and reasons are in [`specs/data-model.md`](specs/data-model.md).
 
 ### Whitelisted methods
 
-**Today:** `freepbx.api.softphone.get_sip_config`, `get_transfer_targets` and `set_availability`, `freepbx.api.call_log.start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls` and `get_my_recent_calls`, `freepbx.api.call_log.create_call_log` and `update_call_log`, also at their old `freepbx.api.*` paths. `freepbx.api.recording.get_recording` streams a recording from the PBX (009). `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag, and `freepbx.overrides.get_recording_url` overrides CRM's recording proxy for FreePBX calls (009). **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
+**Today:** `freepbx.api.softphone.get_sip_config`, `get_transfer_targets` and `set_availability`, `freepbx.api.call_log.start_call`, `update_call`, `save_wrap_up`, `add_task`, `get_calls` and `get_my_recent_calls`, `freepbx.api.call_log.create_call_log` and `update_call_log`, also at their old `freepbx.api.*` paths. `freepbx.api.recording.get_recording` streams a recording from the PBX (009). `freepbx.api.classification.disregard_number`, `classify_number` and `find_records` answer the question about an unknown number (010). `freepbx.overrides.is_call_integration_enabled` overrides CRM's method to add a `freepbx` flag, and `freepbx.overrides.get_recording_url` overrides CRM's recording proxy for FreePBX calls (009). **Planned:** listed in [`docs/reference/api.md`](docs/reference/api.md) as each spec adds them.
 
 ### Scheduled jobs and doc events
 
@@ -126,6 +126,7 @@ freepbx/
 │   │   ├── after-a-call.md
 │   │   ├── call-history.md
 │   │   ├── calls-tab.md
+│   │   ├── classify-a-number.md
 │   │   ├── during-a-call.md
 │   │   ├── make-a-call-in-crm.md
 │   │   ├── make-a-call.md
@@ -141,6 +142,8 @@ freepbx/
 │   │       ├── calls-tab-light.webp
 │   │       ├── calls-tab-listen-dark.webp
 │   │       ├── calls-tab-listen-light.webp
+│   │       ├── classification-dialog-dark.webp
+│   │       ├── classification-dialog-light.webp
 │   │       ├── crm-call-button-dark.webp
 │   │       ├── crm-call-button-light.webp
 │   │       ├── crm-call-confirm-dark.webp
@@ -163,6 +166,8 @@ freepbx/
 │   │       ├── softphone-after-call-light.webp
 │   │       ├── softphone-attended-transfer-dark.webp
 │   │       ├── softphone-attended-transfer-light.webp
+│   │       ├── softphone-classify-dark.webp
+│   │       ├── softphone-classify-light.webp
 │   │       ├── softphone-incoming-dark.webp
 │   │       ├── softphone-incoming-light.webp
 │   │       ├── softphone-matched-customer-dark.webp
@@ -188,6 +193,7 @@ freepbx/
 │   ├── api/
 │   │   ├── __init__.py
 │   │   ├── call_log.py
+│   │   ├── classification.py
 │   │   ├── recording.py
 │   │   └── softphone.py
 │   ├── config/
@@ -196,6 +202,7 @@ freepbx/
 │   │   └── role.json
 │   ├── freepbx/
 │   │   ├── doctype/
+│   │   │   ├── freepbx_call_classification/
 │   │   │   ├── freepbx_settings/
 │   │   │   ├── freepbx_telephony_agent/
 │   │   │   ├── freepbx_transfer_target/
@@ -237,6 +244,8 @@ freepbx/
 │   │   ├── call_history.py
 │   │   ├── call_log.py
 │   │   ├── calls_tab.py
+│   │   ├── classification.py
+│   │   ├── classify_records.py
 │   │   ├── mirror.py
 │   │   ├── numbers.py
 │   │   ├── parties.py
@@ -259,6 +268,7 @@ freepbx/
 │   │   ├── test_call_log.py
 │   │   ├── test_calls_tab.py
 │   │   ├── test_cdr_sync.py
+│   │   ├── test_classification.py
 │   │   ├── test_crm_page.py
 │   │   ├── test_mirror.py
 │   │   ├── test_move_agents.py
@@ -301,6 +311,7 @@ freepbx/
 ├── tests/
 │   └── e2e/
 │       ├── calls-tab.spec.js
+│       ├── classify.spec.js
 │       ├── click-to-call.spec.js
 │       ├── crm-softphone.spec.js
 │       ├── far_end.js
