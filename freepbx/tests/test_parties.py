@@ -1,9 +1,11 @@
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from freepbx.api import call_log as api
 from freepbx.freepbx.doctype.freepbx_telephony_agent.test_freepbx_telephony_agent import make_agent
-from freepbx.services.apps import is_erpnext_installed
+from freepbx.services.apps import is_crm_installed, is_erpnext_installed
 from freepbx.services.numbers import get_match_key
 from freepbx.services.parties import find_parties
 
@@ -77,3 +79,34 @@ class TestFindParties(FrappeTestCase):
 		links = frappe.get_all("Dynamic Link", filters={"parent": result["name"]}, pluck="link_name")
 		self.assertIn(self.customer.name, links)
 		self.assertIn(self.contact.name, links)
+
+
+class TestFindCrmParties(FrappeTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		if not is_crm_installed():
+			raise cls.skipTest(cls, "CRM is not installed")
+		frappe.db.set_single_value("FreePBX Settings", "match_digits", 9)
+		cls.lead = frappe.get_doc(
+			{"doctype": "CRM Lead", "first_name": "Crm Phone Lead", "mobile_no": "+27 82 555 9881"}
+		).insert()
+		organization = frappe.get_doc({"doctype": "CRM Organization", "organization_name": "Crm Phone Org"})
+		organization.insert()
+		cls.deal = frappe.get_doc({"doctype": "CRM Deal", "organization": organization.name}).insert()
+		# CRM fills these from the deal's primary contact when it saves, so set them directly
+		cls.deal.db_set("phone", "082-555-9882")
+
+	def get_found(self, number: str) -> list[tuple]:
+		return [(party["doctype"], party["name"]) for party in find_parties(number)]
+
+	def test_finds_crm_lead_on_mobile_no(self):
+		self.assertIn(("CRM Lead", self.lead.name), self.get_found("0825559881"))
+
+	def test_finds_crm_deal_on_phone(self):
+		self.assertIn(("CRM Deal", self.deal.name), self.get_found("+27825559882"))
+
+	def test_ignores_crm_records_when_crm_is_not_installed(self):
+		with patch("freepbx.services.parties.is_crm_installed", return_value=False):
+			self.assertEqual(self.get_found("0825559881"), [])
+			self.assertEqual(self.get_found("0825559882"), [])

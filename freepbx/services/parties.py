@@ -3,7 +3,7 @@ from frappe.query_builder.functions import IfNull
 from pypika import CustomFunction
 from pypika.terms import Criterion
 
-from freepbx.services.apps import is_erpnext_installed
+from freepbx.services.apps import is_crm_installed, is_erpnext_installed
 from freepbx.services.numbers import get_match_digits, get_match_key
 
 # (doctype, title field, phone fields). Only doctypes that exist on the site are searched.
@@ -12,12 +12,16 @@ PHONE_FIELDS = (
 	("Supplier", "supplier_name", ("mobile_no",)),
 	("Lead", "lead_name", ("mobile_no", "phone", "whatsapp_no")),
 )
-PARTY_ORDER = ("Customer", "Supplier", "Lead", "Contact")
+CRM_PHONE_FIELDS = (
+	("CRM Lead", "lead_name", ("mobile_no", "phone")),
+	("CRM Deal", "lead_name", ("mobile_no", "phone")),
+)
+PARTY_ORDER = ("Customer", "Supplier", "Lead", "CRM Lead", "CRM Deal", "Contact")
 RegexpReplace = CustomFunction("REGEXP_REPLACE", ["value", "pattern", "replacement"])
 
 
 def find_parties(number: str) -> list[dict]:
-	"""Contacts, Leads, Customers and Suppliers whose number ends with the same digits."""
+	"""Contacts, Leads (ERPNext and CRM), CRM Deals, Customers and Suppliers whose number ends with the same digits."""
 	digits = get_match_digits()
 	key = get_match_key(number, digits)
 	if len(key) < digits:
@@ -27,6 +31,9 @@ def find_parties(number: str) -> list[dict]:
 	if is_erpnext_installed():
 		parties += find_linked_parties([party["name"] for party in parties])
 		for doctype, title_field, fields in PHONE_FIELDS:
+			parties += find_by_fields(doctype, title_field, fields, key)
+	if is_crm_installed():
+		for doctype, title_field, fields in CRM_PHONE_FIELDS:
 			parties += find_by_fields(doctype, title_field, fields, key)
 	return sort_unique(parties)
 

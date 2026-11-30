@@ -40,7 +40,7 @@ When an answered call ends, the phone asks for the outcome and your notes (see [
 
 ## 3. What is saved
 
-Every call writes an ERPNext **Call Log** with you in **Employee User Id**, the extension in **Medium**, and the status, start and end time and talk time. It links every Contact, Lead, Customer and Supplier whose number ends in the same 9 digits (**Match Digits** in **FreePBX Settings**), so the call shows on each of their timelines. Without ERPNext, it writes a **CRM Call Log**. With CRM installed as well, the **Call Log** is copied to a **CRM Call Log** with the same id, linked to the CRM Lead or CRM Deal with that number, and your notes become an **FCRM Note** on that lead or deal, so the call shows in `/crm` too.
+Every call writes an ERPNext **Call Log** with you in **Employee User Id**, the extension in **Medium**, and the status, start and end time and talk time. It links every Contact, Lead, Customer and Supplier (and, with CRM installed, every CRM Lead and CRM Deal) whose number ends in the same 9 digits (**Match Digits** in **FreePBX Settings**), so the call shows on each of their timelines. Without ERPNext, it writes a **CRM Call Log**. With CRM installed as well, the **Call Log** is copied to a **CRM Call Log** with the same id, linked to the CRM Lead or CRM Deal with that number, and your notes become an **FCRM Note** on that lead or deal, so the call shows in `/crm` too.
 
 <picture>
   <source srcset="../images/guides/crm-lead-call-dark.webp" media="(prefers-color-scheme: dark)">
