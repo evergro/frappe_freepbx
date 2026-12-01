@@ -105,6 +105,12 @@ Added by `freepbx/install.py` on every migrate, only when ERPNext is installed. 
 | :--- | :--- | :--- |
 | **Telephony Call Type** | **Quote requested**, **Schedule confirmed**, **Needs a call back**, **No action** | The outcome picked after a call, saved in `type_of_call` on **Call Log** |
 
+## AI Receptionist Settings
+
+A Single doctype for the AI assistant (spec 013). **FreePBX Manager** and **System Manager** read and write it. Fields, defaults and what each does are in [AI receptionist](../guides/ai-receptionist.md#2-the-settings). Saving checks that the greeting has the words **AI** and **recorded**, that the cap is not below 0, and fills **SIP URI** and **Webhook URL**.
+
+Each webhook event is stored as an **Integration Request** with service **OpenAI Realtime**, `request_id` the `webhook-id`, and the decision in `output`.
+
 ## Calls workspace
 
 Shipped as JSON in `freepbx/freepbx/` and loaded on migrate, so they need no data entry. A change to one of these files needs a newer `modified` value, or migrate keeps the old copy.
@@ -115,6 +121,15 @@ Shipped as JSON in `freepbx/freepbx/` and loaded on migrate, so they need no dat
 | **Number Card** | 18 cards, listed in [Calls dashboard](../guides/calls-dashboard.md) |
 | **Dashboard Chart** | **Calls per day**, **Missed calls per day**, **Calls by status this month**, **Calls per agent**, **Busiest hours** |
 | **Report** | **Missed Calls to Return**, **Calls per Agent**, **Calls by Hour** (script reports on **Call Log**) |
+
+## Call Log custom fields
+
+Added by `freepbx/install.py` on every migrate, only when ERPNext is installed (spec 013).
+
+| Field | Type | Holds |
+| :--- | :--- | :--- |
+| `custom_transcript` (**Transcript**) | Long Text, read only | An AI call's transcript (filled from Phase 2) |
+| `custom_ai_cost` (**AI Cost (USD)**) | Float, read only | What an AI call cost, added up for **Monthly Spending Cap (USD)** |
 
 ## Property setters
 

@@ -17,16 +17,18 @@ def after_migrate():
 
 
 def setup_erpnext():
-	"""The Calls tab, read on Call Log for agents and the manager, and the call outcomes. Idempotent."""
+	"""The Calls tab, the AI call fields (spec 013), read on Call Log for agents and the manager, and the call outcomes. Idempotent."""
 	if not is_erpnext_installed():
 		return
 
 	from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 	from frappe.permissions import add_permission
 
+	from freepbx.services.ai_receptionist import get_call_log_fields
 	from freepbx.services.calls_tab import get_calls_tab_fields
 
 	create_custom_fields(get_calls_tab_fields(), ignore_validate=True)
+	create_custom_fields(get_call_log_fields(), ignore_validate=True)
 
 	# the manager reads every call for the Calls dashboard (spec 012 decision 3)
 	for role in ("FreePBX Agent", "FreePBX Manager"):
