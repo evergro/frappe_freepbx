@@ -44,6 +44,7 @@ Everything the app stores or reads. Standard doctypes come first. Every new doct
 | `FreePBX Telephony Agent` | Normal, one per user | **CRM Telephony Agent** exists only with CRM, and ERPNext has no per-user telephony record. Shape copied from `frappe/telephony`'s **TP Telephony Agent** | 001 |
 | `FreePBX Transfer Target` | Child of FreePBX Settings | A list of ring groups needs rows. Nothing standard holds PBX numbers | 005 |
 | `FreePBX Call Classification` | Normal, one per unknown number | A ToDo cannot remember that a number was disregarded, so later calls from it would ask again | 010 |
+| `AI Receptionist Settings` | Single | The AI's persona, OpenAI key, webhook secret, which calls it answers and its spending cap. Nothing standard holds them, and **FreePBX Settings** is the PBX connection | 013 |
 
 ### FreePBX Settings (today, and additions)
 
@@ -102,8 +103,10 @@ Call Logs for the number link to the classification through their `links` table 
 | :--- | :--- | :--- | :--- | :--- |
 | `Customer`, `Supplier`, `Lead`, `Contact` | `custom_calls_tab` | Tab Break, label **Calls** | Frappe v15 forms have no API to add a tab from JS. A Tab Break is the standard way. Created in `after_migrate` with `create_custom_fields` only when ERPNext is installed, because Customer, Supplier and Lead do not exist without it | 003 |
 | `Customer`, `Supplier`, `Lead`, `Contact` | `custom_calls_html` | HTML | Holds the call list the form script draws | 003 |
+| `Call Log` | `custom_transcript` | Long Text, read only | The AI call's transcript. `summary` is Small Text, too short | 013 |
+| `Call Log` | `custom_ai_cost` | Float, read only | What the AI call cost in USD, added up for the monthly cap. Created in `after_migrate` only with ERPNext | 013 |
 
-No custom field on **Call Log** or **CRM Call Log**: the mirror and the CDR sync key on the standard `id`, and the recording file path is kept inside `recording_url` (spec 009 decision 8a). A real link is about 150 characters, longer than **Call Log**'s Data limit of 140, so a property setter makes **Call Log** `recording_url` 255 long. **CRM Call Log**'s is Small Text and needs nothing.
+Apart from spec 013's two fields, no custom field on **Call Log** or **CRM Call Log**: the mirror and the CDR sync key on the standard `id`, and the recording file path is kept inside `recording_url` (spec 009 decision 8a). A real link is about 150 characters, longer than **Call Log**'s Data limit of 140, so a property setter makes **Call Log** `recording_url` 255 long. **CRM Call Log**'s is Small Text and needs nothing.
 
 ## Removed
 
@@ -124,6 +127,10 @@ No custom field on **Call Log** or **CRM Call Log**: the mirror and the CDR sync
 No doctype or field. The **Calls** workspace, its **Number Card**s, **Dashboard Chart**s and script reports are standard records shipped as JSON in `freepbx/freepbx/` (`workspace`, `number_card`, `dashboard_chart`, `report`). They read **Call Log**, **FreePBX Telephony Agent**, **FreePBX Call Classification**, **FreePBX Settings** and **Error Log**.
 
 The app's **Module Def** is `FreePBX`, the same as every doctype's module (`modules.txt`). It was `Freepbx` until the patch `rename_module_def`, which hid the module's workspace from everyone without the Workspace Manager role.
+
+## AI receptionist (spec 013)
+
+**AI Receptionist Settings** fields are listed in spec 013 **Data**. Each webhook event is a standard **Integration Request** (service **OpenAI Realtime**, `request_id` the `webhook-id`). An AI call's **Call Log** `id` is `ai-<OpenAI call id>`.
 
 ## The call id
 
