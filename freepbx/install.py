@@ -17,7 +17,7 @@ def after_migrate():
 
 
 def setup_erpnext():
-	"""The Calls tab, read on Call Log for agents, and the call outcomes. Idempotent."""
+	"""The Calls tab, read on Call Log for agents and the manager, and the call outcomes. Idempotent."""
 	if not is_erpnext_installed():
 		return
 
@@ -28,10 +28,10 @@ def setup_erpnext():
 
 	create_custom_fields(get_calls_tab_fields(), ignore_validate=True)
 
-	if not frappe.db.exists(
-		"Custom DocPerm", {"parent": "Call Log", "role": "FreePBX Agent", "permlevel": 0}
-	):
-		add_permission("Call Log", "FreePBX Agent")
+	# the manager reads every call for the Calls dashboard (spec 012 decision 3)
+	for role in ("FreePBX Agent", "FreePBX Manager"):
+		if not frappe.db.exists("Custom DocPerm", {"parent": "Call Log", "role": role, "permlevel": 0}):
+			add_permission("Call Log", role)
 
 	add_call_types()
 	lengthen_recording_url()

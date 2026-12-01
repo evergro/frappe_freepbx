@@ -82,7 +82,7 @@ Users with **System Manager** or **FreePBX Manager** see and change every agent.
 | Role | For |
 | :--- | :--- |
 | **FreePBX Agent** | Staff with an extension. Added to the user when an enabled agent is saved |
-| **FreePBX Manager** | Admins of this app. Full access to **FreePBX Telephony Agent** |
+| **FreePBX Manager** | Admins of this app. Full access to **FreePBX Telephony Agent**, read on every **Call Log** (added on migrate), and the **Calls** workspace with its reports |
 
 ## CRM Telephony Agent
 
@@ -104,6 +104,17 @@ Added by `freepbx/install.py` on every migrate, only when ERPNext is installed. 
 | Doctype | Records | Used for |
 | :--- | :--- | :--- |
 | **Telephony Call Type** | **Quote requested**, **Schedule confirmed**, **Needs a call back**, **No action** | The outcome picked after a call, saved in `type_of_call` on **Call Log** |
+
+## Calls workspace
+
+Shipped as JSON in `freepbx/freepbx/` and loaded on migrate, so they need no data entry. A change to one of these files needs a newer `modified` value, or migrate keeps the old copy.
+
+| Kind | Records |
+| :--- | :--- |
+| **Workspace** | **Calls**, for **FreePBX Manager** and **System Manager** |
+| **Number Card** | 18 cards, listed in [Calls dashboard](../guides/calls-dashboard.md) |
+| **Dashboard Chart** | **Calls per day**, **Missed calls per day**, **Calls by status this month**, **Calls per agent**, **Busiest hours** |
+| **Report** | **Missed Calls to Return**, **Calls per Agent**, **Calls by Hour** (script reports on **Call Log**) |
 
 ## Property setters
 

@@ -1,0 +1,20 @@
+{
+ "creation": "2026-12-01 12:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Call Log",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[[\"Call Log\", \"start_time\", \"Timespan\", \"today\", false], [\"Call Log\", \"type\", \"=\", \"Incoming\", false], [\"Call Log\", \"status\", \"in\", [\"No Answer\", \"Canceled\", \"Busy\", \"Failed\"], false]]",
+ "function": "Count",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Missed today",
+ "modified": "2026-12-01 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FreePBX",
+ "name": "Missed today",
+ "owner": "Administrator",
+ "show_percentage_stats": 0,
+ "type": "Document Type"
+}

@@ -125,6 +125,7 @@ freepbx/
 │   ├── guides/
 │   │   ├── after-a-call.md
 │   │   ├── call-history.md
+│   │   ├── calls-dashboard.md
 │   │   ├── calls-tab.md
 │   │   ├── classify-a-number.md
 │   │   ├── during-a-call.md
@@ -194,6 +195,7 @@ freepbx/
 │   │   ├── __init__.py
 │   │   ├── call_log.py
 │   │   ├── classification.py
+│   │   ├── dashboard.py
 │   │   ├── recording.py
 │   │   └── softphone.py
 │   ├── config/
@@ -201,12 +203,44 @@ freepbx/
 │   ├── fixtures/
 │   │   └── role.json
 │   ├── freepbx/
+│   │   ├── dashboard_chart/
+│   │   │   ├── busiest_hours/
+│   │   │   ├── calls_by_status_this_month/
+│   │   │   ├── calls_per_agent/
+│   │   │   ├── calls_per_day/
+│   │   │   └── missed_calls_per_day/
 │   │   ├── doctype/
 │   │   │   ├── freepbx_call_classification/
 │   │   │   ├── freepbx_settings/
 │   │   │   ├── freepbx_telephony_agent/
 │   │   │   ├── freepbx_transfer_target/
 │   │   │   └── __init__.py
+│   │   ├── number_card/
+│   │   │   ├── agents_available/
+│   │   │   ├── agents_away/
+│   │   │   ├── answered_today/
+│   │   │   ├── average_answer_time_this_week/
+│   │   │   ├── average_talk_time_this_week/
+│   │   │   ├── calls_this_month/
+│   │   │   ├── calls_this_week/
+│   │   │   ├── calls_today/
+│   │   │   ├── incoming_today/
+│   │   │   ├── last_call_sync/
+│   │   │   ├── missed_this_month/
+│   │   │   ├── missed_this_week/
+│   │   │   ├── missed_today/
+│   │   │   ├── not_called_back/
+│   │   │   ├── numbers_to_classify/
+│   │   │   ├── outgoing_today/
+│   │   │   ├── recordings_this_month/
+│   │   │   └── sync_errors_today/
+│   │   ├── report/
+│   │   │   ├── calls_by_hour/
+│   │   │   ├── calls_per_agent/
+│   │   │   ├── missed_calls_to_return/
+│   │   │   └── __init__.py
+│   │   ├── workspace/
+│   │   │   └── calls/
 │   │   └── __init__.py
 │   ├── patches/
 │   │   ├── v0_2/
@@ -219,6 +253,9 @@ freepbx/
 │   │   │   ├── __init__.py
 │   │   │   ├── copy_crm_call_logs_to_call_log.py
 │   │   │   └── remove_crm_freepbx_medium.py
+│   │   ├── v0_4/
+│   │   │   ├── __init__.py
+│   │   │   └── rename_module_def.py
 │   │   └── __init__.py
 │   ├── public/
 │   │   ├── css/
@@ -243,6 +280,7 @@ freepbx/
 │   │   ├── availability.py
 │   │   ├── call_history.py
 │   │   ├── call_log.py
+│   │   ├── call_stats.py
 │   │   ├── calls_tab.py
 │   │   ├── classification.py
 │   │   ├── classify_records.py
@@ -266,10 +304,14 @@ freepbx/
 │   │   ├── test_backfill.py
 │   │   ├── test_call_history.py
 │   │   ├── test_call_log.py
+│   │   ├── test_call_reports.py
+│   │   ├── test_call_stats.py
 │   │   ├── test_calls_tab.py
 │   │   ├── test_cdr_sync.py
 │   │   ├── test_classification.py
 │   │   ├── test_crm_page.py
+│   │   ├── test_dashboard.py
+│   │   ├── test_e2e_cleanup.py
 │   │   ├── test_mirror.py
 │   │   ├── test_move_agents.py
 │   │   ├── test_parties.py
@@ -305,6 +347,7 @@ freepbx/
 │   ├── 009-cdr-sync-and-recordings.md
 │   ├── 010-classify-unknown-numbers.md
 │   ├── 011-retire-crm-fork.md
+│   ├── 012-pbx-dashboard.md
 │   ├── _template.md
 │   ├── data-model.md
 │   └── README.md

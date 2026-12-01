@@ -10,3 +10,4 @@ freepbx.patches.v0_2.set_confirm_before_calling
 freepbx.patches.v0_2.set_dnd_codes #2026-11-29 *78, *79 and the toggle *76
 freepbx.patches.v0_3.copy_crm_call_logs_to_call_log
 freepbx.patches.v0_3.remove_crm_freepbx_medium
+freepbx.patches.v0_4.rename_module_def
