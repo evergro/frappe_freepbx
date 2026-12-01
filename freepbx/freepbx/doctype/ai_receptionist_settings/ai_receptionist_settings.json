@@ -1,0 +1,204 @@
+{
+ "actions": [],
+ "creation": "2026-12-01 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "section_answer",
+  "answer_after_hours",
+  "answer_overflow",
+  "column_break_answer",
+  "answer_every_call",
+  "monthly_spending_cap",
+  "section_persona",
+  "assistant_name",
+  "greeting",
+  "instructions",
+  "column_break_persona",
+  "model",
+  "voice",
+  "handoff_number",
+  "section_openai",
+  "openai_project_id",
+  "openai_api_key",
+  "webhook_secret",
+  "column_break_openai",
+  "sip_uri",
+  "webhook_url"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "0",
+   "description": "The off switch. When off, every call goes back to the PBX and on to voicemail."
+  },
+  {
+   "fieldname": "section_answer",
+   "fieldtype": "Section Break",
+   "label": "Which calls"
+  },
+  {
+   "fieldname": "answer_after_hours",
+   "fieldtype": "Check",
+   "label": "Answer After Hours",
+   "default": "1",
+   "description": "Calls the PBX sends with X-Evergro-Route: after-hours."
+  },
+  {
+   "fieldname": "answer_overflow",
+   "fieldtype": "Check",
+   "label": "Answer Overflow",
+   "default": "0",
+   "description": "Calls nobody answered in time (X-Evergro-Route: overflow)."
+  },
+  {
+   "fieldname": "column_break_answer",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "answer_every_call",
+   "fieldtype": "Check",
+   "label": "Answer Every Call",
+   "default": "0",
+   "description": "Every call the PBX sends, whatever the route."
+  },
+  {
+   "fieldname": "monthly_spending_cap",
+   "fieldtype": "Float",
+   "label": "Monthly Spending Cap (USD)",
+   "default": "0",
+   "precision": "2",
+   "description": "0 answers nothing. At or over the cap every call goes back to the PBX."
+  },
+  {
+   "fieldname": "section_persona",
+   "fieldtype": "Section Break",
+   "label": "Assistant"
+  },
+  {
+   "fieldname": "assistant_name",
+   "fieldtype": "Data",
+   "label": "Assistant Name",
+   "default": "Thandi",
+   "reqd": 1
+  },
+  {
+   "fieldname": "greeting",
+   "fieldtype": "Small Text",
+   "label": "Greeting",
+   "default": "Hi, you're through to Evergro Landscapers. I'm Thandi, an AI assistant. This call is recorded to help us serve you. How can I help?",
+   "reqd": 1,
+   "description": "The first thing the caller hears. It must say it is an AI assistant and that the call is recorded (POPIA)."
+  },
+  {
+   "fieldname": "instructions",
+   "fieldtype": "Long Text",
+   "label": "Instructions",
+   "default": "You are Thandi, the phone assistant for Evergro Landscapers, a lawn care and landscaping company in Gauteng, South Africa. Speak plain, friendly South African English. Keep answers short. You may: take the caller's name, phone number, address and what they need, and say that someone from the office will call back. You may not: quote prices, promise visit dates, take card details or change a booking. If the caller asks for a person, or you cannot help, offer to transfer them.",
+   "reqd": 1,
+   "description": "What the assistant knows and may do."
+  },
+  {
+   "fieldname": "column_break_persona",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "model",
+   "fieldtype": "Data",
+   "label": "Model",
+   "default": "gpt-realtime-2.1-mini",
+   "reqd": 1
+  },
+  {
+   "fieldname": "voice",
+   "fieldtype": "Data",
+   "label": "Voice",
+   "default": "marin",
+   "reqd": 1
+  },
+  {
+   "fieldname": "handoff_number",
+   "fieldtype": "Data",
+   "label": "Hand-off Number",
+   "description": "The ring group or extension a caller is transferred to when they ask for a person."
+  },
+  {
+   "fieldname": "section_openai",
+   "fieldtype": "Section Break",
+   "label": "OpenAI"
+  },
+  {
+   "fieldname": "openai_project_id",
+   "fieldtype": "Data",
+   "label": "OpenAI Project ID",
+   "description": "From platform.openai.com, Settings > Project > General. Starts with proj_."
+  },
+  {
+   "fieldname": "openai_api_key",
+   "fieldtype": "Password",
+   "label": "OpenAI API Key",
+   "length": 200
+  },
+  {
+   "fieldname": "webhook_secret",
+   "fieldtype": "Password",
+   "label": "Webhook Secret",
+   "length": 200,
+   "description": "The signing secret OpenAI shows once when you add the webhook. Starts with whsec_."
+  },
+  {
+   "fieldname": "column_break_openai",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sip_uri",
+   "fieldtype": "Data",
+   "label": "SIP URI",
+   "read_only": 1,
+   "description": "Put this on the PBX trunk."
+  },
+  {
+   "fieldname": "webhook_url",
+   "fieldtype": "Data",
+   "label": "Webhook URL",
+   "read_only": 1,
+   "description": "Add this as the webhook in the OpenAI project, for the event realtime.call.incoming."
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-01 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FreePBX",
+ "name": "AI Receptionist Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "FreePBX Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

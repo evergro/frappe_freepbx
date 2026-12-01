@@ -222,6 +222,22 @@ The methods behind the **Custom** number cards on the [Calls dashboard](../guide
 
 The script reports **Missed Calls to Return**, **Calls per Agent** and **Calls by Hour** check the same roles.
 
+### receive_event
+
+`freepbx.api.ai_receptionist.receive_event()`
+
+The webhook OpenAI calls for each Realtime SIP call event ([AI receptionist](../guides/ai-receptionist.md), spec 013). POST only. The only guest method in the app: OpenAI cannot log in, so the Standard Webhooks signature is the check. A missing, wrong or older than five minutes signature gets `AuthenticationError` (HTTP 401) before the body is read.
+
+| Header | Notes |
+| :--- | :--- |
+| `webhook-id` | The event id. A second delivery with the same id is skipped |
+| `webhook-timestamp` | Unix seconds |
+| `webhook-signature` | `v1,<base64 HMAC-SHA256>`, keyed with **AI Receptionist Settings** > **Webhook Secret** |
+
+Body: the OpenAI event. `realtime.call.incoming` and `live.transport.incoming` are decided; any other type is logged and ignored.
+
+Response: `{action, reason, call_id, call_log, sent_to_openai}`, where `action` is `accept` or `reject`, `reason` is `answer`, `switched off`, `no API key`, `spending cap reached` or `route … is not ticked`, and `call_log` is the **Call Log** made for an accepted call. `sent_to_openai` is always false until Phase 2. `{action: "duplicate"}` for a repeat, `{action: "ignored"}` for another event.
+
 ## Related pages
 
 - [Doctypes and fields](doctypes.md)

@@ -124,6 +124,7 @@ freepbx/
 │   │   └── run-locally.md
 │   ├── guides/
 │   │   ├── after-a-call.md
+│   │   ├── ai-receptionist.md
 │   │   ├── call-history.md
 │   │   ├── calls-dashboard.md
 │   │   ├── calls-tab.md
@@ -137,6 +138,14 @@ freepbx/
 │   │   └── transfer-a-call.md
 │   ├── images/
 │   │   └── guides/
+│   │       ├── ai-receptionist-settings-dark.webp
+│   │       ├── ai-receptionist-settings-light.webp
+│   │       ├── calls-dashboard-agents-dark.webp
+│   │       ├── calls-dashboard-agents-light.webp
+│   │       ├── calls-dashboard-charts-dark.webp
+│   │       ├── calls-dashboard-charts-light.webp
+│   │       ├── calls-dashboard-dark.webp
+│   │       ├── calls-dashboard-light.webp
 │   │       ├── calls-tab-crm-call-dark.webp
 │   │       ├── calls-tab-crm-call-light.webp
 │   │       ├── calls-tab-dark.webp
@@ -193,6 +202,7 @@ freepbx/
 ├── freepbx/
 │   ├── api/
 │   │   ├── __init__.py
+│   │   ├── ai_receptionist.py
 │   │   ├── call_log.py
 │   │   ├── classification.py
 │   │   ├── dashboard.py
@@ -210,6 +220,7 @@ freepbx/
 │   │   │   ├── calls_per_day/
 │   │   │   └── missed_calls_per_day/
 │   │   ├── doctype/
+│   │   │   ├── ai_receptionist_settings/
 │   │   │   ├── freepbx_call_classification/
 │   │   │   ├── freepbx_settings/
 │   │   │   ├── freepbx_telephony_agent/
@@ -276,6 +287,7 @@ freepbx/
 │   │   │   ├── reader.py
 │   │   │   └── sync.py
 │   │   ├── __init__.py
+│   │   ├── ai_receptionist.py
 │   │   ├── apps.py
 │   │   ├── availability.py
 │   │   ├── call_history.py
@@ -300,6 +312,7 @@ freepbx/
 │   │   ├── __init__.py
 │   │   ├── demo_data.py
 │   │   ├── e2e_cleanup.py
+│   │   ├── test_ai_receptionist.py
 │   │   ├── test_availability.py
 │   │   ├── test_backfill.py
 │   │   ├── test_call_history.py
@@ -348,6 +361,7 @@ freepbx/
 │   ├── 010-classify-unknown-numbers.md
 │   ├── 011-retire-crm-fork.md
 │   ├── 012-pbx-dashboard.md
+│   ├── 013-ai-receptionist.md
 │   ├── _template.md
 │   ├── data-model.md
 │   └── README.md

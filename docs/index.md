@@ -21,6 +21,7 @@ The FreePBX app lets Evergro staff call and answer customers, suppliers and lead
 | See every call with a person | [Calls tab](guides/calls-tab.md) |
 | Log desk phone calls from FreePBX | [Sync call history](guides/call-history.md) |
 | See how the phones are doing as a manager | [Calls dashboard](guides/calls-dashboard.md) |
+| Set up the AI assistant that answers calls | [AI receptionist](guides/ai-receptionist.md) |
 | Run it on your computer | [Run it locally](development/run-locally.md) |
 | Make your first change | [First contribution](development/first-contribution.md) |
 | Look up an API method | [API methods](reference/api.md) |
