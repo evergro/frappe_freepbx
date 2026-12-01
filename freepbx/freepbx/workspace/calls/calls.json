@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"calls00000\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Now</b></span>\", \"col\": 12}}, {\"id\": \"calls00001\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Agents available\", \"col\": 3}}, {\"id\": \"calls00002\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Agents away\", \"col\": 3}}, {\"id\": \"calls00003\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Numbers to classify\", \"col\": 3}}, {\"id\": \"calls00004\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"calls00005\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Today</b></span>\", \"col\": 12}}, {\"id\": \"calls00006\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Calls today\", \"col\": 3}}, {\"id\": \"calls00007\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Incoming today\", \"col\": 3}}, {\"id\": \"calls00008\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Outgoing today\", \"col\": 3}}, {\"id\": \"calls00009\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Answered today\", \"col\": 3}}, {\"id\": \"calls00010\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed today\", \"col\": 3}}, {\"id\": \"calls00011\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"calls00012\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>This week and month</b></span>\", \"col\": 12}}, {\"id\": \"calls00013\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Calls this week\", \"col\": 3}}, {\"id\": \"calls00014\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed this week\", \"col\": 3}}, {\"id\": \"calls00015\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Calls this month\", \"col\": 3}}, {\"id\": \"calls00016\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed this month\", \"col\": 3}}, {\"id\": \"calls00017\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Recordings this month\", \"col\": 3}}, {\"id\": \"calls00018\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"calls00019\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Lists and reports</b></span>\", \"col\": 12}}, {\"id\": \"calls00020\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Call Log\", \"col\": 3}}, {\"id\": \"calls00021\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Agents\", \"col\": 3}}, {\"id\": \"calls00022\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Numbers to classify\", \"col\": 3}}]",
+ "content": "[{\"id\": \"calls00000\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Now</b></span>\", \"col\": 12}}, {\"id\": \"calls00001\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Agents available\", \"col\": 3}}, {\"id\": \"calls00002\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Agents away\", \"col\": 3}}, {\"id\": \"calls00003\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Numbers to classify\", \"col\": 3}}, {\"id\": \"calls00004\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Not called back\", \"col\": 3}}, {\"id\": \"calls00005\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"calls00006\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Today</b></span>\", \"col\": 12}}, {\"id\": \"calls00007\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Calls today\", \"col\": 3}}, {\"id\": \"calls00008\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Incoming today\", \"col\": 3}}, {\"id\": \"calls00009\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Outgoing today\", \"col\": 3}}, {\"id\": \"calls00010\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Answered today\", \"col\": 3}}, {\"id\": \"calls00011\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed today\", \"col\": 3}}, {\"id\": \"calls00012\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"calls00013\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>This week and month</b></span>\", \"col\": 12}}, {\"id\": \"calls00014\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Calls this week\", \"col\": 3}}, {\"id\": \"calls00015\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed this week\", \"col\": 3}}, {\"id\": \"calls00016\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Calls this month\", \"col\": 3}}, {\"id\": \"calls00017\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed this month\", \"col\": 3}}, {\"id\": \"calls00018\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Recordings this month\", \"col\": 3}}, {\"id\": \"calls00019\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Average answer time this week\", \"col\": 3}}, {\"id\": \"calls00020\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Average talk time this week\", \"col\": 3}}, {\"id\": \"calls00021\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"calls00022\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Call history sync</b></span>\", \"col\": 12}}, {\"id\": \"calls00023\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Last call sync\", \"col\": 3}}, {\"id\": \"calls00024\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Sync errors today\", \"col\": 3}}, {\"id\": \"calls00025\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"calls00026\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Lists and reports</b></span>\", \"col\": 12}}, {\"id\": \"calls00027\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Call Log\", \"col\": 3}}, {\"id\": \"calls00028\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Agents\", \"col\": 3}}, {\"id\": \"calls00029\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Numbers to classify\", \"col\": 3}}, {\"id\": \"calls00030\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Missed Calls to Return\", \"col\": 3}}]",
  "creation": "2026-12-01 12:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -28,6 +28,10 @@
   {
    "number_card_name": "Numbers to classify",
    "label": "Numbers to classify"
+  },
+  {
+   "number_card_name": "Not called back",
+   "label": "Not called back"
   },
   {
    "number_card_name": "Calls today",
@@ -68,6 +72,22 @@
   {
    "number_card_name": "Recordings this month",
    "label": "Recordings this month"
+  },
+  {
+   "number_card_name": "Average answer time this week",
+   "label": "Average answer time this week"
+  },
+  {
+   "number_card_name": "Average talk time this week",
+   "label": "Average talk time this week"
+  },
+  {
+   "number_card_name": "Last call sync",
+   "label": "Last call sync"
+  },
+  {
+   "number_card_name": "Sync errors today",
+   "label": "Sync errors today"
   }
  ],
  "owner": "Administrator",
@@ -107,6 +127,13 @@
    "color": "Yellow",
    "stats_filter": "{\"status\": \"Open\"}",
    "format": "{} Open"
+  },
+  {
+   "type": "Report",
+   "link_to": "Missed Calls to Return",
+   "label": "Missed Calls to Return",
+   "color": "Red",
+   "doc_view": ""
   }
  ],
  "title": "Calls"

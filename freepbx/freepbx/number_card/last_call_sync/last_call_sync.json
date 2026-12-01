@@ -1,0 +1,19 @@
+{
+ "creation": "2026-12-01 12:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Call Log",
+ "filters_json": "{}",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Last call sync",
+ "method": "freepbx.api.dashboard.get_last_sync",
+ "modified": "2026-12-01 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FreePBX",
+ "name": "Last call sync",
+ "owner": "Administrator",
+ "show_percentage_stats": 0,
+ "type": "Custom"
+}
