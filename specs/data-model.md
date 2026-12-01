@@ -117,7 +117,13 @@ No custom field on **Call Log** or **CRM Call Log**: the mirror and the CDR sync
 | Role | Who | Can |
 | :--- | :--- | :--- |
 | `FreePBX Agent` | Staff with an extension | Read their own **FreePBX Telephony Agent**, read **Call Log** (a permission row added in `after_migrate` when ERPNext is installed), use the softphone API |
-| `FreePBX Manager` | Admin | Everything on this app's doctypes, see and play every call, classify any number |
+| `FreePBX Manager` | Admin | Everything on this app's doctypes, see and play every call, classify any number, read **Call Log** (a permission row added in `after_migrate`, spec 012) and open the **Calls** workspace |
+
+## Calls dashboard (spec 012)
+
+No doctype or field. The **Calls** workspace, its **Number Card**s, **Dashboard Chart**s and script reports are standard records shipped as JSON in `freepbx/freepbx/` (`workspace`, `number_card`, `dashboard_chart`, `report`). They read **Call Log**, **FreePBX Telephony Agent**, **FreePBX Call Classification**, **FreePBX Settings** and **Error Log**.
+
+The app's **Module Def** is `FreePBX`, the same as every doctype's module (`modules.txt`). It was `Freepbx` until the patch `rename_module_def`, which hid the module's workspace from everyone without the Workspace Manager role.
 
 ## The call id
 

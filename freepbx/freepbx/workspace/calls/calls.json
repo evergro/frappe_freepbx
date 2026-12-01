@@ -1,0 +1,113 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"calls00000\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Now</b></span>\", \"col\": 12}}, {\"id\": \"calls00001\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Agents available\", \"col\": 3}}, {\"id\": \"calls00002\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Agents away\", \"col\": 3}}, {\"id\": \"calls00003\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Numbers to classify\", \"col\": 3}}, {\"id\": \"calls00004\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"calls00005\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Today</b></span>\", \"col\": 12}}, {\"id\": \"calls00006\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Calls today\", \"col\": 3}}, {\"id\": \"calls00007\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Incoming today\", \"col\": 3}}, {\"id\": \"calls00008\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Outgoing today\", \"col\": 3}}, {\"id\": \"calls00009\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Answered today\", \"col\": 3}}, {\"id\": \"calls00010\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed today\", \"col\": 3}}, {\"id\": \"calls00011\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"calls00012\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>This week and month</b></span>\", \"col\": 12}}, {\"id\": \"calls00013\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Calls this week\", \"col\": 3}}, {\"id\": \"calls00014\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed this week\", \"col\": 3}}, {\"id\": \"calls00015\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Calls this month\", \"col\": 3}}, {\"id\": \"calls00016\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed this month\", \"col\": 3}}, {\"id\": \"calls00017\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Recordings this month\", \"col\": 3}}, {\"id\": \"calls00018\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"calls00019\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Lists and reports</b></span>\", \"col\": 12}}, {\"id\": \"calls00020\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Call Log\", \"col\": 3}}, {\"id\": \"calls00021\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Agents\", \"col\": 3}}, {\"id\": \"calls00022\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Numbers to classify\", \"col\": 3}}]",
+ "creation": "2026-12-01 12:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "call",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Calls",
+ "links": [],
+ "modified": "2026-12-01 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FreePBX",
+ "name": "Calls",
+ "number_cards": [
+  {
+   "number_card_name": "Agents available",
+   "label": "Agents available"
+  },
+  {
+   "number_card_name": "Agents away",
+   "label": "Agents away"
+  },
+  {
+   "number_card_name": "Numbers to classify",
+   "label": "Numbers to classify"
+  },
+  {
+   "number_card_name": "Calls today",
+   "label": "Calls today"
+  },
+  {
+   "number_card_name": "Incoming today",
+   "label": "Incoming today"
+  },
+  {
+   "number_card_name": "Outgoing today",
+   "label": "Outgoing today"
+  },
+  {
+   "number_card_name": "Answered today",
+   "label": "Answered today"
+  },
+  {
+   "number_card_name": "Missed today",
+   "label": "Missed today"
+  },
+  {
+   "number_card_name": "Calls this week",
+   "label": "Calls this week"
+  },
+  {
+   "number_card_name": "Missed this week",
+   "label": "Missed this week"
+  },
+  {
+   "number_card_name": "Calls this month",
+   "label": "Calls this month"
+  },
+  {
+   "number_card_name": "Missed this month",
+   "label": "Missed this month"
+  },
+  {
+   "number_card_name": "Recordings this month",
+   "label": "Recordings this month"
+  }
+ ],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "restrict_to_domain": "",
+ "roles": [
+  {
+   "role": "FreePBX Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 30.0,
+ "shortcuts": [
+  {
+   "type": "DocType",
+   "link_to": "Call Log",
+   "label": "Call Log",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "FreePBX Telephony Agent",
+   "label": "Agents",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "type": "DocType",
+   "link_to": "FreePBX Call Classification",
+   "label": "Numbers to classify",
+   "doc_view": "List",
+   "color": "Yellow",
+   "stats_filter": "{\"status\": \"Open\"}",
+   "format": "{} Open"
+  }
+ ],
+ "title": "Calls"
+}
