@@ -107,7 +107,7 @@ Added by `freepbx/install.py` on every migrate, only when ERPNext is installed. 
 
 ## AI Receptionist Settings
 
-A Single doctype for the AI assistant (spec 013). **FreePBX Manager** and **System Manager** read and write it. Fields, defaults and what each does are in [AI receptionist](../guides/ai-receptionist.md#2-the-settings). Saving checks that the greeting has the words **AI** and **recorded**, that the cap is not below 0, and fills **SIP URI** and **Webhook URL**.
+A Single doctype for the AI assistant (spec 013). **FreePBX Manager** and **System Manager** read and write it. Fields, defaults and what each does are in [AI receptionist](../guides/ai-receptionist.md#2-the-settings). Saving checks that the greeting has the words **AI** and **recorded**, that the cap is not below 0, and fills **SIP URI** and **Webhook URL**. The cost rates (USD per million tokens, defaults 10, 0.3 and 20) are on the same form.
 
 Each webhook event is stored as an **Integration Request** with service **OpenAI Realtime**, `request_id` the `webhook-id`, and the decision in `output`.
 
@@ -118,7 +118,7 @@ Shipped as JSON in `freepbx/freepbx/` and loaded on migrate, so they need no dat
 | Kind | Records |
 | :--- | :--- |
 | **Workspace** | **Calls**, for **FreePBX Manager** and **System Manager** |
-| **Number Card** | 18 cards, listed in [Calls dashboard](../guides/calls-dashboard.md) |
+| **Number Card** | 20 cards, listed in [Calls dashboard](../guides/calls-dashboard.md) |
 | **Dashboard Chart** | **Calls per day**, **Missed calls per day**, **Calls by status this month**, **Calls per agent**, **Busiest hours** |
 | **Report** | **Missed Calls to Return**, **Calls per Agent**, **Calls by Hour** (script reports on **Call Log**) |
 

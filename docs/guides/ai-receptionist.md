@@ -1,7 +1,7 @@
 ---
 title: AI receptionist
 ---
-The AI receptionist is an assistant that answers the calls staff choose (after hours, calls nobody picked up in time, or every call) through OpenAI's Realtime voice model. Today it logs each call OpenAI offers and decides whether it would answer; answering the call is **Planned** (spec 013, Phase 2), after the owner connects the PBX and the OpenAI account.
+The AI receptionist is an assistant that answers the calls staff choose (after hours, calls nobody picked up in time, or every call) through OpenAI's Realtime voice model. It answers when OpenAI offers a call, keeps the transcript and cost on the call's **Call Log**, hands the caller to a person or takes a message. It needs the owner's setup steps first (OpenAI project and key, webhook, PBX trunk), and it does nothing until a spending cap is set.
 
 To find it: search **AI Receptionist Settings** in the Desk search bar (`/app/ai-receptionist-settings`). Only **FreePBX Manager** and **System Manager** can open it.
 
@@ -19,7 +19,7 @@ To find it: search **AI Receptionist Settings** in the Desk search bar (`/app/ai
 | **Monthly Spending Cap (USD)** | The most it may spend this month | 0 answers nothing. The month's spend is added up from the AI calls' **AI Cost (USD)** |
 | **Assistant Name**, **Greeting**, **Instructions** | The persona | The greeting must contain the words **AI** and **recorded**, or saving fails with **The greeting must tell the caller it is an AI assistant and that the call is recorded** |
 | **Model**, **Voice** | OpenAI's model and voice | `gpt-realtime-2.1-mini`, `marin` |
-| **Hand-off Number** | A ring group or extension | Where a caller goes when they ask for a person (**Planned**, Phase 3) |
+| **Hand-off Number** | A ring group or extension | Where a caller goes when they ask for a person (spec 013, Phase 3) |
 | **OpenAI Project ID**, **OpenAI API Key**, **Webhook Secret** | The OpenAI account | The key and secret are stored encrypted and never shown again |
 | **SIP URI**, **Webhook URL** | Filled in on save | Copy them into the PBX trunk and the OpenAI webhook |
 
@@ -35,7 +35,18 @@ To find it: search **AI Receptionist Settings** in the Desk search bar (`/app/ai
 3. For a call it answers, it makes a **Call Log** named `ai-<call id>`, **Incoming**, **Ringing**, medium **AI receptionist**, linked to whoever has the caller's number. A call it does not answer goes back to the PBX, and the [call history sync](call-history.md) logs it from there.
 4. It stores the event and the decision as an **Integration Request**, service **OpenAI Realtime**. OpenAI may send one event twice; the second copy is skipped.
 
-> **Note:** Today the decision is only logged (`"sent_to_openai": false` in the **Integration Request** output). No call is answered and nothing is spent until Phase 2.
+5. When there is an API key, it tells OpenAI: **accept** with the model, voice, greeting, instructions and tools, or **reject** with 486 so the PBX sends the call on. The result shows `"sent_to_openai": true` in the **Integration Request** output. With no API key nothing is sent.
+6. For an answered call a background job listens to the call. At the end it writes the transcript, the cost in USD, the end time and the duration on the **Call Log**.
+
+## What the assistant can do on a call
+
+- **Hand the caller to a person** (`transfer_to_person`): the call is referred to **Hand-off Number** at the PBX domain. Offered only when the route is not **after-hours**.
+- **Take a message** (`take_message`): a **ToDo** for the call's owner (the fallback user for a new number) with the caller's name, address, need and call-back number, and the one-line summary on the **Call Log**. If the number matches nobody, a classify question is asked ([Classify a number](classify-a-number.md)).
+- If a tool fails, the assistant tells the caller the team will call back, and the failure is in the **Error Log**.
+
+## The cost
+
+The cost per call comes from the tokens OpenAI reports. The three rates (input, cached input, output, USD per million tokens) are on the settings. Text tokens are priced like audio tokens, so the figure can only be too high. The **Calls** workspace shows **AI calls this month** and **AI spend this month (USD)**.
 
 ## 4. Send a test event
 

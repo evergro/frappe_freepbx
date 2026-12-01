@@ -1,6 +1,6 @@
 """AI receptionist (spec 013): the webhook signature, whether to answer, and the call record.
 
-Phase 1 decides and logs only. It never calls OpenAI, so it costs nothing and needs no key."""
+Answering and rejecting go to OpenAI through `openai_realtime`; the call itself runs in `ai_call_session`."""
 
 import base64
 import binascii
@@ -12,6 +12,7 @@ import time
 import frappe
 from frappe.utils import flt, get_first_day, now_datetime, nowdate
 
+from freepbx.services import openai_realtime as openai
 from freepbx.services.apps import is_erpnext_installed
 from freepbx.services.call_history import app_write
 from freepbx.services.call_log import clean_number, link_call
@@ -120,17 +121,40 @@ def get_event_result(event: dict) -> dict:
 	if not call_id:
 		return {"action": "ignored", "reason": "no call id"}
 	sip_headers = data.get("sip_headers") or []
-	answer, reason = get_answer_decision(frappe.get_single(SETTINGS), get_header(sip_headers, ROUTE_HEADER))
+	route = get_header(sip_headers, ROUTE_HEADER)
+	answer, reason = get_answer_decision(frappe.get_single(SETTINGS), route)
 	# a rejected call goes back to the PBX, and the CDR sync logs it there, so only an answered one gets a Call Log
 	call = get_call(call_id, sip_headers) if answer else None
-	# Phase 1: the decision is logged, not sent (decision 12)
 	return {
 		"action": "accept" if answer else "reject",
 		"reason": reason,
 		"call_id": call_id,
 		"call_log": call.name if call else None,
-		"sent_to_openai": False,
+		"sent_to_openai": send_decision(call_id, route, call),
 	}
+
+
+def send_decision(call_id: str, route: str, call) -> bool:
+	"""Accept or reject the call at OpenAI. A call we cannot answer goes back to the PBX."""
+	settings = frappe.get_single(SETTINGS)
+	api_key = settings.get_password("openai_api_key", raise_exception=False)
+	if not api_key:
+		return False
+	if not call:
+		openai.reject_call(call_id, api_key)
+		return True
+	can_transfer = route != "after-hours" and bool(settings.handoff_number)
+	openai.accept_call(call_id, api_key, openai.get_accept_payload(settings, can_transfer))
+	frappe.enqueue(
+		"freepbx.services.ai_call_session.run_session",
+		queue="long",
+		timeout=3600,
+		call_id=call_id,
+		call_log=call.name,
+		route=route,
+		can_transfer=can_transfer,
+	)
+	return True
 
 
 def handle_event(webhook_id: str, event: dict) -> dict:

@@ -229,6 +229,8 @@ freepbx/
 │   │   ├── number_card/
 │   │   │   ├── agents_available/
 │   │   │   ├── agents_away/
+│   │   │   ├── ai_calls_this_month/
+│   │   │   ├── ai_spend_this_month/
 │   │   │   ├── answered_today/
 │   │   │   ├── average_answer_time_this_week/
 │   │   │   ├── average_talk_time_this_week/
@@ -287,6 +289,8 @@ freepbx/
 │   │   │   ├── reader.py
 │   │   │   └── sync.py
 │   │   ├── __init__.py
+│   │   ├── ai_call_session.py
+│   │   ├── ai_message.py
 │   │   ├── ai_receptionist.py
 │   │   ├── apps.py
 │   │   ├── availability.py
@@ -298,6 +302,7 @@ freepbx/
 │   │   ├── classify_records.py
 │   │   ├── mirror.py
 │   │   ├── numbers.py
+│   │   ├── openai_realtime.py
 │   │   ├── parties.py
 │   │   ├── recent_calls.py
 │   │   ├── recording.py
@@ -312,6 +317,7 @@ freepbx/
 │   │   ├── __init__.py
 │   │   ├── demo_data.py
 │   │   ├── e2e_cleanup.py
+│   │   ├── test_ai_call_session.py
 │   │   ├── test_ai_receptionist.py
 │   │   ├── test_availability.py
 │   │   ├── test_backfill.py

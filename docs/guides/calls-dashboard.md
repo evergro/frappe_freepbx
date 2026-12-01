@@ -26,6 +26,8 @@ Every card counts **Call Log** records by their start time. Click a card to open
 | | **Average talk time this week** | The average length of answered calls, both directions |
 | **Call history sync** | **Last call sync** | How long ago the sync last ran, **Never**, or **Off** |
 | | **Sync errors today** | **Error Log**s from the sync since midnight. More than zero means some calls did not arrive |
+| **AI receptionist** | **AI calls this month** | Calls the AI answered since the first of the month |
+| | **AI spend this month (USD)** | What those calls cost, from the tokens OpenAI reports. Compare it with the cap on **AI Receptionist Settings** |
 
 <picture>
   <source srcset="../images/guides/calls-dashboard-dark.webp" media="(prefers-color-scheme: dark)">
