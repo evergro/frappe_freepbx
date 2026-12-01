@@ -3,6 +3,7 @@
 from datetime import datetime
 
 import frappe
+from frappe.utils import add_days, get_datetime, getdate
 
 from freepbx.services.numbers import get_match_digits, get_match_key
 
@@ -96,3 +97,8 @@ def get_calls_to_return(since: datetime) -> list[dict]:
 		elif is_call_back(call):
 			waiting.pop(key, None)
 	return sorted(waiting.values(), key=lambda row: row["last_missed"], reverse=True)
+
+
+def get_calls_between(from_date, to_date) -> list[dict]:
+	"""Every call from the start of `from_date` to the end of `to_date`."""
+	return get_calls(get_datetime(getdate(from_date)), get_datetime(add_days(getdate(to_date), 1)))

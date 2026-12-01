@@ -72,6 +72,18 @@ class TestCallsWorkspace(FrappeTestCase):
 		frappe.set_user(STAFF)
 		self.assertNotIn("Calls", [page.name for page in get_workspace_sidebar_items()["pages"]])
 
+	def test_the_site_has_the_workspace_the_app_ships(self):
+		# migrate only reloads a JSON whose `modified` is newer, so a forgotten bump leaves an old page
+		path = frappe.get_app_path("freepbx", "freepbx", "workspace", "calls", "calls.json")
+		with open(path) as file:
+			shipped = frappe.parse_json(file.read())
+		workspace = frappe.get_doc("Workspace", "Calls")
+		self.assertEqual(workspace.content, shipped.content)
+		shipped_charts = [chart["chart_name"] for chart in shipped.charts]
+		self.assertEqual([chart.chart_name for chart in workspace.charts], shipped_charts)
+		for chart in shipped_charts:
+			self.assertTrue(frappe.db.exists("Dashboard Chart", chart), chart)
+
 
 class TestRenameModuleDef(FrappeTestCase):
 	def test_module_def_matches_the_doctypes_and_runs_twice(self):

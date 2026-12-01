@@ -207,6 +207,21 @@ curl -b cookies.txt -H 'Range: bytes=0-99' 'https://<site>/api/method/freepbx.ap
 
 CRM's **Listen** button and audio player use this link for every recording. A **CRM Call Log** with **Telephony Medium** `FreePBX` is streamed like `get_recording`, with the same check on who may listen. Any other medium, such as Twilio, goes to CRM's own method unchanged.
 
+### Calls dashboard cards
+
+`freepbx.api.dashboard.get_missed_not_called_back(filters=None)`, `get_average_answer_time(filters=None)`, `get_average_talk_time(filters=None)`, `get_last_sync(filters=None)`, `get_sync_errors_today(filters=None)`
+
+The methods behind the **Custom** number cards on the [Calls dashboard](../guides/calls-dashboard.md). Only a **FreePBX Manager** or **System Manager**; anyone else gets `PermissionError`.
+
+| Method | Response |
+| :--- | :--- |
+| `get_missed_not_called_back` | `{value, fieldtype, route, route_options}`. `filters` may hold `{"days": 7}`, the window in days (default 7). `route` opens **Missed Calls to Return** |
+| `get_average_answer_time`, `get_average_talk_time` | A text such as `22s`, or **No calls**, for this week |
+| `get_last_sync` | **Off**, **Never**, or how long ago the call history sync last ran, such as `2 days ago` |
+| `get_sync_errors_today` | `{value, fieldtype}`, plus a route to **Error Log** when the user can read it |
+
+The script reports **Missed Calls to Return**, **Calls per Agent** and **Calls by Hour** check the same roles.
+
 ## Related pages
 
 - [Doctypes and fields](doctypes.md)

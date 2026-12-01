@@ -1,0 +1,23 @@
+{
+ "chart_name": "Calls per agent",
+ "chart_type": "Report",
+ "creation": "2026-12-01 12:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Dashboard Chart",
+ "dynamic_filters_json": "{}",
+ "filters_json": "{}",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "modified": "2026-12-01 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FreePBX",
+ "name": "Calls per agent",
+ "number_of_groups": 0,
+ "owner": "Administrator",
+ "report_name": "Calls per Agent",
+ "timeseries": 0,
+ "type": "Bar",
+ "use_report_chart": 1,
+ "y_axis": []
+}
