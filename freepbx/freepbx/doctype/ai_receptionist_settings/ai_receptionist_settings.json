@@ -25,7 +25,11 @@
   "webhook_secret",
   "column_break_openai",
   "sip_uri",
-  "webhook_url"
+  "webhook_url",
+  "section_cost",
+  "input_cost_per_million",
+  "cached_input_cost_per_million",
+  "output_cost_per_million"
  ],
  "fields": [
   {
@@ -166,6 +170,32 @@
    "label": "Webhook URL",
    "read_only": 1,
    "description": "Add this as the webhook in the OpenAI project, for the event realtime.call.incoming."
+  },
+  {
+   "fieldname": "section_cost",
+   "fieldtype": "Section Break",
+   "label": "Cost per million tokens (USD)"
+  },
+  {
+   "fieldname": "input_cost_per_million",
+   "fieldtype": "Float",
+   "label": "Input",
+   "default": "10",
+   "precision": "4"
+  },
+  {
+   "fieldname": "cached_input_cost_per_million",
+   "fieldtype": "Float",
+   "label": "Cached input",
+   "default": "0.3",
+   "precision": "4"
+  },
+  {
+   "fieldname": "output_cost_per_million",
+   "fieldtype": "Float",
+   "label": "Output",
+   "default": "20",
+   "precision": "4"
   }
  ],
  "issingle": 1,

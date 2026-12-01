@@ -117,6 +117,14 @@ class TestAnswerDecision(FrappeTestCase):
 			monthly_spending_cap=20,
 			openai_api_key="sk-test-not-real",
 		)
+		# no test reaches OpenAI: every request goes through `openai_realtime.post`
+		self.post = self.start_patch("freepbx.services.openai_realtime.post")
+		self.enqueue = self.start_patch("frappe.enqueue")
+
+	def start_patch(self, target: str):
+		patcher = patch(target)
+		self.addCleanup(patcher.stop)
+		return patcher.start()
 
 	def test_each_reason_to_reject_and_the_one_to_answer(self):
 		self.assertEqual(get_answer_decision(self.settings, "after-hours"), (True, "answer"))
@@ -159,7 +167,7 @@ class TestAnswerDecision(FrappeTestCase):
 				"reason": "answer",
 				"call_id": "rtc_once",
 				"call_log": "ai-rtc_once",
-				"sent_to_openai": False,
+				"sent_to_openai": True,
 			},
 		)
 		call = frappe.get_doc("Call Log", "ai-rtc_once")
@@ -187,11 +195,15 @@ class TestAnswerDecision(FrappeTestCase):
 	def test_other_events_are_logged_and_ignored(self):
 		self.assertEqual(handle_event("msg_other", {"type": "response.completed"}), {"action": "ignored"})
 
-	def test_no_request_goes_to_openai_in_phase_1(self):
-		with patch("requests.post") as post, patch("requests.request") as request:
-			handle_event("msg_no_http", make_event("rtc_no_http"))
-		post.assert_not_called()
-		request.assert_not_called()
+	def test_the_decision_is_sent_to_openai_once(self):
+		handle_event("msg_sent", make_event("rtc_sent"))
+		self.post.assert_called_once()
+		self.assertEqual(self.post.call_args.args[0], "calls/rtc_sent/accept")
+
+	def test_a_repeated_delivery_sends_nothing_more(self):
+		handle_event("msg_repeat", make_event("rtc_repeat"))
+		handle_event("msg_repeat", make_event("rtc_repeat"))
+		self.post.assert_called_once()
 
 
 class TestWebhook(FrappeTestCase):
