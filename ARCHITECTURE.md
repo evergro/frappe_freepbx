@@ -309,7 +309,6 @@ freepbx/
 │   │   ├── tasks.py
 │   │   └── transfer.py
 │   ├── templates/
-│   │   ├── includes/
 │   │   ├── pages/
 │   │   │   └── __init__.py
 │   │   └── __init__.py
@@ -341,7 +340,6 @@ freepbx/
 │   │   ├── test_softphone.py
 │   │   ├── test_tasks.py
 │   │   └── test_transfer.py
-│   ├── www/
 │   ├── __init__.py
 │   ├── boot.py
 │   ├── crm_page.py
@@ -368,11 +366,10 @@ freepbx/
 │   ├── 011-retire-crm-fork.md
 │   ├── 012-pbx-dashboard.md
 │   ├── 013-ai-receptionist.md
+│   ├── 014-frappe-v16-migration.md
 │   ├── _template.md
 │   ├── data-model.md
 │   └── README.md
-├── test-results/
-│   └── .last-run.json
 ├── tests/
 │   └── e2e/
 │       ├── calls-tab.spec.js

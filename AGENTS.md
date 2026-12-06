@@ -54,6 +54,24 @@ The phone card looks like the old CRM fork's popup: dark, draggable, a large ava
 - Run `python3 scripts/generate_tree.py --write` after you add or remove files, so the tree in `ARCHITECTURE.md` stays current.
 - Ask when a spec is unclear. Do not guess.
 
+## Frappe v16 (spec 056 in `portal`)
+
+We are moving every custom app from Frappe 15 to 16 (master spec: `portal/specs/056-frappe-v16-migration.md`). Until the cutover, write code that works on both. After it, v16 only. Dev is `evergro.local` (v15); the v16 test site is `evergro-v16.local` once its Phase 2 is done.
+
+- Tests extend `IntegrationTestCase` (they create or save documents) or `UnitTestCase` (in-memory only). Never `FrappeTestCase`. Use `frappe.in_test`, not `frappe.flags.in_test`.
+- Give every `get_all`, `get_list`, `get_value` and `get_values` call whose result depends on order an explicit `order_by`. v16 sorts by `creation`, v15 by `modified`, so the default changes silently. Add a test that fails if the order flips.
+- Never call `frappe.db.commit()` in a document hook or in anything a hook calls. `frappe.sendmail(now=True)` no longer commits.
+- A `has_permission` hook returns `True` or `False`, never `None` or another value.
+- Prefer `frappe.qb` or `get_all` with filters to raw SQL. Say in the commit message why a raw `frappe.db.sql` call is needed.
+- Compare a Single doctype value as its real type (`== 1`, not `== "1"`).
+- Whitelisted methods that change data accept `POST` only. Do not call `frappe.db.value_cache` or other cache internals.
+- Never type a Desk URL. Desk is `/app` on v15 and `/desk` on v16; build it in one helper.
+- No new classic print format and no wkhtmltopdf features. PDFs render with Chromium on v16.
+- Declare any library the app imports (for example `bleach`) in the app's own dependencies. Do not rely on Frappe's.
+- Dependency pins: `frappe >=15.0.0,<17.0.0` until the cutover phase. Raise the floor only there.
+- Do not use an API the Frappe "Migrating to version 16" wiki lists as removed or deprecated. If you must, say so in the spec.
+- The softphone loads in Desk and in Frappe CRM. Test both after any change to `doctype_js` or the CRM loader. CRM upstream must be on a v16 release (spec 014).
+
 ## Related apps
 
 - `erpnext`: owns **Call Log**, **Telephony Call Type**, **Lead**, **Customer**, **Supplier** and the call timeline. Optional.

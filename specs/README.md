@@ -21,6 +21,7 @@ The goal of every spec is the one in `AGENTS.md`: staff call and answer anyone f
 | 011 | [Retire the CRM fork](011-retire-crm-fork.md) | none | 008 | Done on dev |
 | 012 | [Calls dashboard for the manager](012-pbx-dashboard.md) | **Calls** workspace | 006, 009, 010 | Done on dev |
 | 013 | [AI receptionist](013-ai-receptionist.md) | **AI Receptionist Settings** | 009, 012, OpenAI account and PBX trunk | Phase 1 done on dev |
+| 014 | [Frappe v16 migration](014-frappe-v16-migration.md) | Desk, CRM softphone | portal 056, 011 | Draft 2026-12-06 |
 
 [`data-model.md`](data-model.md) lists every doctype, custom field and setting the specs create. Read it before you build anything that stores data.
 
