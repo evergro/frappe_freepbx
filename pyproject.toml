@@ -6,6 +6,7 @@ authors = [
 description = "Freepbx Sip intergration to Frappe"
 requires-python = ">=3.10"
 readme = "README.md"
+license = { text = "AGPL-3.0-only" }
 dynamic = ["version"]
 dependencies = [
     # "frappe~=15.0.0" # Installed and managed by bench.
