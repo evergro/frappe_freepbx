@@ -110,4 +110,16 @@ Read [`AGENTS.md`](AGENTS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`specs/
 
 ## License
 
-GNU Affero General Public License v3.0. See [`license.txt`](license.txt).
+FreePBX for Frappe is open source under the GNU Affero General Public License v3.0 only (`AGPL-3.0-only`). Copyright (C) 2026 Evergro Landscapers. The full text is in [`license.txt`](license.txt).
+
+In plain English, if you reuse this app:
+
+- You may use, study, change and share it, including for commercial work, at no charge.
+- If you share a copy, modified or not, you must pass on the same licence and the source code.
+- If you change it and let other people use it over a network, for example as a hosted service or inside a hosted Frappe site, you must offer those users the complete source of your modified version. Running it as a service counts. This is what separates the AGPL from the ordinary GPL.
+- Using the app unchanged inside your own company, with no outside users, does not oblige you to publish anything.
+- Anything you build that is a combined work with this app falls under the same terms. Read section 13 of the licence for the exact rule.
+
+This licence covers this repository only. Frappe, Frappe CRM and FreePBX (the phone system) are separate projects with their own licences, and nothing here changes them. Libraries bundled by the build, such as `sip.js` (MIT) and Vue (MIT), keep their own licences, which are compatible with the AGPL.
+
+This is a plain summary, not legal advice. The licence text is what binds you.

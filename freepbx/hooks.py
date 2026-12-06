@@ -3,7 +3,7 @@ app_title = "Freepbx"
 app_publisher = "Evergro Digital"
 app_description = "Freepbx Sip intergration to Frappe"
 app_email = "hello@digital.evergro.co.za"
-app_license = "agpl-3.0"
+app_license = "AGPL-3.0-only"
 
 # The CRM app provides the call popup, call logs and telephony agents we extend.
 required_apps = ["frappe"]
