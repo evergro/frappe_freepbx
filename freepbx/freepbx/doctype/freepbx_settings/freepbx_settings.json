@@ -4,11 +4,13 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "general_tab",
   "enabled",
   "section_connection",
   "pbx_domain",
   "wss_url",
   "stun_server",
+  "dialing_tab",
   "section_dialing",
   "country_code",
   "column_break_dialing",
@@ -23,6 +25,7 @@
   "column_break_availability",
   "dnd_off_code",
   "dnd_toggle_code",
+  "call_history_tab",
   "section_call_history",
   "cdr_sync_enabled",
   "fallback_user",
@@ -34,6 +37,7 @@
   "cdr_database",
   "cdr_user",
   "cdr_password",
+  "recordings_tab",
   "section_recordings",
   "recording_base_url",
   "column_break_recordings",
@@ -41,6 +45,11 @@
   "recording_password"
  ],
  "fields": [
+  {
+   "fieldname": "general_tab",
+   "fieldtype": "Tab Break",
+   "label": "General"
+  },
   {
    "default": "0",
    "description": "Turns on FreePBX as a calling medium in Frappe CRM.",
@@ -72,6 +81,11 @@
    "fieldname": "stun_server",
    "fieldtype": "Data",
    "label": "STUN Server"
+  },
+  {
+   "fieldname": "dialing_tab",
+   "fieldtype": "Tab Break",
+   "label": "Dialing and transfer"
   },
   {
    "fieldname": "section_dialing",
@@ -161,6 +175,11 @@
    "label": "DND Toggle Code"
   },
   {
+   "fieldname": "call_history_tab",
+   "fieldtype": "Tab Break",
+   "label": "Call history"
+  },
+  {
    "fieldname": "section_call_history",
    "fieldtype": "Section Break",
    "label": "Call History",
@@ -226,6 +245,11 @@
    "fieldtype": "Password",
    "label": "Database Password",
    "mandatory_depends_on": "cdr_sync_enabled"
+  },
+  {
+   "fieldname": "recordings_tab",
+   "fieldtype": "Tab Break",
+   "label": "Recordings"
   },
   {
    "fieldname": "section_recordings",

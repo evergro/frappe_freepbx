@@ -4,6 +4,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "general_tab",
   "enabled",
   "section_answer",
   "answer_after_hours",
@@ -11,6 +12,7 @@
   "column_break_answer",
   "answer_every_call",
   "monthly_spending_cap",
+  "assistant_tab",
   "section_persona",
   "assistant_name",
   "greeting",
@@ -19,6 +21,7 @@
   "model",
   "voice",
   "handoff_number",
+  "openai_tab",
   "section_openai",
   "openai_project_id",
   "openai_api_key",
@@ -32,6 +35,11 @@
   "output_cost_per_million"
  ],
  "fields": [
+  {
+   "fieldname": "general_tab",
+   "fieldtype": "Tab Break",
+   "label": "General"
+  },
   {
    "fieldname": "enabled",
    "fieldtype": "Check",
@@ -76,6 +84,11 @@
    "default": "0",
    "precision": "2",
    "description": "0 answers nothing. At or over the cap every call goes back to the PBX."
+  },
+  {
+   "fieldname": "assistant_tab",
+   "fieldtype": "Tab Break",
+   "label": "Assistant"
   },
   {
    "fieldname": "section_persona",
@@ -128,6 +141,11 @@
    "fieldtype": "Data",
    "label": "Hand-off Number",
    "description": "The ring group or extension a caller is transferred to when they ask for a person."
+  },
+  {
+   "fieldname": "openai_tab",
+   "fieldtype": "Tab Break",
+   "label": "OpenAI and cost"
   },
   {
    "fieldname": "section_openai",
