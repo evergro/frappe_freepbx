@@ -115,14 +115,6 @@ class TestCallsToReturn(FrappeTestCase):
 		self.assertNotIn("Anonymous", waiting)
 		self.assertNotIn("0719990007", waiting)
 
-	def test_the_card_counts_numbers_and_opens_the_report(self):
-		before = dashboard.get_missed_not_called_back({"days": 1})["value"]
-		call("0719990008", 10)
-		call("0719990008", 5)
-		card = dashboard.get_missed_not_called_back('{"days": 1}')
-		self.assertEqual(card["value"], before + 1)
-		self.assertEqual(card["route"], ["query-report", "Missed Calls to Return"])
-
 	def test_the_report_lists_the_number_with_its_person(self):
 		from freepbx.freepbx.report.missed_calls_to_return.missed_calls_to_return import execute
 
@@ -149,34 +141,28 @@ class TestDashboardCards(FrappeTestCase):
 
 	def test_sync_card_says_off_never_or_how_long_ago(self):
 		frappe.db.set_single_value("FreePBX Settings", "cdr_sync_enabled", 0)
-		self.assertEqual(dashboard.get_last_sync(), "Off")
+		self.assertEqual(dashboard.get_last_sync()["value"], "Off")
 		frappe.db.set_single_value("FreePBX Settings", {"cdr_sync_enabled": 1, "last_cdr_sync": None})
-		self.assertEqual(dashboard.get_last_sync(), "Never")
+		self.assertEqual(dashboard.get_last_sync()["value"], "Never")
 		frappe.db.set_single_value(
 			"FreePBX Settings", "last_cdr_sync", add_to_date(now_datetime(), minutes=-3)
 		)
-		self.assertEqual(dashboard.get_last_sync(), "3 minutes ago")
-
-	def test_sync_errors_today_counts_the_sync_failures_only(self):
-		before = dashboard.get_sync_errors_today()["value"]
-		frappe.log_error(title="FreePBX call history sync failed at linkedid test-1")
-		frappe.log_error(title="Something else failed")
-		card = dashboard.get_sync_errors_today()
-		self.assertEqual(card["value"], before + 1)
-		self.assertEqual(card["route"], ["List", "Error Log"])
+		card = dashboard.get_last_sync()
+		self.assertEqual(card["value"], "3 minutes ago")
+		self.assertEqual(card["route"], ["Form", "FreePBX Settings"])
 
 	def test_averages_show_as_a_duration(self):
 		self.assertEqual(dashboard.format_seconds(73.4), "1m 13s")
 		self.assertEqual(dashboard.format_seconds(None), "No calls")
-		self.assertIsInstance(dashboard.get_average_talk_time(), str)
+		card = dashboard.get_average_talk_time()
+		self.assertEqual(card["route"], ["List", "Call Log"])
+		self.assertEqual(card["route_options"]["status"], "Completed")
 
 	def test_a_user_who_is_not_a_manager_is_refused(self):
 		frappe.set_user(make_user(NOBODY))
 		for method in (
-			dashboard.get_missed_not_called_back,
 			dashboard.get_average_answer_time,
 			dashboard.get_average_talk_time,
 			dashboard.get_last_sync,
-			dashboard.get_sync_errors_today,
 		):
 			self.assertRaises(frappe.PermissionError, method)

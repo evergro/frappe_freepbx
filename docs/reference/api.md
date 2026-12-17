@@ -209,16 +209,15 @@ CRM's **Listen** button and audio player use this link for every recording. A **
 
 ### Calls dashboard cards
 
-`freepbx.api.dashboard.get_missed_not_called_back(filters=None)`, `get_average_answer_time(filters=None)`, `get_average_talk_time(filters=None)`, `get_last_sync(filters=None)`, `get_sync_errors_today(filters=None)`
+`freepbx.api.dashboard.get_average_answer_time(filters=None)`, `get_average_talk_time(filters=None)`, `get_last_sync(filters=None)`, `get_sync_errors_today(filters=None)`
 
-The methods behind the **Custom** number cards on the [Calls dashboard](../guides/calls-dashboard.md). Only a **FreePBX Manager** or **System Manager**; anyone else gets `PermissionError`.
+The methods behind the four **Custom** number cards on the [Calls dashboard](../guides/calls-dashboard.md), the only ones a filter cannot express. Every other card is a **Document Type** card or, for **Not called back**, a **Report** card. Only a **FreePBX Manager** or **System Manager**; anyone else gets `PermissionError`.
 
 | Method | Response |
 | :--- | :--- |
-| `get_missed_not_called_back` | `{value, fieldtype, route, route_options}`. `filters` may hold `{"days": 7}`, the window in days (default 7). `route` opens **Missed Calls to Return** |
-| `get_average_answer_time`, `get_average_talk_time` | A text such as `22s`, or **No calls**, for this week |
-| `get_last_sync` | **Off**, **Never**, or how long ago the call history sync last ran, such as `2 days ago` |
-| `get_sync_errors_today` | `{value, fieldtype}`, plus a route to **Error Log** when the user can read it |
+| `get_average_answer_time`, `get_average_talk_time` | `{value, fieldtype, route, route_options}`. `value` is a text such as `22s`, or **No calls**, for this week. `route` opens the **Call Log** list of the calls it averages |
+| `get_last_sync` | `{value, fieldtype, route}`. `value` is **Off**, **Never**, or how long ago the call history sync last ran, such as `2 days ago`. `route` opens **FreePBX Settings** |
+| `get_sync_errors_today` | `{value, fieldtype}`, plus a route to the **Error Log** list of those errors when the user can read it. It stays a **Custom** card because a **Document Type** card on **Error Log** would vanish for a manager who cannot read it |
 
 The script reports **Missed Calls to Return**, **Calls per Agent** and **Calls by Hour** check the same roles.
 

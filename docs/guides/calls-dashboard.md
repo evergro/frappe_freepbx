@@ -12,7 +12,15 @@ To find it: **Calls** in the Desk sidebar (`/app/calls`). Only users with the **
 
 ## 2. What the cards show
 
-Every card counts **Call Log** records by their start time. Click a card to open the list or report behind it.
+Every card opens the list or report that holds exactly the records it counts, so the number on the card and the rows you see are the same. Click a card to open it.
+
+Most cards are plain counts of a list. Three cards show an average or a time, which a list cannot give, so their title says so and they open the calls or settings they come from:
+
+- **Average answer time this week** opens the answered incoming calls of this week.
+- **Average talk time this week** opens the answered calls of this week.
+- **Last call sync** opens **FreePBX Settings**.
+
+**Sync errors today** opens the **Error Log** list when you can read it. **Not called back** opens the **Missed Calls to Return** report, and its number is the number of rows in that report.
 
 | Section | Card | What it counts |
 | :--- | :--- | :--- |
