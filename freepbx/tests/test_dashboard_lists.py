@@ -134,7 +134,7 @@ class TestCardsMatchTheirLists(FrappeTestCase):
 		options = dashboard.get_average_talk_time()["route_options"]
 		filters = [["start_time", "Timespan", "this week"], ["status", "=", options["status"]]]
 		durations = frappe.get_list("Call Log", filters=filters, pluck="duration", limit_page_length=0)
-		expected = dashboard.format_seconds(sum(d or 0 for d in durations) / len(durations))
+		expected = round(sum(d or 0 for d in durations) / len(durations))
 		self.assertEqual(dashboard.get_average_talk_time()["value"], expected)
 
 	def get_card(self, name):

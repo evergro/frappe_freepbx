@@ -139,24 +139,37 @@ class TestDashboardCards(FrappeTestCase):
 		frappe.set_user("Administrator")
 		frappe.db.rollback()
 
-	def test_sync_card_says_off_never_or_how_long_ago(self):
+	def test_sync_card_counts_minutes_since_the_last_run(self):
 		frappe.db.set_single_value("FreePBX Settings", "cdr_sync_enabled", 0)
-		self.assertEqual(dashboard.get_last_sync()["value"], "Off")
+		self.assertEqual(dashboard.get_last_sync()["value"], 0)
 		frappe.db.set_single_value("FreePBX Settings", {"cdr_sync_enabled": 1, "last_cdr_sync": None})
-		self.assertEqual(dashboard.get_last_sync()["value"], "Never")
+		self.assertEqual(dashboard.get_last_sync()["value"], 0)
 		frappe.db.set_single_value(
 			"FreePBX Settings", "last_cdr_sync", add_to_date(now_datetime(), minutes=-3)
 		)
 		card = dashboard.get_last_sync()
-		self.assertEqual(card["value"], "3 minutes ago")
+		self.assertEqual(card["value"], 3)
 		self.assertEqual(card["route"], ["Form", "FreePBX Settings"])
 
-	def test_averages_show_as_a_duration(self):
-		self.assertEqual(dashboard.format_seconds(73.4), "1m 13s")
-		self.assertEqual(dashboard.format_seconds(None), "No calls")
+	def test_averages_are_whole_seconds(self):
 		card = dashboard.get_average_talk_time()
 		self.assertEqual(card["route"], ["List", "Call Log"])
 		self.assertEqual(card["route_options"]["status"], "Completed")
+		self.assertEqual(dashboard.get_calls_list_card(73.4, [])["value"], 73)
+		self.assertEqual(dashboard.get_calls_list_card(None, [])["value"], 0)
+
+	def test_every_custom_card_returns_a_number_and_a_valid_fieldtype(self):
+		# Desk runs a Custom card's value through shorten_number, which throws on text
+		valid_fieldtypes = {"Int", "Float", "Currency", "Percent"}
+		cards = frappe.get_all(
+			"Number Card", filters={"type": "Custom", "module": "FreePBX"}, fields=["method"], order_by="name"
+		)
+		self.assertGreaterEqual(len(cards), 4)
+		for card in cards:
+			result = frappe.get_attr(card.method)()
+			self.assertIsInstance(result["value"], (int, float), card.method)
+			self.assertNotIsInstance(result["value"], bool, card.method)
+			self.assertIn(result["fieldtype"], valid_fieldtypes, card.method)
 
 	def test_a_user_who_is_not_a_manager_is_refused(self):
 		frappe.set_user(make_user(NOBODY))

@@ -4,12 +4,11 @@ import frappe
 from frappe import _
 from frappe.utils import (
 	cint,
-	format_duration,
 	get_datetime,
 	get_first_day_of_week,
 	getdate,
+	now_datetime,
 	nowdate,
-	pretty_date,
 )
 
 from freepbx.freepbx.doctype.freepbx_telephony_agent.freepbx_telephony_agent import is_manager
@@ -33,15 +32,12 @@ def get_this_week_summary() -> dict:
 	return get_summary(get_calls(get_datetime(get_first_day_of_week(getdate()))))
 
 
-def format_seconds(seconds: float | None) -> str:
-	return format_duration(round(seconds)) if seconds is not None else _("No calls")
-
-
-def get_calls_list_card(value: str, filters: list) -> dict:
-	"""A card whose number is an average: show it as text and open the calls it is taken from."""
+def get_calls_list_card(seconds: float | None, filters: list) -> dict:
+	"""A card whose number is an average in whole seconds (0 when there are no calls). Desk formats a
+	Custom card's value as a number, so a text value throws in its shorten_number."""
 	return {
-		"value": value,
-		"fieldtype": "Data",
+		"value": round(seconds or 0),
+		"fieldtype": "Int",
 		"route": ["List", "Call Log"],
 		"route_options": {"start_time": ["Timespan", "this week"], **dict(filters)},
 	}
@@ -50,31 +46,28 @@ def get_calls_list_card(value: str, filters: list) -> dict:
 @frappe.whitelist()
 def get_average_answer_time(filters=None) -> dict:
 	check_manager()
-	value = format_seconds(get_this_week_summary()["average_answer_time"])
-	return get_calls_list_card(value, [("type", "Incoming"), ("status", "Completed")])
+	seconds = get_this_week_summary()["average_answer_time"]
+	return get_calls_list_card(seconds, [("type", "Incoming"), ("status", "Completed")])
 
 
 @frappe.whitelist()
 def get_average_talk_time(filters=None) -> dict:
 	check_manager()
-	return get_calls_list_card(
-		format_seconds(get_this_week_summary()["average_talk_time"]), [("status", "Completed")]
-	)
+	seconds = get_this_week_summary()["average_talk_time"]
+	return get_calls_list_card(seconds, [("status", "Completed")])
 
 
 @frappe.whitelist()
 def get_last_sync(filters=None) -> dict:
-	"""How long ago the call history sync last finished a run (decision 10)."""
+	"""Whole minutes since the call history sync last finished a run (decision 10). 0 when the sync is
+	off or has never run: the **Sync errors today** card and FreePBX Settings say which."""
 	check_manager()
 	# get_single_value reads an empty datetime as year 1, the document keeps it empty
 	settings = frappe.get_single("FreePBX Settings")
-	if not settings.cdr_sync_enabled:
-		value = _("Off")
-	elif settings.last_cdr_sync:
-		value = pretty_date(get_datetime(settings.last_cdr_sync))
-	else:
-		value = _("Never")
-	return {"value": value, "fieldtype": "Data", "route": ["Form", "FreePBX Settings"]}
+	minutes = 0
+	if settings.cdr_sync_enabled and settings.last_cdr_sync:
+		minutes = max(0, int((now_datetime() - get_datetime(settings.last_cdr_sync)).total_seconds() // 60))
+	return {"value": minutes, "fieldtype": "Int", "route": ["Form", "FreePBX Settings"]}
 
 
 @frappe.whitelist()

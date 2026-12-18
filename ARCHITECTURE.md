@@ -145,6 +145,7 @@ freepbx/
 │   │       ├── calls-dashboard-charts-dark.webp
 │   │       ├── calls-dashboard-charts-light.webp
 │   │       ├── calls-dashboard-dark.webp
+│   │       ├── calls-dashboard-fixed-light.webp
 │   │       ├── calls-dashboard-light.webp
 │   │       ├── calls-tab-crm-call-dark.webp
 │   │       ├── calls-tab-crm-call-light.webp
