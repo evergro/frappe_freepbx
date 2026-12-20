@@ -8,11 +8,19 @@ To find it: **Calls** in the Desk sidebar (`/app/calls`). Only users with the **
 ## 1. Before you start
 
 - Give the manager the **FreePBX Manager** role: **User** > **Roles**. The role also lets them open every **Call Log**.
-- Turn on **Sync Call History** in **FreePBX Settings** ([Sync call history](call-history.md)). Without it, only calls made in the browser are counted, and **Last call sync** says **Off**.
+- Turn on **Sync Call History** in **FreePBX Settings** ([Sync call history](call-history.md)). Without it, only calls made in the browser are counted, and **Minutes since last call sync** stays 0.
 
 ## 2. What the cards show
 
-Every card counts **Call Log** records by their start time. Click a card to open the list or report behind it.
+Every card opens the list or report that holds exactly the records it counts, so the number on the card and the rows you see are the same. Click a card to open it.
+
+Most cards are plain counts of a list. Three cards show an average or a time, which a list cannot give, so their title says so and they open the calls or settings they come from:
+
+- **Average answer time this week** (in seconds) opens the answered incoming calls of this week.
+- **Average talk time this week** (in seconds) opens the answered calls of this week.
+- **Minutes since last call sync** opens **FreePBX Settings**.
+
+**Sync errors today** opens the **Error Log** list when you can read it. **Not called back** opens the **Missed Calls to Return** report, and its number is the number of rows in that report.
 
 | Section | Card | What it counts |
 | :--- | :--- | :--- |
@@ -22,9 +30,9 @@ Every card counts **Call Log** records by their start time. Click a card to open
 | **Today** | **Calls today**, **Incoming today**, **Outgoing today**, **Answered today**, **Missed today** | Calls that started today. **Answered** is status **Completed**. **Missed** is an incoming call with status **No Answer**, **Canceled**, **Busy** or **Failed** |
 | **This week and month** | **Calls this week**, **Missed this week**, **Calls this month**, **Missed this month** | The same counts for this week and this month |
 | | **Recordings this month** | Calls this month with a recording |
-| | **Average answer time this week** | How long an answered incoming call rang before someone picked up |
-| | **Average talk time this week** | The average length of answered calls, both directions |
-| **Call history sync** | **Last call sync** | How long ago the sync last ran, **Never**, or **Off** |
+| | **Average answer time this week** | How long an answered incoming call rang before someone picked up, in seconds |
+| | **Average talk time this week** | The average length of answered calls, both directions, in seconds |
+| **Call history sync** | **Minutes since last call sync** | Whole minutes since the sync last ran, 0 when it is off or has never run |
 | | **Sync errors today** | **Error Log**s from the sync since midnight. More than zero means some calls did not arrive |
 | **AI receptionist** | **AI calls this month** | Calls the AI answered since the first of the month |
 | | **AI spend this month (USD)** | What those calls cost, from the tokens OpenAI reports. Compare it with the cap on **AI Receptionist Settings** |

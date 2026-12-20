@@ -15,6 +15,8 @@ def execute(filters=None):
 	days = get_call_back_days(filters)
 	rows = get_calls_to_return(get_datetime(add_days(nowdate(), -days)))
 	add_links(rows)
+	for row in rows:
+		row["waiting"] = 1
 	return get_columns(), rows
 
 
@@ -36,6 +38,8 @@ def add_links(rows: list[dict]):
 
 def get_columns() -> list[dict]:
 	return [
+		# One per row, so the Not called back card can sum it into a count of numbers
+		{"fieldname": "waiting", "label": _("Waiting"), "fieldtype": "Int", "width": 80, "hidden": 1},
 		{"fieldname": "number", "label": _("Number"), "fieldtype": "Data", "width": 140},
 		{
 			"fieldname": "link_doctype",

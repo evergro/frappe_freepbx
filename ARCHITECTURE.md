@@ -145,6 +145,7 @@ freepbx/
 │   │       ├── calls-dashboard-charts-dark.webp
 │   │       ├── calls-dashboard-charts-light.webp
 │   │       ├── calls-dashboard-dark.webp
+│   │       ├── calls-dashboard-fixed-light.webp
 │   │       ├── calls-dashboard-light.webp
 │   │       ├── calls-tab-crm-call-dark.webp
 │   │       ├── calls-tab-crm-call-light.webp
@@ -330,6 +331,7 @@ freepbx/
 │   │   ├── test_classification.py
 │   │   ├── test_crm_page.py
 │   │   ├── test_dashboard.py
+│   │   ├── test_dashboard_lists.py
 │   │   ├── test_e2e_cleanup.py
 │   │   ├── test_mirror.py
 │   │   ├── test_move_agents.py
